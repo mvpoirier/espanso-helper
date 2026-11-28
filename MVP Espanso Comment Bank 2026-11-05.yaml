@@ -1,0 +1,143 @@
+# MVP Expanso Comment Bank
+# by Mike Poirier
+
+matches:
+  # General Teacher Comments
+  - trigger: '\www'
+    replace: "✓ what went well (www): " #[cite: 1]
+  - trigger: '\ebi'
+    replace: "⚠️ even better if (ebi): " #[cite: 1]
+  - trigger: '\iw'
+    replace: "🤔 I wonder... (iw): " #[cite: 1]
+  - trigger: '\fe'
+    replace: "✍️ Formatting error (fe): " #[cite: 1]
+  - trigger: '\PEEL'
+    replace: "📝 PEEL paragraphs are needed to bring focus and clarity to your writing in this section." #[cite: 1]
+  - trigger: '\ref'
+    replace: "📚 References section and/or research outline (ref) are provided." #[cite: 1]
+  - trigger: '\cite'
+    replace: "📚✓ what went well (www): use of citations to support claims" #[cite: 1]
+  - trigger: '\apa'
+    replace: "📚⚠️ Formatting error (fe): APA 7 referencing style needed" #[cite: 1]
+
+  # MYP Criteria B & Design
+  - trigger: '\bi'
+    replace: "ℹ️ Background information (bi) relating to the investigation are provided." #[cite: 1]
+  - trigger: '\rq'
+    replace: "🔍 Research Question (rq) is provided." #[cite: 1]
+  - trigger: '\hyp'
+    replace: "💡 Hypothesis (hyp) is provided based on investigation." #[cite: 1]
+  - trigger: '\var'
+    replace: "📊 The variables (var) of the investigation are provided." #[cite: 1]
+  - trigger: '\ml'
+    replace: "🎒 Materials list (ml) is provided." #[cite: 1]
+  - trigger: '\si'
+    replace: "⛑️ Safety issues (si) are considered." #[cite: 1]
+  - trigger: '\md'
+    replace: "📝 Method (md) of raw data collection is provided." #[cite: 1]
+
+  # MYP Criteria C & Data Analysis
+  - trigger: '\rd'
+    replace: "📈 Raw data (rd) collected and presented." #[cite: 1]
+  - trigger: '\qo'
+    replace: "👀 Qualitative observations (qo) described and presented." #[cite: 1]
+  - trigger: '\lc'
+    replace: "📐 Determination of least count (lc) error and/or uncertainties is attempted/provided." #[cite: 1]
+  - trigger: '\ec'
+    replace: "🔢✅ Example calculations (ec) are provided to support transition from raw data to processed data." #[cite: 1]
+  - trigger: '\dp'
+    replace: "🔢⚠️ Decimal places (dp) are not consistent." #[cite: 1]
+  - trigger: '\pd'
+    replace: "📉 Processed data (pd) has been provided." #[cite: 1]
+  - trigger: '\gd'
+    replace: "📊 Graphical data (gd) has been provided." #[cite: 1]
+  - trigger: '\da'
+    replace: "🔎 Data analysis (da) is provided, which attempts to interpret data in the context of the investigation." #[cite: 1]
+  - trigger: '\vh'
+    replace: "⚖️ The validity of the hypothesis (vh), in terms of evaluating data that supports, does not support, and/or an overall judgement, are provided." #[cite: 1]
+  - trigger: '\vm'
+    replace: "⚙️ The validity of the method (vm), in terms of reliability (precision) and/or validity (accuracy), based on the scientific investigation conducted, are provided." #[cite: 1]
+  - trigger: '\ie'
+    replace: "🛠️ Improvements and/or extensions (ie) are provided regarding identified weaknesses and/or sources of error." #[cite: 1]
+
+  # MYP Criteria D
+  - trigger: '\di'
+    replace: "❓ Di - problem & potential solution provided" #[cite: 1]
+  - trigger: '\di'
+    replace: "🔬 Di - the science relating to the proposed solution is provided" #[cite: 1]
+  - trigger: '\di'
+    replace: "🚧 Di - relevant limitations relating to the science of proposed solution are provided" #[cite: 1]
+  - trigger: '\dii'
+    replace: "➕ Dii - positive implications identified" #[cite: 1]
+  - trigger: '\dii'
+    replace: "➖ Dii - negative implications identified" #[cite: 1]
+  - trigger: '\dii'
+    replace: "🌍 Dii - overall judgement in relation to appropriate global context provided" #[cite: 1]
+
+  # DP Physics FE2025 Internal Assessment - Research Design (D1, D2, D3)
+  - trigger: '\d1d'
+    replace: "🔴 D1D🎨 - The research question is stated without context." #[cite: 2]
+  - trigger: '\d1r'
+    replace: "🟡 D1R🎨 - The research question is outlined within a broad context." #[cite: 2]
+  - trigger: '\d1m'
+    replace: "🟢 D1M🎨 - The research question is described within a specific and appropriate context." #[cite: 2]
+  - trigger: '\d2d'
+    replace: "🔴 D2D🎨 - Considerations for the method of collecting raw data, that is relevant to the research question, are stated." #[cite: 2]
+  - trigger: '\d2r'
+    replace: "🟡 D2R🎨 - Considerations for the method of collecting raw data, that is relevant to the research question, are described." #[cite: 2]
+  - trigger: '\d2m'
+    replace: "🟢 D2M🎨 - Considerations for the method of collecting raw data, that is relevant to the research question, are explained." #[cite: 2]
+  - trigger: '\d3d'
+    replace: "🔴 D3D🎨 - The methodology for collecting data lacks detail and does not allow the investigation to be reproduced." #[cite: 2]
+  - trigger: '\d3r'
+    replace: "🟡 D3R🎨 - The methodology for collecting data allows the investigation to be reproduced, with a few ambiguities and/or omissions." #[cite: 2]
+  - trigger: '\d3m'
+    replace: "🟢 D3M🎨 - The methodology for collecting data allows the investigation to be reproduced, with clear, concise and logical steps provided." #[cite: 2]
+
+  # DP Physics FE2025 Internal Assessment - Data Analysis (A1, A2, A3)
+  - trigger: '\a1d'
+    replace: "🔴 A1D📊 - The recording and processing of the data is communicated but is neither clear nor precise." #[cite: 2]
+  - trigger: '\a1r'
+    replace: "🟡 A1R📊 - The communication of the recording and processing of the data is either clear or precise." #[cite: 2]
+  - trigger: '\a1m'
+    replace: "🟢 A1M📊 - The communication of the recording and processing of the data is both clear and precise." #[cite: 2]
+  - trigger: '\a2d'
+    replace: "🔴 A2D📊 - The recording and processing of data shows limited evidence of the consideration of uncertainties." #[cite: 2]
+  - trigger: '\a2r'
+    replace: "🟡 A2R📊 - The recording and processing of data shows evidence of a consideration of the uncertainties but with some significant omissions or inaccuracies." #[cite: 2]
+  - trigger: '\a2m'
+    replace: "🟢 A2M📊 - The recording and processing of data shows evidence of an appropriate consideration of uncertainties." #[cite: 2]
+  - trigger: '\a3d'
+    replace: "🔴 A3D📊 - Processing of data relevant to addressing the research question is carried out but with major omissions, inaccuracies or inconsistencies." #[cite: 2]
+  - trigger: '\a3r'
+    replace: "🟡 A3R📊 - Processing of data relevant to addressing the research question is carried out but with some omissions, inaccuracies or inconsistencies." #[cite: 2]
+  - trigger: '\a3m'
+    replace: "🟢 A3M📊 - Processing of data relevant to addressing the research question is carried out appropriately and accurately." #[cite: 2]
+
+  # DP Physics FE2025 Internal Assessment - Conclusion (C1, C2)
+  - trigger: '\c1d'
+    replace: "🔴 C1D💡 - A conclusion is stated that is either irrelevant or relevant to the research question but not supported by the analysis presented." #[cite: 3]
+  - trigger: '\c1r'
+    replace: "🟡 C1R💡 - A conclusion is described that is relevant to the research question but not fully consistent with the analysis presented." #[cite: 3]
+  - trigger: '\c1m'
+    replace: "🟢 C1M💡 - A conclusion is explained and justified that is relevant to the research question and fully consistent with the analysis presented." #[cite: 3]
+  - trigger: '\c2d'
+    replace: "🔴 C2D💡 - The conclusion makes superficial comparison to the accepted scientific context." #[cite: 3]
+  - trigger: '\c2r'
+    replace: "🟡 C2R💡 - The conclusion is described that makes some relevant comparison to the accepted scientific context." #[cite: 3]
+  - trigger: '\c2m'
+    replace: "🟢 C2M💡 - The conclusion is explained and justified through relevant comparison to the accepted scientific context." #[cite: 3]
+    
+  # DP Physics FE2025 Internal Assessment - Evaluation (E1, E2)
+  - trigger: '\e1d'
+    replace: "🔴 E1D⚖️ - Methodological weaknesses or limitations are stated and either too generic, broad, or vague." #[cite: 3]
+  - trigger: '\e1r'
+    replace: "🟡 E1R⚖️ - Methodological weaknesses or limitations are described and specific to the context of the investigation." #[cite: 3]
+  - trigger: '\e1m'
+    replace: "🟢 E1M⚖️ - Methodological weaknesses or limitations are explained and in the context of their relative impact on the investigation." #[cite: 3]
+  - trigger: '\e2d'
+    replace: "🔴 E2D⚖️ - Realistic improvements to the investigation are stated and/or not relevant to the previously identified weaknesses or limitations." #[cite: 3]
+  - trigger: '\e2r'
+    replace: "🟡 E2R⚖️ - Realistic improvements to the investigation are described and relevant to the previously identified weaknesses or limitations." #[cite: 3]
+  - trigger: '\e2m'
+    replace: "🟢 E2M⚖️ - Realistic improvements to the investigation are explained and relevant to the previously identified weaknesses or limitations." #[cite: 3]
