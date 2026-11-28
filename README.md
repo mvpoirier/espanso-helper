@@ -42,3 +42,7 @@ In Safari, open the page and choose **File → Add to Dock**. It then opens in i
 - `MVP Espanso Comment Bank 2026-11-05.yaml`: Mike's comment bank, handy for testing.
 
 It also works offline: download the repository and double-click `index.html`.
+
+## For AI Agents
+
+AI agents read [AGENTS.md](AGENTS.md) first. Reviewers follow [REVIEWER.md](REVIEWER.md) and take work from [docs/review/QUEUE.md](docs/review/QUEUE.md); the builder follows [CLAUDE.md](CLAUDE.md).
