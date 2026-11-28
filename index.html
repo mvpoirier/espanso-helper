@@ -100,8 +100,23 @@ pre.adv{font-family:var(--mono);font-size:12px;background:var(--bg);border:1px s
 code{font-family:var(--mono);font-size:12.5px;background:var(--chip);padding:1px 5px;border-radius:4px}
 ol.steps{padding-left:20px;margin:0}
 ol.steps li{margin:6px 0}
-.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
-.toast.show{opacity:1}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:99px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;display:flex;align-items:center;gap:10px;min-height:34px}
+.toast:not(:has(button)){padding-right:16px}
+.toast.show{opacity:1;pointer-events:auto}
+.toast button{border:0;background:transparent;color:var(--bg);font-weight:700;padding:4px 10px;border-radius:99px;text-decoration:underline;text-underline-offset:2px}
+.toast button:hover{background:rgba(127,127,127,.25)}
+.brand{display:flex;align-items:center;gap:9px;margin-right:6px}
+.brand h1{margin:0}
+.logo{width:28px;height:28px;flex-shrink:0}
+.iconbar{display:flex;gap:4px}
+.btn.icon{padding:7px 9px;display:inline-flex;align-items:center;justify-content:center}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.icon.trash{padding:4px 7px;color:var(--muted)}
+.btn.icon.trash:hover{color:var(--danger);border-color:var(--danger)}
+.banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--warn-soft);color:var(--warn);padding:10px 14px;border-radius:var(--radius);margin-bottom:14px;max-width:900px}
+.banner span{flex:1;min-width:200px}
+.nav-foot{margin:22px 8px 6px;padding-top:12px;border-top:1px solid var(--line)}
+.nav-foot button{width:100%;text-align:left}
 
 @media (max-width:760px){
   main{flex-direction:column}
@@ -113,10 +128,14 @@ ol.steps li{margin:6px 0}
 </head>
 <body>
 <header>
-  <h1>Espanso Helper</h1>
+  <div class="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="var(--accent)"/><path d="M128 132h256a40 40 0 0 1 40 40v148a40 40 0 0 1-40 40H252l-84 64v-64h-40a40 40 0 0 1-40-40V172a40 40 0 0 1 40-40z" fill="var(--panel)"/><path d="M150 186l58 120" stroke="var(--accent)" stroke-width="30" stroke-linecap="round"/><rect x="236" y="194" width="140" height="26" rx="13" fill="var(--accent)"/><rect x="236" y="240" width="104" height="26" rx="13" fill="var(--accent)" opacity=".5"/><rect x="236" y="286" width="124" height="26" rx="13" fill="var(--accent)" opacity=".5"/></svg><h1>Espanso Helper</h1></div>
   <div class="search">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="search" placeholder="Search comments, triggers and tags  (⌘K)" autocomplete="off">
+  </div>
+  <div class="iconbar">
+    <button class="btn icon" id="btnUndo" title="Undo (⌘Z)" aria-label="Undo" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button class="btn icon" id="btnRedo" title="Redo (⇧⌘Z)" aria-label="Redo" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
   </div>
   <button class="btn primary" id="btnAdd">+ New comment</button>
   <button class="btn" id="btnImport">Import .yml</button>
@@ -246,6 +265,54 @@ function h(tag, attrs, ...kids){
   }
   for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(String(k)));
   return el;
+}
+
+/* ---------- undo / redo: snapshots of the whole bank before each change ---------- */
+const undoStack = [], redoStack = [];
+const HISTORY_LIMIT = 100;
+function snapshot(){ return JSON.stringify({programmes:lib.programmes, comments:lib.comments, top:lib.top, fileName:lib.fileName, isSample:!!lib.isSample}); }
+function restore(snap){ Object.assign(lib, JSON.parse(snap)); lib.dirty = true; save(); render(); }
+// Call this BEFORE changing the bank. `label` is shown in the Undo tooltip.
+function checkpoint(label){
+  undoStack.push({snap:snapshot(), label});
+  if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
+  redoStack.length = 0;
+  updateHistoryButtons();
+}
+function undo(){
+  const step = undoStack.pop(); if (!step) return;
+  redoStack.push({snap:snapshot(), label:step.label});
+  restore(step.snap); toast("Undid: " + step.label);
+}
+function redo(){
+  const step = redoStack.pop(); if (!step) return;
+  undoStack.push({snap:snapshot(), label:step.label});
+  restore(step.snap); toast("Redid: " + step.label);
+}
+function updateHistoryButtons(){
+  const u = $("#btnUndo"), r = $("#btnRedo");
+  u.disabled = !undoStack.length; r.disabled = !redoStack.length;
+  u.title = undoStack.length ? `Undo ${undoStack.at(-1).label} (⌘Z)` : "Nothing to undo";
+  r.title = redoStack.length ? `Redo ${redoStack.at(-1).label} (⇧⌘Z)` : "Nothing to redo";
+}
+
+function deleteComment(id){
+  const c = lib.comments.find(x=>x.id===id); if (!c) return;
+  checkpoint("delete " + (c.triggers[0] || "comment"));
+  lib.comments = lib.comments.filter(x=>x.id!==id);
+  save(); render();
+  toast(`Deleted ${c.triggers[0] || "comment"}`, {label:"Undo", run:undo});
+}
+function startOver(){
+  if (!lib.comments.length) return;
+  const n = lib.comments.length;
+  if (!lib.isSample && !confirm(`Remove all ${n} comments and start with an empty bank?\n\nYou can still press Undo straight afterwards. Your Espanso files are not touched.`)) return;
+  checkpoint(lib.isSample ? "clear sample comments" : "start over");
+  lib = Object.assign(emptyLib(), {dirty:false});
+  fileHandle = null;
+  view = {prog:null,crit:null,tag:null,unsorted:false,q:""}; $("#q").value = "";
+  save(false); render();
+  toast(`Cleared ${n} comment${n===1?"":"s"}`, {label:"Undo", run:undo});
 }
 
 /* ---------- storage (browser autosave; the .yml export is the real backup) ---------- */
@@ -433,7 +500,7 @@ function highlight(text){
 /* ================================================================== *
  *  RENDER
  * ================================================================== */
-function render(){ renderNav(); renderContent(); renderStatus(); }
+function render(){ renderNav(); renderContent(); renderStatus(); updateHistoryButtons(); }
 
 function renderStatus(){
   const s = $("#status");
@@ -473,6 +540,11 @@ function renderNav(){
     nav.append(h("div",{class:"tags-cloud"}, tagCounts.map(([t,n]) =>
       h("button",{class:"tag"+(view.tag===t?" active":""), title:`${n} comment${n>1?"s":""}`, onclick:()=>setView({prog:view.prog, crit:view.crit, tag: view.tag===t?null:t})}, t))));
   }
+  if (lib.comments.length){
+    nav.append(h("div",{class:"nav-foot"},
+      h("button",{class:"btn ghost small danger", title:"Remove every comment and begin with an empty bank. You can undo this.", onclick:startOver},
+        lib.isSample ? "Clear sample comments" : "Start over (clear all)")));
+  }
 }
 
 function allTags(){
@@ -498,6 +570,10 @@ function renderContent(){
   if (view.unsorted) title = "Unsorted";
   else if (view.prog) title = view.prog + (view.crit ? " · " + view.crit : view.crit === "" ? " · No criterion" : "");
   if (view.tag) title += `  #${view.tag}`;
+  if (lib.isSample) el.append(h("div",{class:"banner"},
+    h("span",null,"You're looking at sample comments. When you're ready, clear them or bring in your own file."),
+    h("button",{class:"btn small", onclick:startOver},"Clear samples"),
+    h("button",{class:"btn small primary", onclick:()=>pickFile()},"Import my file")));
   el.append(h("div",{class:"toolbar"},
     h("div",null, h("h2",null,title), h("div",{class:"sub"}, `${list.length} comment${list.length===1?"":"s"}${view.q?` matching “${view.q}”`:""}`)),
     view.unsorted ? h("span",{class:"sub"},"Open a comment to give it a programme and criterion.") : null));
@@ -519,7 +595,8 @@ function renderCard(c){
     c.label ? h("span",{class:"label"}, c.label) : h("span",{class:"label"}),
     c.replace.length > 220 ? h("button",{class:"btn ghost small", onclick:(e)=>{card.classList.toggle("clamp"); e.target.textContent = card.classList.contains("clamp")?"Show all":"Show less";}},"Show all") : null,
     h("button",{class:"btn small", onclick:()=>copyText(c.replace)},"Copy"),
-    h("button",{class:"btn small", onclick:()=>openEdit(c.id)},"Edit")));
+    h("button",{class:"btn small", onclick:()=>openEdit(c.id)},"Edit"),
+    h("button",{class:"btn small icon trash", title:"Delete (you can undo)", "aria-label":"Delete comment", onclick:()=>deleteComment(c.id), html:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>'})));
   card.addEventListener("dblclick", ()=>openEdit(c.id));
   return card;
 }
@@ -620,15 +697,15 @@ $("#dlgEdit").addEventListener("close", () => {
     programme: $("#fProg").value, criterion: $("#fProg").value ? $("#fCrit").value : "",
     tags: parseTags($("#fTags").value), triggers: parseTriggers($("#fTrigger").value), label: $("#fLabel").value.trim()
   };
-  if (editingId){ Object.assign(lib.comments.find(c=>c.id===editingId), data); toast("Saved"); }
-  else { lib.comments.unshift(Object.assign({id:uid(), extra:{}}, data)); toast("Comment added"); }
+  if (editingId){ checkpoint("edit " + (data.triggers[0]||"comment")); Object.assign(lib.comments.find(c=>c.id===editingId), data); toast("Saved"); }
+  else { checkpoint("add " + (data.triggers[0]||"comment")); lib.comments.unshift(Object.assign({id:uid(), extra:{}}, data)); toast("Comment added"); }
+  lib.isSample = false;
   save(); render();
 });
 $("#btnDelete").addEventListener("click", () => {
-  const c = lib.comments.find(x=>x.id===editingId);
-  if (!c || !confirm(`Delete this comment?\n\n${c.triggers.join(", ")}: ${c.replace.slice(0,120)}`)) return;
-  lib.comments = lib.comments.filter(x=>x.id!==editingId);
-  $("#dlgEdit").close("deleted"); save(); render(); toast("Deleted");
+  const id = editingId;
+  $("#dlgEdit").close("deleted");
+  deleteComment(id);
 });
 $("#btnDuplicate").addEventListener("click", () => {
   const c = lib.comments.find(x=>x.id===editingId);
@@ -646,6 +723,7 @@ function openProgs(){
 }
 $("#dlgProgs").addEventListener("close", () => {
   if ($("#dlgProgs").returnValue !== "save") return;
+  checkpoint("edit programmes");
   const progs = []; let cur = null;
   for (const raw of $("#progText").value.split("\n")){
     const line = raw.trim(); if (!line) continue;
@@ -719,6 +797,7 @@ async function handleFiles(files, handle){
 $("#dlgImport").addEventListener("close", () => {
   const v = $("#dlgImport").returnValue; const p = pendingImport; pendingImport = null;
   if (!p || (v !== "merge" && v !== "replace")) return;
+  checkpoint(v === "replace" ? "import " + p.results[0].fileName : "add from " + p.results[0].fileName);
   if (v === "replace"){
     lib = emptyLib();
     if (p.meta && Array.isArray(p.meta.programmes)) lib.programmes = p.meta.programmes;
@@ -732,7 +811,7 @@ $("#dlgImport").addEventListener("close", () => {
     let added = 0;
     for (const c of p.comments){ const k = c.triggers[0] + "\u0000" + c.replace; if (!seen.has(k)){ lib.comments.push(c); seen.add(k); added++; } }
     if (p.meta) for (const mp of p.meta.programmes || []) if (!lib.programmes.some(x=>x.name===mp.name)) lib.programmes.push(mp);
-    lib.dirty = true;
+    lib.dirty = true; lib.isSample = false;
     toast(`Added ${added} comment${added===1?"":"s"}`);
   }
   for (const c of lib.comments) delete c.heading;
@@ -793,7 +872,12 @@ async function copyText(t){
   toast("Copied to clipboard");
 }
 let toastTimer;
-function toast(msg){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 1800); }
+function toast(msg, action){
+  const t = $("#toast"); t.replaceChildren(h("span",null,msg));
+  if (action) t.append(h("button",{type:"button", onclick:()=>{ t.classList.remove("show"); action.run(); }}, action.label));
+  t.classList.add("show"); clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), action ? 6000 : 1800);
+}
 function alertBox(msg){ alert(msg); }
 
 function loadSample(){
@@ -830,11 +914,14 @@ function loadSample(){
 `;
   const r = parseEspanso(sample, "comment-bank.yml");
   for (const c of r.comments){ guessPlacement(c, DEFAULT_PROGRAMMES); const t = headingToTag(c.heading); if (t && !c.criterion) c.tags.push(t); delete c.heading; }
-  lib = emptyLib(); lib.comments = r.comments; lib.top = r.top; lib.dirty = true;
-  save(); render(); toast("Sample loaded. Import your own file to replace it.");
+  if (lib.comments.length) checkpoint("load sample comments");
+  lib = emptyLib(); lib.comments = r.comments; lib.top = r.top; lib.dirty = false; lib.isSample = true;
+  save(false); render();
 }
 
 $("#btnAdd").addEventListener("click", () => openEdit(null));
+$("#btnUndo").addEventListener("click", undo);
+$("#btnRedo").addEventListener("click", redo);
 $("#btnImport").addEventListener("click", pickFile);
 $("#btnExport").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to export yet"); openExport(); });
 let qTimer;
@@ -842,6 +929,13 @@ $("#q").addEventListener("input", e => { clearTimeout(qTimer); qTimer = setTimeo
 document.addEventListener("keydown", e => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"){ e.preventDefault(); $("#q").focus(); $("#q").select(); }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "n" && !document.querySelector("dialog[open]")){ e.preventDefault(); openEdit(null); }
+  // ⌘Z / ⇧⌘Z (and Ctrl+Y) undo the bank, except while typing in a box, where they undo the typing
+  const typing = e.target.closest && e.target.closest("input, textarea, select, dialog[open]");
+  if ((e.metaKey || e.ctrlKey) && !typing){
+    const k = e.key.toLowerCase();
+    if (k === "z" && !e.shiftKey){ e.preventDefault(); undo(); }
+    else if ((k === "z" && e.shiftKey) || k === "y"){ e.preventDefault(); redo(); }
+  }
 });
 // drag a .yml file anywhere onto the window to import it
 document.addEventListener("dragover", e => e.preventDefault());

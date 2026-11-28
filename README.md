@@ -13,6 +13,8 @@ Built for teacher feedback comment banks (IB MYP and DP Sciences, DP Internal As
 - **Search** every comment, trigger and tag as you type (⌘K).
 - **Add and edit** comments in a simple form. It warns about triggers that clash or overlap.
 - **Copy** any comment to the clipboard with one click.
+- **Delete** a comment with its trash button, and **undo or redo** any change (⌘Z / ⇧⌘Z, or the arrows at the top).
+- **Start over** from the bottom of the sidebar clears every comment (also undoable). If you tried the sample comments, **Clear samples** removes them.
 - **Export for Espanso** to get a clean `.yml` file to put in your Espanso match folder.
 
 ## Privacy
