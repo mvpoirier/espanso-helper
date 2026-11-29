@@ -11,7 +11,7 @@ Checked by Claude (builder) on 2026-11-29 against `index.html` at `f376ac8` and 
 | 3 | `regex:` matches dropped on export; check says OK | Confirmed | Should fix | `index.html:453` skips items with no trigger, and the check at `:829` counts the same way, so it can't notice. Mike's bank has none today. |
 | 4 | Meta line key order differs between exports 1 and 2 | Confirmed | Idea | Cosmetic. Espanso ignores the line and the comments are identical. |
 | 5 | A comma inside a trigger is split on save | Confirmed | Idea | `parseTriggers` splits on commas. Rare; a warning is enough. |
-| 6 | Export regroups comments and drops the file's own top notes | Needs Mike | | Intentional design, but it removes "# MVP Expanso Comment Bank / # by Mike Poirier" and could reorder a pick list shared across criteria. |
+| 6 | Export regroups comments and drops the file's own top notes | Decided: keep as is | | Mike decided on 2026-11-29 that export drops the file's top notes (see `docs/plan.md`). The pick-list reorder only matters if one trigger spans criteria; no action. |
 
 ## Report 02: Data Safety Playtest
 
