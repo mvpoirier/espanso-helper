@@ -115,6 +115,11 @@ ol.steps li{margin:6px 0}
 .btn.icon.trash:hover{color:var(--danger);border-color:var(--danger)}
 .banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--warn-soft);color:var(--warn);padding:10px 14px;border-radius:var(--radius);margin-bottom:14px;max-width:900px}
 .banner span{flex:1;min-width:200px}
+.storage-warn{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--danger);color:var(--bg);padding:10px 16px;font-weight:600}
+.storage-warn[hidden]{display:none}
+.storage-warn span{flex:1;min-width:200px}
+.storage-warn .btn{background:var(--bg);color:var(--danger);border-color:transparent;font-weight:700}
+.nav-foot .btn{display:block;margin-bottom:6px}
 .nav-foot{margin:22px 8px 6px;padding-top:12px;border-top:1px solid var(--line)}
 .nav-foot button{width:100%;text-align:left}
 
@@ -137,12 +142,16 @@ ol.steps li{margin:6px 0}
     <button class="btn icon" id="btnUndo" title="Undo (⌘Z)" aria-label="Undo" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
     <button class="btn icon" id="btnRedo" title="Redo (⇧⌘Z)" aria-label="Redo" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
   </div>
-  <button class="btn primary" id="btnAdd">+ New comment</button>
+  <button class="btn primary" id="btnAdd">+ New Comment</button>
   <button class="btn" id="btnImport">Import .yml</button>
   <button class="btn" id="btnExport">Export for Espanso</button>
   <span class="status" id="status"></span>
   <input type="file" id="fileInput" accept=".yml,.yaml,text/yaml" multiple hidden>
 </header>
+<div class="storage-warn" id="storageWarn" role="alert" hidden>
+  <span>Your changes aren't being saved in this browser (its storage is full or blocked). Export now so you don't lose them.</span>
+  <button class="btn small" id="btnWarnExport">Export Now</button>
+</div>
 <main>
   <aside id="nav"></aside>
   <section class="content" id="content"></section>
@@ -150,7 +159,7 @@ ol.steps li{margin:6px 0}
 
 <dialog id="dlgEdit">
   <form method="dialog" id="formEdit">
-    <div class="dlg-head"><h3 id="editTitle">Edit comment</h3><button class="btn ghost" value="cancel" formnovalidate>✕</button></div>
+    <div class="dlg-head"><h3 id="editTitle">Edit Comment</h3><button class="btn ghost" value="cancel" formnovalidate>✕</button></div>
     <div class="dlg-body">
       <label class="f">Comment text
         <textarea id="fText" required placeholder="Type the feedback exactly as you want it to appear"></textarea>
@@ -185,7 +194,7 @@ ol.steps li{margin:6px 0}
 
 <dialog id="dlgProgs">
   <form method="dialog">
-    <div class="dlg-head"><h3>Programmes and criteria</h3><button class="btn ghost" value="cancel">✕</button></div>
+    <div class="dlg-head"><h3>Programmes and Criteria</h3><button class="btn ghost" value="cancel">✕</button></div>
     <div class="dlg-body">
       <p class="status" style="margin:0">One programme per line. Put each criterion underneath it on its own line, starting with a dash. Renaming here renames it on every comment.</p>
       <label class="f"><textarea id="progText" style="min-height:300px;font-family:var(--mono);font-size:13px"></textarea></label>
@@ -212,8 +221,8 @@ ol.steps li{margin:6px 0}
     <div class="dlg-body" id="importBody"></div>
     <div class="dlg-foot">
       <button class="btn" value="cancel">Cancel</button>
-      <button class="btn" value="merge" id="btnMerge">Add to my bank</button>
-      <button class="btn primary" value="replace">Replace my bank</button>
+      <button class="btn" value="merge" id="btnMerge">Add to My Bank</button>
+      <button class="btn primary" value="replace">Replace My Bank</button>
     </div>
   </form>
 </dialog>
@@ -306,8 +315,9 @@ function deleteComment(id){
 function startOver(){
   if (!lib.comments.length) return;
   const n = lib.comments.length;
-  if (!lib.isSample && !confirm(`Remove all ${n} comments and start with an empty bank?\n\nYou can still press Undo straight afterwards. Your Espanso files are not touched.`)) return;
+  if (!lib.isSample && !confirm(`Remove all ${n} comments and start with an empty bank?\n\nYou can press Undo straight afterwards, or Restore Previous Bank later. Your Espanso files are not touched.`)) return;
   checkpoint(lib.isSample ? "clear sample comments" : "start over");
+  backupBank();
   lib = Object.assign(emptyLib(), {dirty:false});
   fileHandle = null;
   view = {prog:null,crit:null,tag:null,unsorted:false,q:""}; $("#q").value = "";
@@ -318,14 +328,53 @@ function startOver(){
 /* ---------- storage (browser autosave; the .yml export is the real backup) ---------- */
 function save(markDirty=true){
   if (markDirty) lib.dirty = true;
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(lib)); } catch(e){}
+  let ok = true;
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(lib)); } catch(e){ ok = false; }
+  setStorageWarning(!ok);
   renderStatus();
+}
+function setStorageWarning(on){ $("#storageWarn").hidden = !on; }
+function storageWorks(){
+  try { localStorage.setItem(STORE_KEY + ".test", "1"); localStorage.removeItem(STORE_KEY + ".test"); return true; }
+  catch(e){ return false; }
+}
+
+/* ---------- backup copy before Start Over or Replace, so it survives a reload ---------- */
+const BACKUP_KEY = STORE_KEY + ".backup";
+function backupBank(){
+  if (!lib.comments.length || lib.isSample) return;
+  try { localStorage.setItem(BACKUP_KEY, JSON.stringify({savedAt: new Date().toISOString(), lib})); } catch(e){ setStorageWarning(true); }
+}
+function getBackup(){
+  try { const b = JSON.parse(localStorage.getItem(BACKUP_KEY) || "null"); return b && b.lib && Array.isArray(b.lib.comments) && b.lib.comments.length ? b : null; }
+  catch(e){ return null; }
+}
+function restoreBackup(){
+  const b = getBackup(); if (!b) return;
+  checkpoint("restore previous bank");
+  const current = lib;
+  lib = Object.assign(emptyLib(), b.lib, {dirty:true, isSample:false});
+  // Swap: the bank you had becomes the new backup, so restoring can be reversed too
+  if (current.comments.length && !current.isSample){
+    try { localStorage.setItem(BACKUP_KEY, JSON.stringify({savedAt: new Date().toISOString(), lib: current})); } catch(e){}
+  } else { try { localStorage.removeItem(BACKUP_KEY); } catch(e){} }
+  fileHandle = null;
+  view = {prog:null,crit:null,tag:null,unsorted:false,q:""}; $("#q").value = "";
+  save(); render();
+  toast(`Restored ${lib.comments.length} comment${lib.comments.length===1?"":"s"}`, {label:"Undo", run:undo});
+}
+function restoreButton(cls){
+  const b = getBackup(); if (!b) return null;
+  const n = b.lib.comments.length;
+  const when = new Date(b.savedAt).toLocaleString([], {dateStyle:"medium", timeStyle:"short"});
+  return h("button",{class:cls, title:`Bring back the ${n} comments you had before ${when}`, onclick:restoreBackup}, `Restore Previous Bank (${n})`);
 }
 function load(){
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (raw){ const d = JSON.parse(raw); if (d && Array.isArray(d.comments)) lib = Object.assign(emptyLib(), d); }
   } catch(e){}
+  setStorageWarning(!storageWorks());
 }
 
 /* ================================================================== *
@@ -334,7 +383,9 @@ function load(){
 function parseEspanso(text, fileName){
   const doc = jsyaml.load(text) || {};
   if (typeof doc !== "object" || Array.isArray(doc)) throw new Error("This doesn't look like an Espanso match file (no 'matches:' section).");
-  const matches = Array.isArray(doc.matches) ? doc.matches : [];
+  if (!Array.isArray(doc.matches)) throw new Error("This file has no comments in it (no 'matches:' list). Your bank was left as it was.");
+  if (!doc.matches.length) throw new Error("This file's 'matches:' list is empty, so there's nothing to import. Your bank was left as it was.");
+  const matches = doc.matches;
   // Our own metadata line, if the file was exported by this tool before
   let meta = null;
   for (const line of text.split(/\r?\n/)){
@@ -517,7 +568,7 @@ function renderNav(){
   const item = (label, n, active, onclick, cls="") =>
     h("button", {class:`nav-item ${cls} ${active?"active":""}`, onclick}, h("span",null,label), h("span",{class:"count"}, n));
 
-  nav.append(item("All comments", lib.comments.length, !view.prog && !view.unsorted && !view.tag, ()=>setView({})));
+  nav.append(item("All Comments", lib.comments.length, !view.prog && !view.unsorted && !view.tag, ()=>setView({})));
   const un = count(c=>!c.programme);
   if (un) nav.append(item("Unsorted", un, view.unsorted, ()=>setView({unsorted:true})));
 
@@ -531,7 +582,7 @@ function renderNav(){
         nav.append(item(cr, count(c=>c.programme===p.name && c.criterion===cr), view.crit===cr, ()=>setView({prog:p.name, crit:cr}), "sub"));
       }
       const none = count(c=>c.programme===p.name && !c.criterion);
-      if (none) nav.append(item("No criterion", none, view.crit==="", ()=>setView({prog:p.name, crit:""}), "sub"));
+      if (none) nav.append(item("No Criterion", none, view.crit==="", ()=>setView({prog:p.name, crit:""}), "sub"));
     }
   }
   const tagCounts = allTags();
@@ -540,10 +591,12 @@ function renderNav(){
     nav.append(h("div",{class:"tags-cloud"}, tagCounts.map(([t,n]) =>
       h("button",{class:"tag"+(view.tag===t?" active":""), title:`${n} comment${n>1?"s":""}`, onclick:()=>setView({prog:view.prog, crit:view.crit, tag: view.tag===t?null:t})}, t))));
   }
-  if (lib.comments.length){
+  const restore = restoreButton("btn ghost small");
+  if (lib.comments.length || restore){
     nav.append(h("div",{class:"nav-foot"},
-      h("button",{class:"btn ghost small danger", title:"Remove every comment and begin with an empty bank. You can undo this.", onclick:startOver},
-        lib.isSample ? "Clear sample comments" : "Start over (clear all)")));
+      restore,
+      lib.comments.length ? h("button",{class:"btn ghost small danger", title:"Remove every comment and begin with an empty bank. You can undo this.", onclick:startOver},
+        lib.isSample ? "Clear Sample Comments" : "Start Over (Clear All)") : null));
   }
 }
 
@@ -557,23 +610,24 @@ function renderContent(){
   const el = $("#content"); el.replaceChildren();
   if (!lib.comments.length){
     el.append(h("div",{class:"empty"},
-      h("h2",null,"Your comment bank lives here"),
+      h("h2",null,"Your Comment Bank Lives Here"),
       h("p",null,"Import your existing Espanso .yml file to see all your comments organized by programme and criterion. Everything stays in this browser on your computer. Nothing is uploaded."),
       h("div",{class:"row"},
-        h("button",{class:"btn primary", onclick:()=>pickFile()},"Import my Espanso file"),
-        h("button",{class:"btn", onclick:()=>openEdit(null)},"Start from scratch"),
-        h("button",{class:"btn ghost", onclick:loadSample},"Try with sample comments"))));
+        h("button",{class:"btn primary", onclick:()=>pickFile()},"Import My Espanso File"),
+        h("button",{class:"btn", onclick:()=>openEdit(null)},"Start from Scratch"),
+        h("button",{class:"btn ghost", onclick:loadSample},"Try with Sample Comments"),
+        restoreButton("btn"))));
     return;
   }
   const list = lib.comments.filter(matches);
-  let title = "All comments";
+  let title = "All Comments";
   if (view.unsorted) title = "Unsorted";
-  else if (view.prog) title = view.prog + (view.crit ? " · " + view.crit : view.crit === "" ? " · No criterion" : "");
+  else if (view.prog) title = view.prog + (view.crit ? " · " + view.crit : view.crit === "" ? " · No Criterion" : "");
   if (view.tag) title += `  #${view.tag}`;
   if (lib.isSample) el.append(h("div",{class:"banner"},
     h("span",null,"You're looking at sample comments. When you're ready, clear them or bring in your own file."),
-    h("button",{class:"btn small", onclick:startOver},"Clear samples"),
-    h("button",{class:"btn small primary", onclick:()=>pickFile()},"Import my file")));
+    h("button",{class:"btn small", onclick:startOver},"Clear Samples"),
+    h("button",{class:"btn small primary", onclick:()=>pickFile()},"Import My File")));
   el.append(h("div",{class:"toolbar"},
     h("div",null, h("h2",null,title), h("div",{class:"sub"}, `${list.length} comment${list.length===1?"":"s"}${view.q?` matching “${view.q}”`:""}`)),
     view.unsorted ? h("span",{class:"sub"},"Open a comment to give it a programme and criterion.") : null));
@@ -593,7 +647,7 @@ function renderCard(c){
   card.append(text);
   card.append(h("div",{class:"card-actions"},
     c.label ? h("span",{class:"label"}, c.label) : h("span",{class:"label"}),
-    c.replace.length > 220 ? h("button",{class:"btn ghost small", onclick:(e)=>{card.classList.toggle("clamp"); e.target.textContent = card.classList.contains("clamp")?"Show all":"Show less";}},"Show all") : null,
+    c.replace.length > 220 ? h("button",{class:"btn ghost small", onclick:(e)=>{card.classList.toggle("clamp"); e.target.textContent = card.classList.contains("clamp")?"Show All":"Show Less";}},"Show All") : null,
     h("button",{class:"btn small", onclick:()=>copyText(c.replace)},"Copy"),
     h("button",{class:"btn small", onclick:()=>openEdit(c.id)},"Edit"),
     h("button",{class:"btn small icon trash", title:"Delete (you can undo)", "aria-label":"Delete comment", onclick:()=>deleteComment(c.id), html:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>'})));
@@ -620,7 +674,7 @@ function fillCritSelect(prog, value){
 function openEdit(id, preset){
   editingId = id;
   const c = id ? lib.comments.find(x=>x.id===id) : Object.assign({triggers:[], replace:"", label:"", programme: view.prog||"", criterion: view.crit||"", tags: view.tag?[view.tag]:[], extra:{}}, preset||{});
-  $("#editTitle").textContent = id ? "Edit comment" : "New comment";
+  $("#editTitle").textContent = id ? "Edit Comment" : "New Comment";
   $("#fText").value = c.replace;
   fillProgSelect($("#fProg"), c.programme);
   fillCritSelect(c.programme, c.criterion);
@@ -667,6 +721,8 @@ function validateEdit(){
   const w = $("#fWarn"); w.replaceChildren();
   const trig = parseTriggers($("#fTrigger").value);
   const msgs = [];
+  const txt = $("#fText").value;
+  if (txt && !txt.trim()) msgs.push("The comment text can't be only spaces.");
   for (const t of trig){
     const clash = lib.comments.find(c => c.id !== editingId && c.triggers.includes(t));
     const n = lib.comments.filter(c => c.id !== editingId && c.triggers.includes(t)).length;
@@ -688,12 +744,13 @@ function validateEdit(){
 
 $("#fProg").addEventListener("change", e => { fillCritSelect(e.target.value, ""); suggestTrigger(); validateEdit(); });
 $("#fCrit").addEventListener("change", () => { suggestTrigger(); validateEdit(); });
+$("#fText").addEventListener("input", () => validateEdit());
 $("#fTrigger").addEventListener("input", e => { e.target.dataset.auto = ""; validateEdit(); });
 
 $("#dlgEdit").addEventListener("close", () => {
   if ($("#dlgEdit").returnValue !== "save") return;
   const data = {
-    replace: $("#fText").value.replace(/\s+$/,""),
+    replace: $("#fText").value.replace(/\r\n/g,"\n"),
     programme: $("#fProg").value, criterion: $("#fProg").value ? $("#fCrit").value : "",
     tags: parseTags($("#fTags").value), triggers: parseTriggers($("#fTrigger").value), label: $("#fLabel").value.trim()
   };
@@ -789,7 +846,7 @@ async function handleFiles(files, handle){
   if (adv) body.append(h("p",{class:"status",style:"margin:0"}, `${adv} comment${adv>1?"s use":" uses"} advanced Espanso settings (forms, variables and so on). Those settings are kept exactly as they are.`));
   if (errors.length) body.append(h("div",{class:"msg"}, "Couldn't read: " + errors.join("; ")));
   if (lib.comments.length){
-    body.append(h("p",{style:"margin:0"}, `You already have ${lib.comments.length} comments here. “Add to my bank” keeps them and skips any duplicates; “Replace” starts over with this file.`));
+    body.append(h("p",{style:"margin:0"}, `You already have ${lib.comments.length} comments here. “Add to My Bank” keeps them and skips any duplicates; “Replace My Bank” starts over with this file (your current bank is kept as a backup you can restore).`));
     $("#btnMerge").style.display = "";
   } else $("#btnMerge").style.display = "none";
   $("#dlgImport").showModal();
@@ -799,6 +856,7 @@ $("#dlgImport").addEventListener("close", () => {
   if (!p || (v !== "merge" && v !== "replace")) return;
   checkpoint(v === "replace" ? "import " + p.results[0].fileName : "add from " + p.results[0].fileName);
   if (v === "replace"){
+    backupBank();
     lib = emptyLib();
     if (p.meta && Array.isArray(p.meta.programmes)) lib.programmes = p.meta.programmes;
     lib.comments = p.comments;
@@ -851,11 +909,11 @@ function openExport(){
     markExported(); $("#dlgExport").close(); toast("Downloaded " + lib.fileName);
   };
   if (fileHandle && fileHandle.createWritable){
-    foot.append(h("button",{type:"button", class:"btn", onclick:doDownload},"Download a copy"),
+    foot.append(h("button",{type:"button", class:"btn", onclick:doDownload},"Download a Copy"),
       h("button",{type:"button", class:"btn primary", disabled:!ok, onclick: async () => {
         try { const w = await fileHandle.createWritable(); await w.write(yaml); await w.close(); markExported(); $("#dlgExport").close(); toast("Saved to " + fileHandle.name); }
         catch(e){ alertBox("Couldn't save to the original file: " + e.message + "\nUse Download instead."); }
-      }}, `Save over ${fileHandle.name}`));
+      }}, `Save Over ${fileHandle.name}`));
   } else {
     foot.append(h("button",{value:"close", class:"btn"},"Close"), h("button",{type:"button", class:"btn primary", disabled:!ok, onclick:doDownload},"Download"));
   }
@@ -914,12 +972,13 @@ function loadSample(){
 `;
   const r = parseEspanso(sample, "comment-bank.yml");
   for (const c of r.comments){ guessPlacement(c, DEFAULT_PROGRAMMES); const t = headingToTag(c.heading); if (t && !c.criterion) c.tags.push(t); delete c.heading; }
-  if (lib.comments.length) checkpoint("load sample comments");
+  if (lib.comments.length){ checkpoint("load sample comments"); backupBank(); }
   lib = emptyLib(); lib.comments = r.comments; lib.top = r.top; lib.dirty = false; lib.isSample = true;
   save(false); render();
 }
 
 $("#btnAdd").addEventListener("click", () => openEdit(null));
+$("#btnWarnExport").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to export yet"); openExport(); });
 $("#btnUndo").addEventListener("click", undo);
 $("#btnRedo").addEventListener("click", redo);
 $("#btnImport").addEventListener("click", pickFile);

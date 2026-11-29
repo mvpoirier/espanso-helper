@@ -6,7 +6,7 @@ Every AI agent working in this repo reads this file first, whatever model or too
 
 **Espanso Helper**: a lightweight browser app for organizing, editing and creating Espanso comment bank files (teacher feedback comments) without editing YAML by hand. Live: https://mvpoirier.github.io/espanso-helper/. One self-contained page, `index.html`, with `vendor/js-yaml.min.js`; no build step. Everything runs in the browser and is kept in local storage.
 
-**Owner:** Mike Poirier (teacher). He decides what goes in. Keep replies short and in plain language: Mike is a teacher, not a programmer.
+**Owner:** Mike Poirier (teacher). He decides what goes in. Keep replies short and in plain language: Mike is a teacher, not a programmer. Where things stand now: `docs/handoff.md`.
 
 ## Roles
 
@@ -26,6 +26,11 @@ There is no build step and no test suite yet. To check a change, open `index.htm
 
 - **Ask first, then wait for "go".** Before changing code, content, config, the repo or anything published: summarise the plan, ask for any last feedback, and start only after Mike says "start" or "go". Reading, research and review notes need no "go".
 - **Ask questions as multiple-choice pop-ups** where your tool has them (recommended option first), not buried in a message.
+- **Agree the checks** before building (none, quick or full), suggesting one.
+- **Mike's feedback comes first.** Feedback from anyone else (reviewers, other agents, outside sources) is checked and proposed to Mike, never built unasked.
+- **Title Case** for headings and buttons.
+- **Desktop first;** the page must not break on a phone.
+- **Original content only.**
 - **Never paste, print, commit or ask for passwords, tokens, keys or access codes.**
 - **Privacy:** comments never leave the browser. Don't add tracking, analytics or uploads.
 - The exported `.yml` must stay valid Espanso match syntax that Espanso loads unchanged.
