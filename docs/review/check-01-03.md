@@ -33,7 +33,7 @@ Checked by Claude (builder) on 2026-11-29 against `index.html` at `f376ac8` and 
 | 1 | Headings and buttons aren't Title Case | Confirmed | Must fix | Breaks a hard rule in `AGENTS.md`; checked `index.html:140-142, 188` and others. Update matching names in `README.md`. |
 | 2 | Phone layout leaves little room for comments; small tap targets | Confirmed | Should fix | Nothing breaks (no sideways scroll), but the sidebar takes most of the screen. Collapse it on narrow screens. |
 | 3 | Programmes and Criteria editor uses dash-syntax text | Confirmed | Should fix | `index.html:186-199`. A forgotten dash silently makes a criterion into a programme. A live preview is the smaller fix; a form editor is the bigger one. |
-| 4 | No hint where the Espanso file lives; Mac-only steps | Needs Mike | | The Mac hint on the start screen is a clear win. Windows paths and Ctrl shortcuts depend on whether colleagues on Windows are in scope. |
+| 4 | No hint where the Espanso file lives; Mac-only steps | Confirmed (Mac part) | Should fix | Mike decided on 2026-11-29 that the app is Mac only (see `docs/plan.md`). Add the Mac "where is my Espanso file" hint; no Windows steps. |
 | 5 | Tag suggestions stop after the first comma; no focus rings | Confirmed | Should fix | `<datalist>` matches the whole input (`index.html:163`); only the search box has a focus style (`:44`). Tag chips plus a global `:focus-visible` rule. |
 
 ## Process Notes

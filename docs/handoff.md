@@ -7,7 +7,7 @@ The first thing a new chat reads. Keep it current and short.
 - Live at https://mvpoirier.github.io/espanso-helper/ (GitHub Pages, from `main`).
 - The app is `index.html` plus `vendor/js-yaml.min.js`. No build step, no test suite.
 - Mike's real bank (62 comments, `MVP Espanso Comment Bank 2026-11-05.yaml`) imports and exports cleanly.
-- Mac app: Safari **File → Add to Dock** (manifest and icon are in place).
+- Mac only (Windows out of scope, see `docs/plan.md`). Mac app: Safari **File → Add to Dock** (manifest and icon are in place).
 - Reviewer workflow is set up: `AGENTS.md`, `CLAUDE.md`, `REVIEWER.md`, `docs/review/`.
 
 ## Open Work (Priority Order)
