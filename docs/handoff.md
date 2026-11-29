@@ -12,7 +12,7 @@ The first thing a new chat reads. Keep it current and short.
 
 ## Open Work (Priority Order)
 
-1. Reviewer briefs 01 to 03 are queued in `docs/review/QUEUE.md`. Check findings as reports come in.
+1. Reviewer briefs 01 to 03 are done and checked (`docs/review/check-01-03.md`). Next: fix the Must-fix findings after Mike's "go", then the Should-fix ones.
 2. Two more briefs listed under Later in the queue.
 
 ## Milestones
