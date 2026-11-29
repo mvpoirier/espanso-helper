@@ -12,7 +12,7 @@ The first thing a new chat reads. Keep it current and short.
 
 ## Open Work (Priority Order)
 
-1. Reviewer briefs 01 to 03 are done and checked (`docs/review/check-01-03.md`). Next: fix the Must-fix findings after Mike's "go", then the Should-fix ones.
+1. Reviewer briefs 01 to 03 are done and checked (`docs/review/check-01-03.md`). The 5 Must-fix findings are fixed in PR #4. Next: the Should-fix ones, after Mike's "go".
 2. Two more briefs listed under Later in the queue.
 
 ## Milestones
@@ -22,4 +22,4 @@ The first thing a new chat reads. Keep it current and short.
 | #1 | Serve from GitHub Pages | 2026-11-28 |
 | #2 | Logo, quick delete with undo/redo, start over | 2026-11-28 |
 | #3 | Reviewer workflow | 2026-11-29 |
-| #4 | Handoff, review templates, more hard rules, briefs 01 to 03 | open |
+| #4 | Handoff, review templates, briefs 01 to 03, the 5 must-fixes | open |

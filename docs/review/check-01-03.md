@@ -36,6 +36,10 @@ Checked by Claude (builder) on 2026-11-29 against `index.html` at `f376ac8` and 
 | 4 | No hint where the Espanso file lives; Mac-only steps | Confirmed (Mac part) | Should fix | Mike decided on 2026-11-29 that the app is Mac only (see `docs/plan.md`). Add the Mac "where is my Espanso file" hint; no Windows steps. |
 | 5 | Tag suggestions stop after the first comma; no focus rings | Confirmed | Should fix | `<datalist>` matches the whole input (`index.html:163`); only the search box has a focus style (`:44`). Tag chips plus a global `:focus-visible` rule. |
 
+## Fixed
+
+The five Must-fix findings (01-1, 02-1, 02-3, 02-4, 03-1) are fixed in PR #4 and were tested in Chromium with Mike's bank.
+
 ## Process Notes
 
 - The reviewer didn't update the queue rows, so the builder did.
