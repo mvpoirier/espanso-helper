@@ -1,0 +1,53 @@
+# Tricky Espanso Test Bank for Brief 01 Round-Trip Audit
+
+global_vars:
+  - name: teacher_name
+    type: echo
+    params:
+      echo: "Mr. Poirier"
+
+matches:
+  # General Teacher Comments
+  - trigger: '\www'
+    replace: "✓ what went well (www): "
+  - trigger: ":leadspace"
+    replace: "   leading and trailing spaces   "
+  - trigger: ":multiline"
+    replace: |-
+      First line of feedback.
+
+      Second paragraph after a blank line.
+      Third line with "double quotes", 'single quotes', colon: value, and # hash.
+  - trigger: ":accents"
+    replace: "Très bien! Café, naïve, résumé, ±0.5 °C, μ_d, α-decay 🎯🧪"
+  - triggers: [":multi1", ":multi2"]
+    replace: "Shared replacement for multiple triggers."
+    word: true
+    propagate_case: true
+    label: "Multiple triggers test"
+
+  # MYP Criteria D
+  - trigger: '\di'
+    replace: "❓ Di - problem & potential solution provided"
+  - trigger: '\di'
+    replace: "🔬 Di - the science relating to the proposed solution is provided"
+
+  # DP Internal Assessment - Evaluation
+  - trigger: ":withvars"
+    replace: "Great work, {{student}}! Checked by {{teacher_name}}."
+    vars:
+      - name: student
+        type: form
+        params:
+          layout: "Student name: [[name]]"
+
+  - trigger: ":formonly"
+    form: |
+      Strength: [[good]]
+      Next step: [[next]]
+    form_fields:
+      good:
+        multiline: true
+
+  - regex: ":grade(?P<level>[1-8])"
+    replace: "Achievement level: {{level}}/8"
