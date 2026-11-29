@@ -12,7 +12,8 @@ The first thing a new chat reads. Keep it current and short.
 
 ## Open Work (Priority Order)
 
-1. Nothing agreed yet. Ask Mike what's next.
+1. Reviewer briefs 01 to 03 are queued in `docs/review/QUEUE.md`. Check findings as reports come in.
+2. Two more briefs listed under Later in the queue.
 
 ## Milestones
 
@@ -21,4 +22,4 @@ The first thing a new chat reads. Keep it current and short.
 | #1 | Serve from GitHub Pages | 2026-11-28 |
 | #2 | Logo, quick delete with undo/redo, start over | 2026-11-28 |
 | #3 | Reviewer workflow | 2026-11-29 |
-| #4 | Handoff, review templates, more hard rules | open |
+| #4 | Handoff, review templates, more hard rules, briefs 01 to 03 | open |
