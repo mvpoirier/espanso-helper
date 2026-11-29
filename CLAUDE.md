@@ -14,6 +14,14 @@ If your prompt says you are the reviewer, follow REVIEWER.md instead and ignore 
 
 There is no build step and no test suite yet. To check a change, open `index.html` in a browser (or serve the folder, e.g. `python3 -m http.server`) and try import, search, add, edit, delete, undo/redo, start over and export with the sample file `MVP Espanso Comment Bank 2026-11-05.yaml`. Check the browser console for errors.
 
+## Lessons Learned
+
+Add one line each time something goes wrong.
+
+- Cloud sessions can't reach `github.io` or change repo settings (such as turning on Pages). Ask Mike to check the live page and change settings himself.
+- Mike's triggers start with a backslash (`\www`, `\d1m`), and he repeats some on purpose (`\di`, `\dii`) so Espanso shows a pick list. Never block or "fix" duplicate triggers.
+- Merging needs Mike's explicit "go" for that merge; ask with a pop-up.
+
 ## Releasing
 
 Merge to `main` after Mike's "go"; GitHub Pages republishes the page within a few minutes. Check the live page loads and an import and export still work.
@@ -29,7 +37,7 @@ A branch builder is a session that makes **one small, self-contained fix** while
 
 ## Working with Reviewers
 
-- **Write a brief** when Mike hands work to a reviewer: `docs/review/brief-NN-<short-name>.md` with **Goal**, **Context** (files and pages to read), **Tasks** (numbered), **Out of scope**, **Tools needed**, **Output** (exact file name and structure) and **Done when**. Keep it self-contained and model-neutral, with no secrets. Add a row to `docs/review/QUEUE.md` with an effort level (High for audits and design, Medium for proofreading and brainstorming, Highest only to re-check one disputed finding) and commit it. Briefs and the queue are working docs and need no "go".
+- **Write a brief** when Mike hands work to a reviewer: copy `docs/review/brief-template.md` to `docs/review/brief-NN-<short-name>.md`, with **Goal**, **Context** (files and pages to read), **Tasks** (numbered), **Out of scope**, **Tools needed**, **Output** (exact file name and structure) and **Done when**. Keep it self-contained and model-neutral, with no secrets. Add a row to `docs/review/QUEUE.md` with an effort level (High for audits and design, Medium for proofreading and brainstorming, Highest only to re-check one disputed finding) and commit it. Briefs and the queue are working docs and need no "go".
 - **Check the reviewer's work:** verify every finding against the actual code, content or sources, whatever model wrote it. Sort them into Confirmed, Rejected (with the reason) and Needs Mike. Don't merge any part of a reviewer PR outside `docs/review/`. Merge the report so the record is kept, mark the row **Checked** with a one-line outcome, and make the approved fixes in a normal build after Mike's "go".
 - **No reviewer available:** do the brief yourself as a doc, marked "done by Claude" (and "not independent" where independence mattered).
 
@@ -41,6 +49,15 @@ You are the reviewer for this repo. Read AGENTS.md and REVIEWER.md, then continu
 ```
 You are the reviewer for this repo. Read AGENTS.md and REVIEWER.md, then do docs/review/brief-NN-<name>.md.
 ```
+
+## Resume
+
+To start a new chat: read this file and `docs/handoff.md`, then tell Mike what's open.
+
+- Other repos to clone: none.
+- Secret files to check: none (the project holds no secrets).
+- Install: nothing. Serve the folder with `python3 -m http.server` to test.
+- At the end of a release or chat, update `docs/handoff.md` and commit it.
 
 ## Commits
 
