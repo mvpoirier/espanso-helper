@@ -123,6 +123,34 @@ ol.steps li{margin:6px 0}
 .nav-foot{margin:22px 8px 6px;padding-top:12px;border-top:1px solid var(--line)}
 .nav-foot button{width:100%;text-align:left}
 
+.radio-row{display:flex;gap:16px;flex-wrap:wrap;font-weight:400}
+.radio-row label,.check-list label{display:flex;gap:7px;align-items:center;font-weight:400;font-size:13.5px}
+.check-list{display:flex;flex-direction:column;gap:6px;font-weight:400}
+.check-list .count{color:var(--muted);font-size:12px}
+fieldset.f{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
+
+/* ---------- printable comment bank (Save as PDF) ---------- */
+#printView{display:none}
+@media print{
+  html,body{height:auto;background:#fff;color:#000;display:block}
+  body > *:not(#printView){display:none !important}
+  #printView{display:block;font:10.5pt/1.35 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+#printView .pv-page{width:100%;border-collapse:collapse}
+#printView .pv-page > thead td,#printView .pv-page > tfoot td{padding:0}
+#printView .pv-title{text-align:center;margin:0 0 2pt;font-size:17pt}
+#printView .pv-date{text-align:center;color:#444;margin:0 0 12pt;font-size:10pt}
+#printView h2{font-size:14pt;margin:14pt 0 4pt;break-after:avoid;page-break-after:avoid}
+#printView table.pv-tbl{width:100%;border-collapse:collapse;border:1px solid #000;margin-bottom:4pt}
+#printView .pv-tbl th.pv-band{background:#cfe2f3;text-align:left;font-weight:700;padding:3pt 6pt;border-bottom:1px solid #000}
+#printView .pv-tbl th.pv-col{text-align:left;font-size:8.5pt;color:#444;font-weight:600;padding:2pt 6pt;border-bottom:1px solid #999}
+#printView .pv-tbl td{padding:2.5pt 6pt;vertical-align:top;border-top:1px solid #ddd}
+#printView .pv-tbl tr{break-inside:avoid;page-break-inside:avoid}
+#printView .pv-trig{width:17%;font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:9.5pt;white-space:pre-wrap;word-break:break-word}
+#printView .pv-text{white-space:pre-wrap;word-wrap:break-word}
+#printView .pv-foot{display:flex;justify-content:space-between;gap:20pt;font-size:9pt;font-style:italic;color:#333;padding-top:8pt}
+
 @media (max-width:760px){
   main{flex-direction:column}
   aside{width:auto;border-right:0;border-bottom:1px solid var(--line);max-height:38vh}
@@ -145,6 +173,7 @@ ol.steps li{margin:6px 0}
   <button class="btn primary" id="btnAdd">+ New Comment</button>
   <button class="btn" id="btnImport">Import .yml</button>
   <button class="btn" id="btnExport">Export for Espanso</button>
+  <button class="btn" id="btnPdf">Save as PDF</button>
   <span class="status" id="status"></span>
   <input type="file" id="fileInput" accept=".yml,.yaml,text/yaml" multiple hidden>
 </header>
@@ -226,6 +255,31 @@ ol.steps li{margin:6px 0}
     </div>
   </form>
 </dialog>
+
+<dialog id="dlgPdf">
+  <form method="dialog">
+    <div class="dlg-head"><h3>Save as PDF</h3><button class="btn ghost" value="cancel">✕</button></div>
+    <div class="dlg-body">
+      <label class="f">Title<input id="pdfTitle" placeholder="Comment Bank"></label>
+      <label class="f">Footer <span class="hint">Optional. Printed at the bottom of every page, for example who made it and its licence.</span><input id="pdfFooter" placeholder="Created by …"></label>
+      <fieldset class="f"><legend>Page Orientation</legend>
+        <div class="radio-row">
+          <label><input type="radio" name="pdfOrient" value="landscape"> Landscape</label>
+          <label><input type="radio" name="pdfOrient" value="portrait"> Portrait</label>
+        </div>
+      </fieldset>
+      <fieldset class="f"><legend>Programmes to Include</legend><div class="check-list" id="pdfProgs"></div></fieldset>
+      <p class="status" style="margin:0">Your Mac's print window opens next. Choose <strong>PDF → Save as PDF</strong> at the bottom left (in Chrome, set Destination to <strong>Save as PDF</strong>). If the pages come out the wrong way round, change the orientation there too.</p>
+    </div>
+    <div class="dlg-foot">
+      <button class="btn" value="cancel">Cancel</button>
+      <button type="button" class="btn primary" id="btnPdfGo">Save as PDF</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="printView" aria-hidden="true"></div>
+<style id="pageStyle" media="print"></style>
 
 <div class="toast" id="toast"></div>
 
@@ -922,6 +976,78 @@ function openExport(){
 function markExported(){ lib.dirty = false; lib.lastExport = new Date().toISOString(); save(false); }
 
 /* ================================================================== *
+ *  SAVE AS PDF: a printable page, grouped by programme and criterion.
+ *  Uses the browser's own print window, so nothing new is loaded or uploaded.
+ * ================================================================== */
+const PDF_KEY = "commentBank.pdfSettings";
+function pdfSettings(){
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(PDF_KEY) || "{}") || {}; } catch(e){}
+  return {title: s.title || "", footer: s.footer || "", orient: s.orient === "portrait" ? "portrait" : "landscape"};
+}
+// programmes in sidebar order, then any names only found on comments, then Unsorted
+function pdfGroups(){
+  const order = lib.programmes.map(p=>p.name);
+  for (const c of lib.comments) if (c.programme && !order.includes(c.programme)) order.push(c.programme);
+  const groups = order.map(name => ({name, comments: lib.comments.filter(c=>c.programme===name)}));
+  groups.push({name: UNSORTED, comments: lib.comments.filter(c=>!c.programme)});
+  return groups.filter(g=>g.comments.length);
+}
+function openPdf(){
+  const s = pdfSettings();
+  $("#pdfTitle").value = s.title || "Comment Bank";
+  $("#pdfFooter").value = s.footer;
+  for (const r of document.querySelectorAll('input[name="pdfOrient"]')) r.checked = r.value === s.orient;
+  $("#pdfProgs").replaceChildren(...pdfGroups().map(g => h("label",null,
+    h("input",{type:"checkbox", value:g.name, checked:true}),
+    g.name || "Unsorted", h("span",{class:"count"}, `(${g.comments.length})`))));
+  $("#dlgPdf").showModal();
+}
+function buildPrintView(title, footer, chosen){
+  const pv = $("#printView");
+  const made = new Date().toLocaleDateString(undefined, {year:"numeric", month:"long", day:"numeric"});
+  const body = h("div");
+  body.append(h("h1",{class:"pv-title"}, title), h("p",{class:"pv-date"}, "Made " + made));
+  const row = c => h("tr",null, h("td",{class:"pv-trig"}, c.triggers.join("\n") || "(no shortcut)"), h("td",{class:"pv-text"}, c.replace));
+  const table = (band, list) => h("table",{class:"pv-tbl"},
+    h("thead",null, band ? h("tr",null, h("th",{class:"pv-band", colspan:"2"}, band)) : null,
+      h("tr",null, h("th",{class:"pv-col"},"Shortcut"), h("th",{class:"pv-col"},"Comment"))),
+    h("tbody",null, ...list.map(row)));
+  for (const g of pdfGroups().filter(g=>chosen.includes(g.name))){
+    body.append(h("h2",null, g.name || "Unsorted"));
+    const crits = [...(lib.programmes.find(p=>p.name===g.name)?.criteria || [])];
+    for (const c of g.comments) if (c.criterion && !crits.includes(c.criterion)) crits.push(c.criterion);
+    const none = g.comments.filter(c=>!c.criterion);
+    if (none.length) body.append(table(crits.some(cr=>g.comments.some(c=>c.criterion===cr)) ? "General" : "", none));
+    for (const cr of crits){
+      const list = g.comments.filter(c=>c.criterion===cr);
+      if (list.length) body.append(table(cr, list));
+    }
+  }
+  // the outer table's header and footer rows repeat on every printed page
+  const foot = h("div",{class:"pv-foot"}, h("span",null, footer), h("span",null, title));
+  pv.replaceChildren(h("table",{class:"pv-page"},
+    h("tfoot",null, h("tr",null, h("td",null, foot))),
+    h("tbody",null, h("tr",null, h("td",null, body)))));
+}
+function printPdf(){
+  const title = $("#pdfTitle").value.trim() || "Comment Bank";
+  const footer = $("#pdfFooter").value.trim();
+  const orient = document.querySelector('input[name="pdfOrient"]:checked')?.value || "landscape";
+  const chosen = [...$("#pdfProgs").querySelectorAll("input:checked")].map(i=>i.value);
+  if (!chosen.length) return alertBox("Tick at least one programme to include.");
+  try { localStorage.setItem(PDF_KEY, JSON.stringify({title, footer, orient})); } catch(e){}
+  buildPrintView(title, footer, chosen);
+  $("#pageStyle").textContent = `@page{size:${orient};margin:12mm 12mm 12mm;@bottom-center{content:counter(page) " of " counter(pages);font:9pt -apple-system,Arial,sans-serif;color:#555}}`;
+  $("#dlgPdf").close();
+  const oldTitle = document.title;
+  document.title = title;   // becomes the suggested PDF file name
+  const done = () => { document.title = oldTitle; $("#printView").replaceChildren(); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  setTimeout(() => window.print(), 50);
+}
+
+/* ================================================================== *
  *  MISC
  * ================================================================== */
 async function copyText(t){
@@ -983,6 +1109,8 @@ $("#btnUndo").addEventListener("click", undo);
 $("#btnRedo").addEventListener("click", redo);
 $("#btnImport").addEventListener("click", pickFile);
 $("#btnExport").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to export yet"); openExport(); });
+$("#btnPdf").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to save yet"); openPdf(); });
+$("#btnPdfGo").addEventListener("click", printPdf);
 let qTimer;
 $("#q").addEventListener("input", e => { clearTimeout(qTimer); qTimer = setTimeout(()=>{ view.q = e.target.value.trim(); renderContent(); }, 80); });
 document.addEventListener("keydown", e => {
