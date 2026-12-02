@@ -188,7 +188,7 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
 
 <dialog id="dlgEdit">
   <form method="dialog" id="formEdit">
-    <div class="dlg-head"><h3 id="editTitle">Edit Comment</h3><button class="btn ghost" value="cancel" formnovalidate>✕</button></div>
+    <div class="dlg-head"><h3 id="editTitle">Edit Comment</h3><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
     <div class="dlg-body">
       <label class="f">Comment text
         <textarea id="fText" required placeholder="Type the feedback exactly as you want it to appear"></textarea>
@@ -215,7 +215,7 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
     <div class="dlg-foot">
       <button type="button" class="btn danger left" id="btnDelete">Delete</button>
       <button type="button" class="btn" id="btnDuplicate">Duplicate</button>
-      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button type="button" class="btn" data-close>Cancel</button>
       <button class="btn primary" value="save" id="btnSave">Save</button>
     </div>
   </form>
@@ -257,8 +257,8 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
 </dialog>
 
 <dialog id="dlgPdf">
-  <form method="dialog">
-    <div class="dlg-head"><h3>Save as PDF</h3><button class="btn ghost" value="cancel">✕</button></div>
+  <form method="dialog" id="formPdf">
+    <div class="dlg-head"><h3>Save as PDF</h3><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
     <div class="dlg-body">
       <label class="f">Title<input id="pdfTitle" placeholder="Comment Bank"></label>
       <label class="f">Footer <span class="hint">Optional. Printed at the bottom of every page, for example who made it and its licence.</span><input id="pdfFooter" placeholder="Created by …"></label>
@@ -272,8 +272,8 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
       <p class="status" style="margin:0">Your Mac's print window opens next. Choose <strong>PDF → Save as PDF</strong> at the bottom left (in Chrome, set Destination to <strong>Save as PDF</strong>). If the pages come out the wrong way round, change the orientation there too.</p>
     </div>
     <div class="dlg-foot">
-      <button class="btn" value="cancel">Cancel</button>
-      <button type="button" class="btn primary" id="btnPdfGo">Save as PDF</button>
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button class="btn primary" value="print" id="btnPdfGo">Save as PDF</button>
     </div>
   </form>
 </dialog>
@@ -994,6 +994,7 @@ function pdfGroups(){
   return groups.filter(g=>g.comments.length);
 }
 function openPdf(){
+  $("#printView").replaceChildren();   // cleared here, not straight after printing, so Safari's preview never comes up blank
   const s = pdfSettings();
   $("#pdfTitle").value = s.title || "Comment Bank";
   $("#pdfFooter").value = s.footer;
@@ -1001,6 +1002,7 @@ function openPdf(){
   $("#pdfProgs").replaceChildren(...pdfGroups().map(g => h("label",null,
     h("input",{type:"checkbox", value:g.name, checked:true}),
     g.name || "Unsorted", h("span",{class:"count"}, `(${g.comments.length})`))));
+  $("#btnPdfGo").disabled = false;
   $("#dlgPdf").showModal();
 }
 function buildPrintView(title, footer, chosen){
@@ -1008,7 +1010,7 @@ function buildPrintView(title, footer, chosen){
   const made = new Date().toLocaleDateString(undefined, {year:"numeric", month:"long", day:"numeric"});
   const body = h("div");
   body.append(h("h1",{class:"pv-title"}, title), h("p",{class:"pv-date"}, "Made " + made));
-  const row = c => h("tr",null, h("td",{class:"pv-trig"}, c.triggers.join("\n") || "(no shortcut)"), h("td",{class:"pv-text"}, c.replace));
+  const row = c => h("tr",null, h("td",{class:"pv-trig"}, c.triggers.join("\n") || (c.extra && c.extra.regex != null ? "regex: " + c.extra.regex : "(no shortcut)")), h("td",{class:"pv-text"}, c.replace));
   const table = (band, list) => h("table",{class:"pv-tbl"},
     h("thead",null, band ? h("tr",null, h("th",{class:"pv-band", colspan:"2"}, band)) : null,
       h("tr",null, h("th",{class:"pv-col"},"Shortcut"), h("th",{class:"pv-col"},"Comment"))),
@@ -1035,14 +1037,14 @@ function printPdf(){
   const footer = $("#pdfFooter").value.trim();
   const orient = document.querySelector('input[name="pdfOrient"]:checked')?.value || "landscape";
   const chosen = [...$("#pdfProgs").querySelectorAll("input:checked")].map(i=>i.value);
-  if (!chosen.length) return alertBox("Tick at least one programme to include.");
+  if (!chosen.length) return;   // the button is greyed out when nothing is ticked
   try { localStorage.setItem(PDF_KEY, JSON.stringify({title, footer, orient})); } catch(e){}
   buildPrintView(title, footer, chosen);
   $("#pageStyle").textContent = `@page{size:${orient};margin:12mm 12mm 12mm;@bottom-center{content:counter(page) " of " counter(pages);font:9pt -apple-system,Arial,sans-serif;color:#555}}`;
   $("#dlgPdf").close();
   const oldTitle = document.title;
   document.title = title;   // becomes the suggested PDF file name
-  const done = () => { document.title = oldTitle; $("#printView").replaceChildren(); window.removeEventListener("afterprint", done); };
+  const done = () => { document.title = oldTitle; window.removeEventListener("afterprint", done); };
   window.addEventListener("afterprint", done);
   setTimeout(() => window.print(), 50);
 }
@@ -1110,7 +1112,11 @@ $("#btnRedo").addEventListener("click", redo);
 $("#btnImport").addEventListener("click", pickFile);
 $("#btnExport").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to export yet"); openExport(); });
 $("#btnPdf").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to save yet"); openPdf(); });
-$("#btnPdfGo").addEventListener("click", printPdf);
+// Return in the Title or Footer box prints, the same as clicking Save as PDF
+$("#formPdf").addEventListener("submit", e => { e.preventDefault(); printPdf(); });
+$("#pdfProgs").addEventListener("change", () => { $("#btnPdfGo").disabled = !$("#pdfProgs").querySelector("input:checked"); });
+// ✕ and Cancel close without saving. They are plain buttons, so Return in a box uses the dialog's main button (Save) instead
+for (const b of document.querySelectorAll("[data-close]")) b.addEventListener("click", () => b.closest("dialog").close("cancel"));
 let qTimer;
 $("#q").addEventListener("input", e => { clearTimeout(qTimer); qTimer = setTimeout(()=>{ view.q = e.target.value.trim(); renderContent(); }, 80); });
 document.addEventListener("keydown", e => {
