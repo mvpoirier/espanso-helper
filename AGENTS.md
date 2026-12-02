@@ -38,10 +38,11 @@ There is no build step and no test suite yet. To check a change, open `index.htm
 
 ## Branches and Files
 
-- Reviewers: `review/NN-<topic>`, and write only in `docs/review/`.
+- Reviewers: `review/NN-<topic>`, and write only in `docs/review/` and `docs/ideas/`.
 - Branch builders: `build/<topic>`, finishing with a pull request.
 - **Pushing to `main` updates the live site** (GitHub Pages), so only the builder merges to `main`, after Mike's "go".
 - Review work lives in `docs/review/`: `QUEUE.md`, the builder's `brief-NN-<name>.md`, and reviewers' `report-NN-<name>.md` or `draft-NN-<name>.md`.
+- Ideas live in `docs/ideas/`: one file per idea, with the template and an index of every idea and its status in `docs/ideas/README.md`. Anyone may add one; the builder checks it and Mike decides.
 
 ## Your Role
 
