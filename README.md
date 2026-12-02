@@ -17,6 +17,7 @@ Built for teacher feedback comment banks (IB MYP and DP Sciences, DP Internal As
 - **Start Over (Clear All)** at the bottom of the sidebar clears every comment (also undoable). If you tried the sample comments, **Clear Samples** removes them.
 - **Restore Previous Bank** brings back the comments you had before your last Start Over or Replace My Bank, even after closing the page.
 - **Export for Espanso** to get a clean `.yml` file to put in your Espanso match folder.
+- **Save as PDF** to get a readable copy of your bank, grouped by programme and criterion, with each shortcut beside its comment. Choose a title, an optional footer, portrait or landscape, and which programmes to include, then pick **PDF → Save as PDF** in the print window.
 
 ## Privacy
 
