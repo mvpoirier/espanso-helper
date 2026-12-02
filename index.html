@@ -53,6 +53,13 @@ aside{width:260px;flex-shrink:0;border-right:1px solid var(--line);overflow:auto
 .nav-item.active{background:var(--accent-soft);color:var(--accent);font-weight:600}
 .nav-item .count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .nav-item.sub{padding-left:24px;font-size:13px}
+.prog-row{position:relative}
+.prog-row .nav-item>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prog-row:hover .nav-item>span:first-child,.prog-row:focus-within .nav-item>span:first-child{margin-right:54px}
+.prog-row .move{position:absolute;right:34px;top:50%;transform:translateY(-50%);display:flex;gap:2px;opacity:0;pointer-events:none}
+.prog-row:hover .move,.prog-row:focus-within .move{opacity:1;pointer-events:auto}
+.move button{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:5px;width:22px;height:20px;padding:0;font-size:10px;line-height:1;cursor:pointer}
+.move button:hover{color:var(--accent);border-color:var(--accent)}
 .nav-head{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 10px 6px;display:flex;justify-content:space-between;align-items:center}
 .nav-head button{font-size:11px;text-transform:none;letter-spacing:0}
 .tags-cloud{display:flex;flex-wrap:wrap;gap:5px;padding:0 8px}
@@ -627,10 +634,15 @@ function renderNav(){
   if (un) nav.append(item("Unsorted", un, view.unsorted, ()=>setView({unsorted:true})));
 
   nav.append(h("div",{class:"nav-head"}, h("span",null,"Programmes"), h("button",{class:"btn ghost small", onclick:openProgs},"Edit")));
-  for (const p of lib.programmes){
+  lib.programmes.forEach((p, i) => {
     const n = count(c=>c.programme===p.name);
     const open = view.prog === p.name;
-    nav.append(item(p.name, n, open && view.crit==null && !view.tag, ()=>setView({prog:p.name})));
+    const last = lib.programmes.length - 1;
+    const arrow = (dir, sym, label) => h("button", {type:"button", title:`Move ${p.name} ${label}`, "aria-label":`Move ${p.name} ${label}`,
+      onclick:e=>{ e.stopPropagation(); moveProgramme(i, dir); }}, sym);
+    nav.append(h("div", {class:"prog-row"},
+      item(p.name, n, open && view.crit==null && !view.tag, ()=>setView({prog:p.name})),
+      h("span", {class:"move"}, i > 0 ? arrow(-1, "▲", "up") : null, i < last ? arrow(1, "▼", "down") : null)));
     if (open){
       for (const cr of p.criteria){
         nav.append(item(cr, count(c=>c.programme===p.name && c.criterion===cr), view.crit===cr, ()=>setView({prog:p.name, crit:cr}), "sub"));
@@ -638,7 +650,7 @@ function renderNav(){
       const none = count(c=>c.programme===p.name && !c.criterion);
       if (none) nav.append(item("No Criterion", none, view.crit==="", ()=>setView({prog:p.name, crit:""}), "sub"));
     }
-  }
+  });
   const tagCounts = allTags();
   if (tagCounts.length){
     nav.append(h("div",{class:"nav-head"}, h("span",null,"Tags")));
@@ -652,6 +664,18 @@ function renderNav(){
       lib.comments.length ? h("button",{class:"btn ghost small danger", title:"Remove every comment and begin with an empty bank. You can undo this.", onclick:startOver},
         lib.isSample ? "Clear Sample Comments" : "Start Over (Clear All)") : null));
   }
+}
+
+// Programme order sets the side panel, the export's sections and the PDF.
+function moveProgramme(i, dir){
+  const j = i + dir, ps = lib.programmes;
+  if (j < 0 || j >= ps.length) return;
+  checkpoint("move programme");
+  [ps[i], ps[j]] = [ps[j], ps[i]];
+  save(); render();
+  // keep keyboard focus on the moved programme's arrow so it can be pressed again
+  const btn = $("#nav").querySelectorAll(".prog-row")[j]?.querySelector(`.move button[aria-label$="${dir < 0 ? "up" : "down"}"]`);
+  (btn || $("#nav").querySelectorAll(".prog-row")[j]?.querySelector(".nav-item"))?.focus();
 }
 
 function allTags(){
