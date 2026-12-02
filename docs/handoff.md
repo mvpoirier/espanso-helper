@@ -8,6 +8,7 @@ The first thing a new chat reads. Keep it current and short.
 - The app is `index.html` plus `vendor/js-yaml.min.js`. No build step, no test suite.
 - Mike's real bank (62 comments, `MVP Espanso Comment Bank 2026-11-05.yaml`) imports and exports cleanly.
 - **Save as PDF** (PR #8) prints a readable copy of the bank grouped by programme and criterion. Not yet tried in Safari by Mike.
+- **Reorder programmes** (PR #10): hover a programme in the side panel for ▲/▼ arrows. The order drives the side panel, export sections and Save as PDF, and survives re-import.
 - Mac only (Windows out of scope, see `docs/plan.md`). Mac app: Safari **File → Add to Dock** (manifest and icon are in place).
 - Reviewer workflow is set up: `AGENTS.md`, `CLAUDE.md`, `REVIEWER.md`, `docs/review/`.
 
@@ -26,3 +27,4 @@ The first thing a new chat reads. Keep it current and short.
 | #4 | Handoff, review templates, briefs 01 to 03, the 5 must-fixes | 2026-11-29 |
 | #5 to #7 | Reviewer reports for briefs 01 to 03 | 2026-11-29 |
 | #8 | Save as PDF; Return key saves in Edit Comment | 2026-12-02 |
+| #10 | Move programmes up and down in the side panel | 2026-12-02 |
