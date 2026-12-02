@@ -37,10 +37,24 @@ The exported file keeps your programmes, criteria and tags on a single comment l
 
 In Safari, open the page and choose **File → Add to Dock**. It then opens in its own window with its own icon. Note that the Dock version keeps its own separate copy of your comments, so import your `.yml` there once.
 
+## Chrome Side Panel (Beta)
+
+The `extension/` folder is a Chrome add-on that shows your comment bank down the side of Chrome while you mark. Click a comment (or its **Insert** button) and it goes in at your cursor in the box you were typing in. **Copy** copies it instead.
+
+- **Install (once):** download the repository (green **Code** button → **Download ZIP**) and unzip it. In Chrome go to `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and choose the `extension` folder. Pin the Espanso Helper icon from the puzzle-piece menu.
+- **Open it:** click the icon, or press ⌘⇧E.
+- **Get your comments in:** in the panel open **Settings → Import .yml…** and choose the same file you export for Espanso. Import it again after you change your bank. If you open this web app in Chrome, the panel picks up changes from it by itself.
+- **Where Insert works:** ManageBac, Toddle, and boxes in Google Docs such as comments. Add other sites under **Settings → Sites Allowed to Insert**. Anywhere else, or if a box refuses, the comment is copied and the panel tells you to press ⌘V. Inserting into the Google Docs page itself is planned for the next version; for now it copies.
+- **Search and favourites:** type to search (⌘K), filter by programme, and star comments to keep them at the top.
+- **Triggers** such as `\www` keep working through Espanso itself. The panel shows them as reminders but doesn't expand them, so nothing is typed twice.
+- **Privacy:** the panel keeps its copy of your comments in Chrome on your Mac. Nothing is uploaded.
+- **Update it:** download the repository again, replace the folder, and click the reload arrow on the extension at `chrome://extensions`.
+
 ## Files
 
 - `index.html`: the whole app (HTML, CSS and JavaScript in one file).
 - `vendor/js-yaml.min.js`: [js-yaml](https://github.com/nodeca/js-yaml) 4.1.0 (MIT), used to read and write YAML.
+- `extension/`: the Chrome side panel add-on (its own copy of js-yaml is in `extension/vendor/`).
 - `MVP Espanso Comment Bank 2026-11-05.yaml`: Mike's comment bank, handy for testing.
 
 It also works offline: download the repository and double-click `index.html`.
