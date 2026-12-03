@@ -39,22 +39,23 @@ In Safari, open the page and choose **File → Add to Dock**. It then opens in i
 
 ## Chrome Side Panel (Beta)
 
-The `extension/` folder is a Chrome add-on that shows your comment bank down the side of Chrome while you mark. Click a comment (or its **Insert** button) and it goes in at your cursor in the box you were typing in. **Copy** copies it instead.
+A free Chrome add-on that shows your comment bank down the side of Chrome while you mark. Click a comment (or its **Insert** button) and it goes in at your cursor in the box you were typing in, such as a Google Docs comment, ManageBac or Toddle. **Copy** copies it instead. It isn't on the Chrome Web Store, so you install it from a folder.
 
-- **Install (once):** download the repository (green **Code** button → **Download ZIP**) and unzip it. In Chrome go to `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and choose the `extension` folder. Pin the Espanso Helper icon from the puzzle-piece menu.
+- **Install (once):** in the web app, click **Get the Chrome Panel** (bottom of the sidebar) and **Download Chrome Panel (.zip)**. Unzip it and move the **Espanso Helper Chrome Panel** folder somewhere it can stay, such as Documents. In Chrome go to `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and choose that folder. Pin the icon from the puzzle-piece menu.
 - **Open it:** click the icon, or press ⌘⇧E.
-- **Get your comments in:** in the panel open **Settings → Import .yml…** and choose the same file you export for Espanso. Import it again after you change your bank. If you open this web app in Chrome, the panel picks up changes from it by itself.
-- **Where Insert works:** ManageBac, Toddle, and boxes in Google Docs such as comments. Add other sites under **Settings → Sites Allowed to Insert**. Anywhere else, or if a box refuses, the comment is copied and the panel tells you to press ⌘V. Inserting into the Google Docs page itself is planned for the next version; for now it copies.
+- **Get your comments in:** click **Send to Chrome Panel** at the top of the web app (in Safari or Chrome), then **Paste Bank** in the panel. Do it again after you change your bank. If the web app is open in Chrome, the panel also updates by itself. You can still use **Settings → Import .yml…** with your exported file.
+- **Where Insert works:** ManageBac, Toddle, and boxes in Google Docs such as comments. Add other sites under **Settings → Sites Allowed to Insert**. Anywhere else, or if a box refuses, the comment is copied and the panel tells you to press ⌘V. In the body of a Google Doc it copies for now.
 - **Search and favourites:** type to search (⌘K), filter by programme, and star comments to keep them at the top.
 - **Triggers** such as `\www` keep working through Espanso itself. The panel shows them as reminders but doesn't expand them, so nothing is typed twice.
-- **Privacy:** the panel keeps its copy of your comments in Chrome on your Mac. Nothing is uploaded.
-- **Update it:** download the repository again, replace the folder, and click the reload arrow on the extension at `chrome://extensions`.
+- **Privacy:** the panel keeps its copy of your comments in Chrome on your Mac. Nothing is uploaded. Paste Bank reads the clipboard only when you click it.
+- **Update it:** download the zip again, replace the files in your folder with the new ones, and click the reload arrow on Espanso Helper at `chrome://extensions`. Keep the same folder so Chrome keeps your favourites and settings. The panel's Settings shows its version.
 
 ## Files
 
 - `index.html`: the whole app (HTML, CSS and JavaScript in one file).
 - `vendor/js-yaml.min.js`: [js-yaml](https://github.com/nodeca/js-yaml) 4.1.0 (MIT), used to read and write YAML.
 - `extension/`: the Chrome side panel add-on (its own copy of js-yaml is in `extension/vendor/`).
+- `downloads/espanso-helper-chrome-panel.zip`: the same add-on, zipped for the download button. Rebuild it with `sh tools/zip-extension.sh` whenever `extension/` changes.
 - `MVP Espanso Comment Bank 2026-11-05.yaml`: Mike's comment bank, handy for testing.
 
 It also works offline: download the repository and double-click `index.html`.

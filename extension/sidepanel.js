@@ -87,8 +87,9 @@ function renderList(all){
   if (!bank || !all.length){
     list.append(h("div", {class: "empty"},
       h("p", null, "No comments yet."),
-      h("p", null, "Import the .yml file you export for Espanso, or open the Espanso Helper web app in Chrome."),
-      h("button", {class: "btn primary", onclick: () => $("#file").click()}, "Import .yml…")));
+      h("p", null, "In the Espanso Helper web app, click Send to Chrome Panel, then Paste Bank here. Or import the .yml file you export for Espanso."),
+      h("p", null, h("button", {class: "btn primary", onclick: pasteBank}, "Paste Bank"), " ",
+        h("button", {class: "btn", onclick: () => $("#file").click()}, "Import .yml…"))));
     return;
   }
   let shown = all.filter(matchesSearch);
@@ -149,7 +150,7 @@ function card(c){
 function renderSource(){
   const s = $("#source");
   if (!bank){ s.textContent = "No comment bank yet"; return; }
-  const from = bank.source === "web" ? "Synced from the web app" : `From ${bank.name || "your .yml file"}`;
+  const from = bank.source === "web" ? "Synced from the web app" : bank.source === "paste" ? "Pasted from the web app" : `From ${bank.name || "your .yml file"}`;
   s.textContent = `● ${from} · ${ago(bank.updatedAt)}`;
   s.title = `Last updated ${new Date(bank.updatedAt).toLocaleString()}`;
 }
@@ -244,6 +245,33 @@ function findHeadings(text){
   }
   return out;
 }
+// Loads a bank from text: the web app's Send to Chrome Panel copies the same text as its export.
+async function loadBankText(text, name){
+  const parsed = parseEspanso(text, name);
+  parsed.source = name === "the web app" ? "paste" : "file";
+  await chrome.storage.local.set({bank: parsed});
+  toast(`Loaded ${parsed.comments.filter(c => c.replace.trim()).length} comments from ${name}.`);
+  showSettings(false);
+}
+const NOT_A_BANK = "The clipboard doesn't hold a comment bank. In the web app, click Send to Chrome Panel first, then Paste Bank.";
+async function pasteBank(){
+  let text = "";
+  try { text = await navigator.clipboard.readText(); }
+  catch(e){ toast("Couldn't read the clipboard. Click in this panel and press ⌘V instead.", null, true); return; }
+  if (!/^\s*matches\s*:/m.test(text)){ toast(NOT_A_BANK, null, true); return; }
+  try { await loadBankText(text, "the web app"); } catch(e){ toast(NOT_A_BANK, null, true); }
+}
+// ⌘V anywhere in the panel (outside a text box) also pastes a bank.
+document.addEventListener("paste", e => {
+  const text = e.clipboardData && e.clipboardData.getData("text/plain");
+  const isBank = !!text && /^\s*matches\s*:/m.test(text);
+  if (e.target.closest && e.target.closest("input, textarea") && !isBank) return;   // normal paste into a box
+  if (!text) return;
+  e.preventDefault();
+  if (!isBank){ toast(NOT_A_BANK, null, true); return; }
+  loadBankText(text, "the web app").catch(() => toast(NOT_A_BANK, null, true));
+});
+
 async function importFile(file){
   try {
     const parsed = parseEspanso(await file.text(), file.name);
@@ -259,7 +287,9 @@ function showSettings(on){
   if (on) renderSettings(); else $("#q").focus();
 }
 function renderSettings(){
-  $("#bankInfo").textContent = bank ? `${usable().length} comments. ${bank.source === "web" ? "Synced from the web app" : "Imported from " + (bank.name || "a .yml file")}, ${new Date(bank.updatedAt).toLocaleString()}.` : "No comment bank yet.";
+  const how = !bank ? "" : bank.source === "web" ? "Synced from the web app" : bank.source === "paste" ? "Pasted from the web app" : "Imported from " + (bank.name || "a .yml file");
+  $("#bankInfo").textContent = bank ? `${usable().length} comments. ${how}, ${new Date(bank.updatedAt).toLocaleString()}.` : "No comment bank yet.";
+  $("#version").textContent = `Espanso Helper Chrome Panel, version ${chrome.runtime.getManifest().version}.`;
   $("#addSpace").checked = addSpace;
   const ul = $("#sites"); ul.replaceChildren();
   for (const s of DEFAULT_SITES) ul.append(h("li", null, h("span", null, s.name, s.note ? h("span", {class: "muted"}, ` (${s.note})`) : null), h("span", {class: "muted"}, "Built in")));
@@ -315,6 +345,8 @@ document.addEventListener("keydown", e => {
 $("#openSettings").addEventListener("click", () => showSettings(true));
 $("#closeSettings").addEventListener("click", () => showSettings(false));
 $("#importBtn").addEventListener("click", () => $("#file").click());
+$("#pasteBank").addEventListener("click", pasteBank);
+$("#pasteBank2").addEventListener("click", pasteBank);
 $("#file").addEventListener("change", e => { const f = e.target.files[0]; e.target.value = ""; if (f) importFile(f); });
 $("#addSpace").addEventListener("change", e => { addSpace = e.target.checked; chrome.storage.local.set({addSpace}); });
 $("#allowSite").addEventListener("click", allowSite);

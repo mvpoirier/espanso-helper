@@ -16,7 +16,7 @@
   <div id="list" class="list" aria-live="polite"></div>
   <footer>
     <span id="source" class="muted"></span>
-    <button id="openSettings" class="btn ghost small">Settings</button>
+    <span class="foot-btns"><button id="pasteBank" class="btn small" title="Paste the bank you copied with Send to Chrome Panel in the web app">Paste Bank</button><button id="openSettings" class="btn ghost small">Settings</button></span>
   </footer>
 </section>
 
@@ -28,9 +28,9 @@
   <div class="settings-body">
     <h2>Your Comment Bank</h2>
     <p id="bankInfo" class="muted"></p>
-    <p><button id="importBtn" class="btn primary">Import .yml…</button>
+    <p><button id="pasteBank2" class="btn primary">Paste Bank</button> <button id="importBtn" class="btn">Import .yml…</button>
        <input id="file" type="file" accept=".yml,.yaml,text/yaml" hidden></p>
-    <p class="muted small">Use the same file you export for Espanso. If you also open the <a href="https://mvpoirier.github.io/espanso-helper/" target="_blank" rel="noopener">Espanso Helper web app</a> in Chrome, the panel picks up your changes from it by itself.</p>
+    <p class="muted small">In the web app, click <strong>Send to Chrome Panel</strong>, then <strong>Paste Bank</strong> here. Or import the same .yml file you export for Espanso. If you open the <a href="https://mvpoirier.github.io/espanso-helper/" target="_blank" rel="noopener">Espanso Helper web app</a> in Chrome, the panel picks up your changes from it by itself.</p>
 
     <h2>Inserting</h2>
     <label class="row"><input id="addSpace" type="checkbox"> Add a space after each inserted comment</label>
@@ -43,6 +43,7 @@
     <h2>Shortcuts</h2>
     <p class="muted small">Your triggers (like <code>\www</code>) keep working through Espanso itself. The panel only shows them as reminders. Press ⌘⇧E to open or close this panel, and ⌘K to search.</p>
     <p class="muted small">Your comments stay on this Mac. Nothing is uploaded.</p>
+    <p class="muted small" id="version"></p>
   </div>
 </section>
 
