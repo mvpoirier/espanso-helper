@@ -1,5 +1,5 @@
 "use strict";
-/* Feedback Builder: the shared rules, used by both the web app (index.html) and the Chrome side panel.
+/* Feedback Builder: the shared rules, used by both the web app (index.html) and MVP Feedback (github.com/mvpoirier/mvp-feedback, which has its own copy; keep the two the same).
  *
  * A programme can have a grid ("rubric"):
  *   programme.levels  = ["1–2", "3–4", "5–6", "7–8"]          the columns

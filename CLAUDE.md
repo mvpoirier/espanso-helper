@@ -32,13 +32,13 @@ Add one line each time something goes wrong.
 - Cloud sessions can't reach `github.io` or change repo settings (such as turning on Pages). Ask Mike to check the live page and change settings himself.
 - Mike's triggers start with a backslash (`\www`, `\d1m`), and he repeats some on purpose (`\di`, `\dii`) so Espanso shows a pick list. Never block or "fix" duplicate triggers.
 - Merging needs Mike's explicit "go" for that merge; ask with a pop-up.
-- Never commit anyone's real comment bank into `extension/`: the web app adds it to the MVPraise zip in the browser (`seed-bank.json` is git-ignored).
+- Never commit anyone's real comment bank into MVP Feedback: the web app adds it to the zip in the browser.
 
 ## Releasing
 
 Merge to `main` after Mike's "go"; GitHub Pages republishes the page within a few minutes. Check the live page loads and an import and export still work.
 
-If `extension/` changed: bump `version` in `extension/manifest.json`, run `sh tools/zip-extension.sh`, and commit the new `downloads/mvpraise.zip` with the change, so the website's download matches.
+MVP Feedback (the Chrome extension) lives in its own repo, `mvpoirier/mvp-feedback`; the **Get MVP Feedback for Chrome** button downloads its zip from https://mvpoirier.github.io/mvp-feedback/. `feedback-core.js` and `task-rubrics.js` are copied in both repos: when one changes, change the other the same way.
 
 ## Working with Reviewers
 

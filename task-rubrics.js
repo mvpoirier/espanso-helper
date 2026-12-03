@@ -1,6 +1,6 @@
 "use strict";
 /* Task rubrics that come built in: a rubric for one task, with a comment for each mark.
- * Used by the web app (index.html) and MVPraise. Each is added once to a bank; after that the teacher edits,
+ * Used by the web app (index.html) and MVP Feedback (github.com/mvpoirier/mvp-feedback, which has its own copy; keep the two the same). Each is added once to a bank; after that the teacher edits,
  * duplicates or deletes it freely.
  * Y9 U2 Lab Design: Mike Poirier's task-specific clarifications for MYP 3 Criterion B (December 2024). */
 (function(root){
