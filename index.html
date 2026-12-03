@@ -141,6 +141,88 @@ ol.steps li{margin:6px 0}
 fieldset.f{border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
 fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
 
+
+/* ---------- favourites, recently used, same wording ---------- */
+.star{border:0;background:none;padding:0 2px;font-size:16px;line-height:1;color:var(--muted);cursor:pointer}
+.star.on,.star:hover{color:#c99400}
+.pill.cell{background:var(--chip);color:var(--ink);font-family:var(--mono);font-size:11.5px}
+.used{margin-left:auto;font-size:12px;color:var(--muted)}
+.nav-item.warn-item{color:var(--warn)}
+.card.dup{display:flex;flex-direction:column;gap:8px}
+.dup-kind{font-size:12px;font-weight:600;color:var(--warn)}
+.dup-c{border-left:3px solid var(--warn);background:var(--bg);border-radius:6px;padding:8px 10px}
+.credit{margin:14px 10px 4px;font-size:12px;color:var(--muted)}
+.credit a{color:inherit}
+
+/* ---------- year switch ---------- */
+.yr-switch{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel);flex-shrink:0}
+.yr-switch button{border:0;border-right:1px solid var(--line);background:none;padding:5px 12px;font-size:13px;font-weight:600;color:var(--muted)}
+.yr-switch button:last-child{border-right:0}
+.yr-switch button.on{background:var(--accent);color:var(--accent-ink)}
+.yr-switch.in-nav{margin:4px 10px 6px 24px}
+.yr-switch.in-nav button{padding:3px 10px;font-size:12px}
+
+/* ---------- Feedback Builder ---------- */
+.nav-item.fb-nav{background:var(--accent);color:var(--accent-ink);font-weight:600;margin-bottom:8px}
+.nav-item.fb-nav .count{color:var(--accent-ink)}
+.nav-item.fb-nav:hover,.nav-item.fb-nav.active{background:var(--accent);filter:brightness(1.08);color:var(--accent-ink)}
+.fb-wrap{display:flex;gap:22px;align-items:flex-start}
+.fb-main{flex:1;min-width:0}
+.fb-main .toolbar{align-items:center}
+.fb-prog{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.fb-prog select{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+.fb-setup{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--accent-soft);color:var(--ink);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px}
+.fb-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}
+.fb-tab{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px;font-size:13px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fb-tab.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.fb-n{display:inline-block;margin-left:6px;background:var(--accent-soft);color:var(--accent);border-radius:99px;padding:0 6px;font-size:11.5px;font-weight:700}
+.fb-tab.on .fb-n{background:var(--accent-ink);color:var(--accent)}
+table.fb-grid{border-collapse:separate;border-spacing:6px;margin-left:-6px;width:calc(100% + 12px);table-layout:fixed}
+.fb-grid th{font-size:12px;color:var(--muted);text-align:left;padding:0 6px;font-weight:700}
+.fb-grid th.fb-row{font-family:var(--mono);font-size:13.5px;color:var(--ink);vertical-align:top;padding-top:8px}
+.fb-grid th.fb-rowh{width:52px}
+.fb-grid th.fb-skiph{width:44px;text-align:center}
+.fb-cell{vertical-align:top}
+.fb-opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 9px;font-size:12.5px;line-height:1.4;margin-bottom:4px}
+.fb-opt:hover{border-color:var(--accent)}
+.fb-opt.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent);font-weight:600}
+.fb-write{display:block;width:100%;border:1px dashed var(--line);background:none;border-radius:8px;padding:9px;font-size:12px;color:var(--muted)}
+.fb-write:hover{color:var(--accent);border-color:var(--accent)}
+.fb-skip{vertical-align:top}
+.fb-skip button{width:38px;height:36px;border:1px dashed var(--line);background:none;border-radius:8px;color:var(--muted)}
+.fb-skip.on button{border-style:solid;background:var(--chip);color:var(--ink)}
+.fb-h3{font-size:14px;margin:16px 0 8px}
+.fb-ticks{display:flex;flex-direction:column;gap:6px}
+.fb-tick{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 10px;font-size:13.5px;cursor:pointer}
+.fb-tick input{margin-top:3px;accent-color:var(--accent)}
+.fb-tick.on{border-color:var(--accent);background:var(--accent-soft)}
+.fb-side{width:380px;flex-shrink:0;position:sticky;top:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow);max-height:calc(100vh - 110px);overflow:auto}
+.fb-side-head{display:flex;align-items:baseline;gap:8px}
+.fb-side-head h3{margin:0;font-size:16px}
+.fb-side-head .btn{margin-left:auto}
+.fb-side .hint{font-weight:400;color:var(--muted);font-size:12px}
+.fb-lvs{display:flex;flex-direction:column;gap:6px}
+.fb-lv{display:flex;gap:8px;align-items:center;font-size:13px}
+.fb-lv select{padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)}
+.fb-row2{display:flex;gap:8px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-right:1px solid var(--line);background:var(--panel);padding:4px 10px;font-size:12.5px}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.fb-preview{white-space:pre-wrap;word-wrap:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;min-height:120px}
+.fb-preview.empty-prev{color:var(--muted)}
+.fb-extra{display:flex;gap:4px;align-items:flex-start}
+.fb-extra textarea{flex:1;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:13px;resize:vertical}
+.fb-add{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.fb-search{padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.fb-results{display:flex;flex-direction:column;gap:4px}
+.fb-result{text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 8px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-result:hover{border-color:var(--accent)}
+.fb-foot{display:flex;gap:8px}
+.fb-foot .btn{flex:1}
+@media (max-width:1100px){ .fb-wrap{flex-direction:column} .fb-side{width:100%;position:static;max-height:none} }
+@media (max-width:760px){ table.fb-grid{display:block;overflow-x:auto} }
+
 /* ---------- printable comment bank (Save as PDF) ---------- */
 #printView{display:none}
 @media print{
@@ -209,6 +291,11 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
         <label class="f">Programme<select id="fProg"></select></label>
         <label class="f">Criterion<select id="fCrit"></select></label>
       </div>
+      <div class="row2" id="fGridRow" hidden>
+        <label class="f">Strand <span class="hint">Its row in the Feedback Builder grid</span><select id="fStrand"></select></label>
+        <label class="f">Level <span class="hint">Its column in the grid</span><select id="fLevel"></select></label>
+      </div>
+      <label class="f" id="fYearRow" hidden>Year <span class="hint">Which year this comment is for. “Both” shows it in every year.</span><select id="fYear"></select></label>
       <label class="f">Tags <span class="hint">Separate with commas, for example: graphs, uncertainty, strong</span>
         <input id="fTags" list="tagList" autocomplete="off">
       </label>
@@ -238,6 +325,7 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
     <div class="dlg-head"><h3>Programmes and Criteria</h3><button class="btn ghost" value="cancel">✕</button></div>
     <div class="dlg-body">
       <p class="status" style="margin:0">One programme per line. Put each criterion underneath it on its own line, starting with a dash. Renaming here renames it on every comment.</p>
+      <p class="status" style="margin:0"><strong>Feedback Builder grid (optional):</strong> after a programme's name, add <code>|</code> and its levels. After a criterion, add <code>|</code> and its strands. For example:<br><code>MYP 5 Sciences | 1–2, 3–4, 5–6, 7–8</code><br><code>- B: Inquiring and designing | i, ii, iii, iv</code><br>Add <code>| years: MYP 3, MYP 5</code> after a programme's levels for a switch between years.</p>
       <label class="f"><textarea id="progText" style="min-height:300px;font-family:var(--mono);font-size:13px"></textarea></label>
       <div id="progWarn"></div>
     </div>
@@ -318,6 +406,7 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
 <div class="toast" id="toast"></div>
 
 <script src="vendor/js-yaml.min.js"></script>
+<script src="extension/feedback-core.js"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ *
@@ -339,7 +428,8 @@ const DEFAULT_PROGRAMMES = [
 
 /* ---------- state ---------- */
 let lib = emptyLib();
-let view = {prog:null, crit:null, tag:null, unsorted:false, q:""};
+const VIEW0 = {prog:null, crit:null, tag:null, unsorted:false, fav:false, recent:false, dupes:false, builder:false};
+let view = Object.assign({}, VIEW0, {q:""});
 let editingId = null;
 let fileHandle = null;      // Chrome/Edge only: the file the user opened, so we can save back to it
 let pendingImport = null;
@@ -408,7 +498,7 @@ function startOver(){
   backupBank();
   lib = Object.assign(emptyLib(), {dirty:false});
   fileHandle = null;
-  view = {prog:null,crit:null,tag:null,unsorted:false,q:""}; $("#q").value = "";
+  view = Object.assign({}, VIEW0, {q:""}); $("#q").value = "";
   save(false); render();
   toast(`Cleared ${n} comment${n===1?"":"s"}`, {label:"Undo", run:undo});
 }
@@ -447,7 +537,7 @@ function restoreBackup(){
     try { localStorage.setItem(BACKUP_KEY, JSON.stringify({savedAt: new Date().toISOString(), lib: current})); } catch(e){}
   } else { try { localStorage.removeItem(BACKUP_KEY); } catch(e){} }
   fileHandle = null;
-  view = {prog:null,crit:null,tag:null,unsorted:false,q:""}; $("#q").value = "";
+  view = Object.assign({}, VIEW0, {q:""}); $("#q").value = "";
   save(); render();
   toast(`Restored ${lib.comments.length} comment${lib.comments.length===1?"":"s"}`, {label:"Undo", run:undo});
 }
@@ -495,7 +585,8 @@ function parseEspanso(text, fileName){
       heading: headings[i] || ""
     };
     const mm = meta && meta.items && (meta.items[metaKey(triggers[0]||"", c.replace)] || meta.items[triggers[0]||""]);
-    if (mm){ c.programme = mm.p || ""; c.criterion = mm.c || ""; c.tags = Array.isArray(mm.t) ? mm.t : []; }
+    if (mm){ c.programme = mm.p || ""; c.criterion = mm.c || ""; c.tags = Array.isArray(mm.t) ? mm.t : [];
+      if (mm.s) c.strand = String(mm.s); if (mm.l) c.level = String(mm.l); if (mm.f) c.fav = true; if (mm.y) c.year = String(mm.y); }
     return c;
   });
   return {comments, top, meta, fileName, matchCount: matches.length};
@@ -557,7 +648,8 @@ function toEspansoYaml(){
   const items = {};
   for (const c of lib.comments){
     if (!c.triggers[0]) continue;
-    items[metaKey(c.triggers[0], c.replace)] = {p:c.programme||undefined, c:c.criterion||undefined, t:c.tags.length?c.tags:undefined};
+    items[metaKey(c.triggers[0], c.replace)] = {p:c.programme||undefined, c:c.criterion||undefined, t:c.tags.length?c.tags:undefined,
+      s:c.strand||undefined, l:c.level||undefined, y:c.year||undefined, f:c.fav?1:undefined};
   }
   const meta = {v:1, programmes: lib.programmes, items};
   let out = "";
@@ -615,6 +707,8 @@ function matches(c){
   if (view.unsorted && c.programme) return false;
   if (view.prog && c.programme !== view.prog) return false;
   if (view.crit != null && c.criterion !== view.crit) return false;
+  if (view.prog && !FB.yearOK(c, yearFor(lib.programmes.find(p=>p.name===view.prog)))) return false;
+  if (view.fav && !c.fav) return false;
   if (view.tag && !c.tags.includes(view.tag)) return false;
   if (view.q){
     const hay = norm([c.replace, c.label, c.triggers.join(" "), c.tags.join(" "), c.programme, c.criterion].join(" \u0001 "));
@@ -648,7 +742,7 @@ function renderStatus(){
   s.className = "status" + (lib.dirty ? " dirty" : "");
 }
 
-function setView(v){ view = Object.assign({prog:null, crit:null, tag:null, unsorted:false, q:view.q}, v); render(); $("#content").scrollTop = 0; }
+function setView(v){ view = Object.assign({}, VIEW0, {q:view.q}, v); render(); $("#content").scrollTop = 0; }
 
 function renderNav(){
   const nav = $("#nav"); nav.replaceChildren();
@@ -656,9 +750,18 @@ function renderNav(){
   const item = (label, n, active, onclick, cls="") =>
     h("button", {class:`nav-item ${cls} ${active?"active":""}`, onclick}, h("span",null,label), h("span",{class:"count"}, n));
 
-  nav.append(item("All Comments", lib.comments.length, !view.prog && !view.unsorted && !view.tag, ()=>setView({})));
+  if (lib.comments.length) nav.append(h("button",{class:"nav-item fb-nav" + (view.builder ? " active" : ""), title:"Pick comments and turn them into one block of feedback", onclick:()=>setView({builder:true})},
+    h("span",null,"✚ Feedback Builder"), h("span",{class:"count"}, fbCount() || "")));
+  const plain = !view.prog && !view.unsorted && !view.tag && !view.fav && !view.recent && !view.dupes && !view.builder;
+  nav.append(item("All Comments", lib.comments.length, plain, ()=>setView({})));
   const un = count(c=>!c.programme);
   if (un) nav.append(item("Unsorted", un, view.unsorted, ()=>setView({unsorted:true})));
+  const nf = count(c=>c.fav);
+  nav.append(item("★ Favourites", nf, view.fav, ()=>setView({fav:true})));
+  const nr = recentComments().length;
+  if (nr) nav.append(item("🕘 Recently Used", nr, view.recent, ()=>setView({recent:true})));
+  const nd = sameWording().length;
+  if (nd) nav.append(item("⚠️ Same Wording", nd, view.dupes, ()=>setView({dupes:true}), "warn-item"));
 
   nav.append(h("div",{class:"nav-head"}, h("span",null,"Programmes"), h("button",{class:"btn ghost small", onclick:openProgs},"Edit")));
   lib.programmes.forEach((p, i) => {
@@ -671,8 +774,9 @@ function renderNav(){
       item(p.name, n, open && view.crit==null && !view.tag, ()=>setView({prog:p.name})),
       h("span", {class:"move"}, i > 0 ? arrow(-1, "▲", "up") : null, i < last ? arrow(1, "▼", "down") : null)));
     if (open){
+      const ys = yearSwitch(p, "in-nav"); if (ys) nav.append(ys);
       for (const cr of p.criteria){
-        nav.append(item(cr, count(c=>c.programme===p.name && c.criterion===cr), view.crit===cr, ()=>setView({prog:p.name, crit:cr}), "sub"));
+        nav.append(item(cr, count(c=>c.programme===p.name && c.criterion===cr && FB.yearOK(c, yearFor(p))), view.crit===cr, ()=>setView({prog:p.name, crit:cr}), "sub"));
       }
       const none = count(c=>c.programme===p.name && !c.criterion);
       if (none) nav.append(item("No Criterion", none, view.crit==="", ()=>setView({prog:p.name, crit:""}), "sub"));
@@ -692,6 +796,7 @@ function renderNav(){
       lib.comments.length ? h("button",{class:"btn ghost small danger", title:"Remove every comment and begin with an empty bank. You can undo this.", onclick:startOver},
         lib.isSample ? "Clear Sample Comments" : "Start Over (Clear All)") : null));
   }
+  nav.append(h("div",{class:"credit"}, "Made by ", h("a",{href:"https://mvpoirier.github.io/", target:"_blank", rel:"noopener"}, "Mike Poirier")));
 }
 
 // Programme order sets the side panel, the export's sections and the PDF.
@@ -725,9 +830,15 @@ function renderContent(){
         restoreButton("btn"))));
     return;
   }
-  const list = lib.comments.filter(matches);
+  if (view.builder) return renderBuilder(el);
+  if (view.dupes) return renderDupes(el, sameWording());
+  let list = lib.comments.filter(matches);
+  const recent = view.recent ? recentComments() : null;
+  if (recent){ const ids = new Set(list.map(c=>c.id)); list = recent.map(r=>r.c).filter(c=>ids.has(c.id)); }
   let title = "All Comments";
-  if (view.unsorted) title = "Unsorted";
+  if (view.fav) title = "★ Favourites";
+  else if (view.recent) title = "🕘 Recently Used";
+  else if (view.unsorted) title = "Unsorted";
   else if (view.prog) title = view.prog + (view.crit ? " · " + view.crit : view.crit === "" ? " · No Criterion" : "");
   if (view.tag) title += `  #${view.tag}`;
   if (lib.isSample) el.append(h("div",{class:"banner"},
@@ -736,29 +847,299 @@ function renderContent(){
     h("button",{class:"btn small primary", onclick:()=>pickFile()},"Import My File")));
   el.append(h("div",{class:"toolbar"},
     h("div",null, h("h2",null,title), h("div",{class:"sub"}, `${list.length} comment${list.length===1?"":"s"}${view.q?` matching “${view.q}”`:""}`)),
-    view.unsorted ? h("span",{class:"sub"},"Open a comment to give it a programme and criterion.") : null));
-  if (!list.length){ el.append(h("p",{class:"status"},"Nothing here yet.")); return; }
+    view.unsorted ? h("span",{class:"sub"},"Open a comment to give it a programme and criterion.") : null,
+    view.prog ? yearSwitch(lib.programmes.find(p=>p.name===view.prog)) : null));
+  if (!list.length){ el.append(h("p",{class:"status"}, view.fav ? "No favourites yet. Click the ☆ on any comment to add it here and to the Feedback Builder." : "Nothing here yet.")); return; }
   const wrap = h("div",{class:"list"});
-  for (const c of list) wrap.append(renderCard(c));
+  for (const c of list) wrap.append(renderCard(c, recent ? recent.find(r=>r.c===c)?.t : null));
   el.append(wrap);
 }
 
-function renderCard(c){
+function renderCard(c, usedAt){
   const card = h("div",{class:"card clamp"});
+  const where = [c.programme, c.year, c.criterion].filter(Boolean).join(" · ");
+  const cell = c.strand || c.level ? [c.strand ? FB.rowLabel(c.criterion, c.strand) : "", c.level].filter(Boolean).join(" ") : "";
   card.append(h("div",{class:"card-top"},
+    h("button",{class:"star" + (c.fav ? " on" : ""), title:c.fav ? "Remove from favourites" : "Add to favourites", "aria-label":c.fav ? "Remove from favourites" : "Add to favourites", "aria-pressed":String(!!c.fav), onclick:()=>toggleFav(c)}, c.fav ? "★" : "☆"),
     c.triggers.map(t => h("span",{class:"trigger"}, highlight(t))),
-    c.programme ? h("span",{class:"pill"}, c.programme + (c.criterion ? " · " + c.criterion : "")) : h("span",{class:"pill none"},"Unsorted"),
-    c.tags.map(t => h("button",{class:"tag", onclick:()=>setView({prog:view.prog,crit:view.crit,tag:t})}, "#"+t))));
+    c.programme ? h("span",{class:"pill"}, where) : h("span",{class:"pill none"},"Unsorted"),
+    cell ? h("span",{class:"pill cell", title:"Its place in the Feedback Builder grid"}, cell) : null,
+    c.tags.map(t => h("button",{class:"tag", onclick:()=>setView({prog:view.prog,crit:view.crit,tag:t})}, "#"+t)),
+    usedAt ? h("span",{class:"used"}, "used " + agoText(usedAt)) : null));
   const text = h("div",{class:"text"}, highlight(c.replace));
   card.append(text);
   card.append(h("div",{class:"card-actions"},
     c.label ? h("span",{class:"label"}, c.label) : h("span",{class:"label"}),
     c.replace.length > 220 ? h("button",{class:"btn ghost small", onclick:(e)=>{card.classList.toggle("clamp"); e.target.textContent = card.classList.contains("clamp")?"Show All":"Show Less";}},"Show All") : null,
-    h("button",{class:"btn small", onclick:()=>copyText(c.replace)},"Copy"),
+    h("button",{class:"btn small", onclick:()=>{ copyText(c.replace); noteUsed(c); }},"Copy"),
     h("button",{class:"btn small", onclick:()=>openEdit(c.id)},"Edit"),
     h("button",{class:"btn small icon trash", title:"Delete (you can undo)", "aria-label":"Delete comment", onclick:()=>deleteComment(c.id), html:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>'})));
   card.addEventListener("dblclick", ()=>openEdit(c.id));
   return card;
+}
+
+/* ================================================================== *
+ *  FAVOURITES, RECENTLY USED, SAME WORDING
+ * ================================================================== */
+function toggleFav(c){
+  if (c.fav) delete c.fav; else c.fav = true;
+  save(); render();
+}
+// Recently used: kept in this browser only (not in the exported file)
+const RECENT_KEY = STORE_KEY + ".recent";
+function recentList(){ try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); return Array.isArray(r) ? r : []; } catch(e){ return []; } }
+function noteUsed(cs){
+  const now = Date.now();
+  let r = recentList();
+  for (const c of [].concat(cs)){ const k = metaKey(c.triggers[0]||"", c.replace); r = r.filter(x=>x.k!==k); r.unshift({k, t:now}); }
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(r.slice(0, 30))); } catch(e){}
+  renderNav();
+}
+function recentComments(){
+  const byKey = new Map(lib.comments.map(c=>[metaKey(c.triggers[0]||"", c.replace), c]));
+  const out = [];
+  for (const x of recentList()){ const c = byKey.get(x.k); if (c && !out.some(o=>o.c===c)) out.push({c, t:x.t}); if (out.length >= 10) break; }
+  return out;
+}
+function agoText(t){
+  const m = Math.round((Date.now()-t)/60000);
+  if (m < 1) return "just now"; if (m < 60) return `${m} min ago`;
+  const hr = Math.round(m/60); if (hr < 24) return `${hr} h ago`;
+  const d = Math.round(hr/24); return d === 1 ? "yesterday" : `${d} days ago`;
+}
+
+// Same wording: the same text, or texts one word apart. Triggers are never compared.
+const DUPES_OK_KEY = STORE_KEY + ".sameWordingOK";
+function dupesOK(){ try { return new Set(JSON.parse(localStorage.getItem(DUPES_OK_KEY) || "[]")); } catch(e){ return new Set(); } }
+function pairKey(a, b){ return [metaKey(a.triggers[0]||"", a.replace), metaKey(b.triggers[0]||"", b.replace)].sort().join("|"); }
+function wordsOf(t){ return t.toLowerCase().replace(/\s+/g," ").trim().split(" ").filter(Boolean); }
+function oneWordApart(a, b){
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  let j = 0; while (j < a.length - i && j < b.length - i && a[a.length-1-j] === b[b.length-1-j]) j++;
+  return (a.length - i - j) <= 1 && (b.length - i - j) <= 1;
+}
+function sameWording(){
+  const ok = dupesOK(), out = [];
+  const list = lib.comments.filter(c=>c.replace.trim()).map(c=>({c, w:wordsOf(c.replace)}));
+  for (let i = 0; i < list.length; i++) for (let j = i+1; j < list.length; j++){
+    const A = list[i], B = list[j];
+    const same = A.w.join(" ") === B.w.join(" ");
+    let kind = same ? "same" : null;
+    if (!same && Math.min(A.w.length, B.w.length) >= 5 && oneWordApart(A.w, B.w)){
+      // comments written for different grid cells are meant to differ by a word or two
+      const cellsDiffer = (A.c.level && B.c.level && A.c.level !== B.c.level) || (A.c.strand && B.c.strand && A.c.strand !== B.c.strand);
+      if (!cellsDiffer) kind = "near";
+    }
+    if (kind && !ok.has(pairKey(A.c, B.c))) out.push({a:A.c, b:B.c, kind});
+  }
+  return out;
+}
+function keepBoth(a, b){
+  const ok = dupesOK(); ok.add(pairKey(a, b));
+  try { localStorage.setItem(DUPES_OK_KEY, JSON.stringify([...ok])); } catch(e){}
+  render();
+}
+function renderDupes(el, pairs){
+  el.append(h("div",{class:"toolbar"}, h("div",null, h("h2",null,"Same Wording"),
+    h("div",{class:"sub"}, pairs.length ? `${pairs.length} pair${pairs.length===1?"":"s"} of comments say the same thing, or nearly. Only the wording is checked: triggers that repeat on purpose (like \\di) are never flagged.` : "No comments with the same wording. Nice and tidy."))));
+  const wrap = h("div",{class:"list"});
+  for (const {a, b, kind} of pairs){
+    const wa = wordsOf(a.replace), wb = wordsOf(b.replace);
+    const side = c => h("div",{class:"dup-c"},
+      h("div",{class:"card-top"}, c.triggers.map(t=>h("span",{class:"trigger"},t)),
+        c.programme ? h("span",{class:"pill"}, c.programme + (c.criterion ? " · " + c.criterion : "")) : h("span",{class:"pill none"},"Unsorted")),
+      h("div",{class:"text"}, c.replace),
+      h("div",{class:"card-actions"}, h("button",{class:"btn small", onclick:()=>openEdit(c.id)},"Edit"),
+        h("button",{class:"btn small danger", onclick:()=>deleteComment(c.id)}, "Delete " + (c.triggers[0] || "This One"))));
+    let diff = "";
+    if (kind === "near"){ const x = wa.find((w,k)=>w!==wb[k]) || wa.at(-1); diff = ` (one word different: “${x}”)`; }
+    wrap.append(h("div",{class:"card dup"},
+      h("div",{class:"dup-kind"}, kind === "same" ? "Same wording" : "Nearly the same" + diff),
+      side(a), side(b),
+      h("div",{class:"card-actions"}, h("button",{class:"btn small", title:"Stop flagging this pair", onclick:()=>keepBoth(a, b)},"Keep Both"))));
+  }
+  el.append(wrap);
+}
+
+/* ---------- year switch (for example MYP 3 / MYP 5), remembered in this browser ---------- */
+const YEARS_KEY = STORE_KEY + ".years";
+let yearSel = {}; try { yearSel = JSON.parse(localStorage.getItem(YEARS_KEY) || "{}") || {}; } catch(e){}
+function yearFor(p){ return FB.pickYear(p, p && yearSel[p.name]); }
+function setYear(p, y){ yearSel[p.name] = y;
+  for (const c of lib.comments) if (fb.chosen.has(c.id) && c.programme === p.name && !FB.yearOK(c, y)) fb.chosen.delete(c.id); try { localStorage.setItem(YEARS_KEY, JSON.stringify(yearSel)); } catch(e){} render(); }
+function yearSwitch(p, cls){
+  const ys = FB.years(p); if (!ys.length) return null;
+  const cur = yearFor(p);
+  return h("div",{class:"yr-switch " + (cls||""), role:"group", "aria-label":`${p.name} year`},
+    ys.map(y => h("button",{type:"button", class:y===cur?"on":"", "aria-pressed":String(y===cur), title:`Show ${y} comments`, onclick:e=>{ e.stopPropagation(); setYear(p, y); }}, y)));
+}
+
+/* ================================================================== *
+ *  FEEDBACK BUILDER: pick comments (one per strand in a grid, or ticks), get one block of feedback
+ * ================================================================== */
+let fb = {prog:null, crit:null, chosen:new Set(), levelLines:{}, opening:"", extras:[], join:"lines", q:""};
+function fbCount(){ return [...fb.chosen].filter(id=>lib.comments.some(c=>c.id===id)).length + fb.extras.filter(x=>x.trim()).length; }
+function fbChosen(){
+  const order = new Map(lib.comments.map((c,i)=>[c.id,i]));
+  return FB.sort(lib.comments.filter(c=>fb.chosen.has(c.id)), lib.programmes, c=>order.get(c.id));
+}
+function fbText(){
+  const levelLines = {};
+  for (const [cr, lv] of Object.entries(fb.levelLines)) if (lv) levelLines[cr] = lv;
+  const years = {};
+  for (const p of lib.programmes) if (FB.years(p).length) years[p.name] = yearFor(p);
+  return FB.assemble({opening:fb.opening, chosen:fbChosen(), levelLines, years, extras:fb.extras, join:fb.join});
+}
+function fbPick(c, p){
+  if (fb.chosen.has(c.id)) fb.chosen.delete(c.id);
+  else {
+    // a grid row takes one comment: picking a new one replaces the old one
+    if (FB.isGridComment(c, p)) for (const o of lib.comments) if (o.id !== c.id && FB.isGridComment(o, p) && o.criterion === c.criterion && o.strand === c.strand) fb.chosen.delete(o.id);
+    fb.chosen.add(c.id);
+  }
+  render();
+}
+function fbClear(){ fb.chosen.clear(); fb.levelLines = {}; fb.opening = ""; fb.extras = []; render(); }
+function fbApplyGrid(p, g, label){
+  checkpoint(label);
+  p.levels = g.levels; p.strands = g.strands;
+  if (g.years && !FB.years(p).length) p.years = g.years;
+  for (const a of g.assign || []) if (!a.c.strand && !a.c.level){ a.c.strand = a.strand; a.c.level = a.level; }
+  save(); render(); toast("Grid ready", {label:"Undo", run:undo});
+}
+
+function renderBuilder(el){
+  const progs = lib.programmes.filter(p => FB.hasGrid(p) || lib.comments.some(c=>c.programme===p.name));
+  if (!progs.length){ el.append(h("p",{class:"status"},"Put some comments into a programme first, then build feedback from them here.")); return; }
+  if (!progs.some(p=>p.name===fb.prog)) fb.prog = (progs.find(p=>FB.hasGrid(p)) || progs[0]).name;
+  const p = lib.programmes.find(x=>x.name===fb.prog);
+  const year = yearFor(p);
+  const mine = lib.comments.filter(c=>c.programme===p.name && c.replace.trim() && FB.yearOK(c, year));
+  const crits = p.criteria.filter(cr => FB.strands(p, cr).length || mine.some(c=>c.criterion===cr));
+  if (mine.some(c=>!c.criterion || !p.criteria.includes(c.criterion))) crits.push("");
+  if (!crits.includes(fb.crit)) fb.crit = crits[0] ?? null;
+  for (const id of [...fb.chosen]) if (!lib.comments.some(c=>c.id===id)) fb.chosen.delete(id);
+
+  const main = h("div",{class:"fb-main"});
+  main.append(h("div",{class:"toolbar"},
+    h("div",null, h("h2",null,"Feedback Builder"),
+      h("div",{class:"sub"}, FB.hasGrid(p) ? "Click one comment per strand (click it again to remove it). Tick any other comments you want. Your feedback builds up on the right." : "Tick the comments you want. They are put in criterion order on the right.")),
+    h("label",{class:"fb-prog"}, "Programme ",
+      h("select",{onchange:e=>{ fb.prog = e.target.value; fb.crit = null; render(); }}, progs.map(x=>h("option",{value:x.name, selected:x.name===p.name}, x.name)))),
+    yearSwitch(p)));
+
+  if (!FB.hasGrid(p)){
+    const fromCodes = FB.gridFromCodes(p, lib.comments), myp = FB.gridMYP(p);
+    const box = h("div",{class:"fb-setup"}, h("strong",null,"Make a grid for " + p.name + "? "),
+      h("span",null,"With a grid you click one comment per strand, at the level that fits. "));
+    if (fromCodes) box.append(h("button",{class:"btn small primary", onclick:()=>fbApplyGrid(p, fromCodes, "make grid from codes")},
+      `Use the Codes in Your Comments (${fromCodes.assign.length} comments, levels ${fromCodes.levels.join(", ")})`));
+    if (myp) box.append(h("button",{class:"btn small" + (fromCodes ? "" : " primary"), onclick:()=>fbApplyGrid(p, myp, "use MYP grid")}, "Use the MYP Grid (Strands, Levels 1–2 to 7–8)"));
+    box.append(h("button",{class:"btn small", onclick:openProgs}, "Set It Up Myself"));
+    main.append(box);
+  }
+
+  if (crits.length > 1) main.append(h("div",{class:"fb-tabs", role:"tablist"}, crits.map(cr => {
+    const n = lib.comments.filter(c=>fb.chosen.has(c.id) && c.programme===p.name && (cr ? c.criterion===cr : !p.criteria.includes(c.criterion))).length;
+    return h("button",{class:"fb-tab" + (cr===fb.crit ? " on" : ""), role:"tab", "aria-selected":String(cr===fb.crit), title:cr || "No criterion", onclick:()=>{ fb.crit = cr; render(); }},
+      cr ? (cr===fb.crit || !FB.letter(cr) ? cr : FB.letter(cr)) : "Other", n ? h("span",{class:"fb-n"}, n) : null);
+  })));
+
+  const crit = fb.crit;
+  const inCrit = mine.filter(c => crit ? c.criterion===crit : !p.criteria.includes(c.criterion));
+  const strands = crit ? FB.strands(p, crit) : [], levels = FB.levels(p);
+  if (strands.length && levels.length){
+    const tbl = h("table",{class:"fb-grid"});
+    tbl.append(h("tr",null, h("th",{class:"fb-rowh"}), levels.map(l=>h("th",null,l)), h("th",{class:"fb-skiph"},"Skip")));
+    for (const s of strands){
+      const rowChosen = inCrit.some(c=>c.strand===s && levels.includes(c.level) && fb.chosen.has(c.id));
+      tbl.append(h("tr",null,
+        h("th",{class:"fb-row"}, FB.rowLabel(crit, s)),
+        levels.map(l => {
+          const cell = inCrit.filter(c=>c.strand===s && c.level===l);
+          return h("td",{class:"fb-cell"}, cell.length ? cell.map(c => h("button",{class:"fb-opt" + (fb.chosen.has(c.id) ? " on" : ""), "aria-pressed":String(fb.chosen.has(c.id)), title:c.triggers.join(", "), onclick:()=>fbPick(c, p)}, c.replace))
+            : h("button",{class:"fb-write", title:`Write a comment for ${FB.rowLabel(crit, s)} at ${l}`, onclick:()=>openEdit(null, {programme:p.name, criterion:crit, strand:s, level:l})}, "+ Write One"));
+        }),
+        h("td",{class:"fb-skip" + (rowChosen ? "" : " on")}, h("button",{title:"Leave this strand out", "aria-label":`Skip ${FB.rowLabel(crit, s)}`, onclick:()=>{ for (const c of inCrit) if (c.strand===s) fb.chosen.delete(c.id); render(); }}, "–"))));
+    }
+    main.append(tbl);
+  }
+  const others = inCrit.filter(c => !(strands.length && FB.isGridComment(c, p)));
+  if (others.length){
+    if (strands.length) main.append(h("h3",{class:"fb-h3"}, "Other Comments for " + (crit ? FB.critShort(crit) : "This Programme")));
+    const list = h("div",{class:"fb-ticks"});
+    for (const c of others) list.append(h("label",{class:"fb-tick" + (fb.chosen.has(c.id) ? " on" : "")},
+      h("input",{type:"checkbox", checked:fb.chosen.has(c.id), onchange:()=>fbPick(c, p)}),
+      h("span",{class:"trigger"}, c.triggers[0] || "—"), h("span",null, c.replace)));
+    main.append(list);
+  } else if (!strands.length) main.append(h("p",{class:"status"},"No comments here yet."));
+
+  el.append(h("div",{class:"fb-wrap"}, main, renderFeedbackSide()));
+}
+
+function renderFeedbackSide(){
+  const side = h("div",{class:"fb-side"});
+  const chosen = fbChosen();
+  side.append(h("div",{class:"fb-side-head"}, h("h3",null,"Your Feedback"), h("span",{class:"sub"}, `${fbCount()} item${fbCount()===1?"":"s"}`),
+    h("button",{class:"btn ghost small", onclick:fbClear, disabled:!fbCount() && !fb.opening}, "Clear")));
+  side.append(h("label",{class:"f"}, h("span",null,"Opening ", h("span",{class:"hint"},"optional, for example the student's name")),
+    h("input",{value:fb.opening, placeholder:"Well done on your investigation, …", oninput:e=>{ fb.opening = e.target.value; updatePreview(); }})));
+
+  // a level line per criterion that has grid comments chosen
+  const lvRows = [];
+  for (const p of lib.programmes) for (const cr of FB.gridCriteria(p)){
+    const inCr = chosen.filter(c=>c.programme===p.name && c.criterion===cr && FB.isGridComment(c, p));
+    if (!inCr.length) continue;
+    const common = FB.commonLevel(p, cr, inCr);
+    lvRows.push(h("label",{class:"fb-lv"}, h("span",null, `Level line for ${FB.critShort(cr)}`),
+      h("select",{onchange:e=>{ fb.levelLines[cr] = e.target.value; updatePreview(); }},
+        h("option",{value:""},"None"), FB.levels(p).map(l=>h("option",{value:l, selected:fb.levelLines[cr]===l}, l))),
+      common ? h("span",{class:"hint"}, `most strands at ${common}`) : null));
+  }
+  if (lvRows.length) side.append(h("div",{class:"fb-lvs"}, lvRows));
+
+  const seg = h("div",{class:"seg", role:"group", "aria-label":"Join as"},
+    [["lines","One per Line"],["paragraph","One Paragraph"]].map(([v,t]) => h("button",{type:"button", class:fb.join===v?"on":"", "aria-pressed":String(fb.join===v), onclick:()=>{ fb.join = v; render(); }}, t)));
+  side.append(h("div",{class:"fb-row2"}, h("span",{class:"hint"},"Join as"), seg));
+
+  const first = fbText();
+  const pre = h("div",{class:"fb-preview" + (first ? "" : " empty-prev"), id:"fbPreview"}, first || "Your feedback shows here as you pick comments.");
+  side.append(pre);
+
+  // extra lines at the end: favourites one click away, any comment by search, or typed
+  const extras = h("div",{class:"fb-extras"});
+  fb.extras.forEach((x, i) => extras.append(h("div",{class:"fb-extra"},
+    h("textarea",{rows:"2", oninput:e=>{ fb.extras[i] = e.target.value; updatePreview(); }}, x),
+    h("button",{class:"btn ghost small", title:"Remove this line", "aria-label":"Remove this line", onclick:()=>{ fb.extras.splice(i,1); render(); }},"✕"))));
+  side.append(extras);
+  const addExtra = (text) => { fb.extras.push(text); render(); const t = document.querySelectorAll(".fb-extra textarea"); const last = t[t.length-1]; if (last){ last.focus(); last.setSelectionRange(last.value.length, last.value.length); } };
+  const favs = lib.comments.filter(c=>c.fav && c.replace.trim()).slice(0, 8);
+  const addRow = h("div",{class:"fb-add"}, h("span",{class:"hint"},"Add a line:"),
+    favs.map(c => h("button",{class:"btn small", title:c.replace, onclick:()=>addExtra(c.replace)}, "★ " + (c.triggers[0] || c.replace.slice(0,14)))),
+    h("button",{class:"btn small", onclick:()=>addExtra("")}, "+ Type Your Own"));
+  side.append(addRow);
+  const search = h("input",{class:"fb-search", type:"search", placeholder:"Add any comment: search…", value:fb.q,
+    oninput:e=>{ fb.q = e.target.value; drawResults(); }});
+  const results = h("div",{class:"fb-results"});
+  const drawResults = () => {
+    results.replaceChildren();
+    const w = norm(fb.q).split(/\s+/).filter(Boolean); if (!w.length) return;
+    const found = lib.comments.filter(c=>{ const hay = norm(c.replace + " " + c.triggers.join(" ")); return w.every(x=>hay.includes(x)); }).slice(0, 6);
+    for (const c of found) results.append(h("button",{class:"fb-result", onclick:()=>{ fb.q = ""; addExtra(c.replace); }}, h("span",{class:"trigger"}, c.triggers[0]||"—"), " ", c.replace));
+    if (!found.length) results.append(h("div",{class:"hint"},"No matches."));
+  };
+  side.append(search, results); drawResults();
+
+  side.append(h("div",{class:"fb-foot"},
+    h("button",{class:"btn primary", id:"fbCopy", onclick:()=>{ const t = fbText(); if (!t.trim()) return toast("Pick some comments first"); copyText(t, "Feedback copied. Paste it with ⌘V."); noteUsed(fbChosen()); }}, "Copy Feedback")));
+  return side;
+}
+function updatePreview(){
+  const pre = $("#fbPreview"); if (!pre) return;
+  const t = fbText();
+  pre.textContent = t || "Your feedback shows here as you pick comments.";
+  pre.classList.toggle("empty-prev", !t);
 }
 
 /* ================================================================== *
@@ -777,6 +1158,24 @@ function fillCritSelect(prog, value){
   sel.value = value || "";
   sel.disabled = !p;
 }
+// Strand and Level only show when the programme has a Feedback Builder grid
+function fillGridSelects(prog, crit, strand, level){
+  const p = lib.programmes.find(x=>x.name===prog);
+  const strands = [...FB.strands(p, crit)], levels = [...FB.levels(p)];
+  if (strand && !strands.includes(strand)) strands.push(strand);
+  if (level && !levels.includes(level)) levels.push(level);
+  $("#fStrand").replaceChildren(h("option",{value:""},"None"), ...strands.map(x=>h("option",{value:x},FB.rowLabel(crit, x))));
+  $("#fLevel").replaceChildren(h("option",{value:""},"None"), ...levels.map(x=>h("option",{value:x},x)));
+  $("#fStrand").value = strand || ""; $("#fLevel").value = level || "";
+  $("#fGridRow").hidden = !(strands.length || levels.length);
+}
+function fillYearSelect(prog, year){
+  const p = lib.programmes.find(x=>x.name===prog);
+  const ys = [...FB.years(p)]; if (year && !ys.includes(year)) ys.push(year);
+  $("#fYear").replaceChildren(h("option",{value:""}, ys.length > 2 ? "All Years" : "Both"), ...ys.map(y=>h("option",{value:y},y)));
+  $("#fYear").value = year || "";
+  $("#fYearRow").hidden = !ys.length;
+}
 function openEdit(id, preset){
   editingId = id;
   const c = id ? lib.comments.find(x=>x.id===id) : Object.assign({triggers:[], replace:"", label:"", programme: view.prog||"", criterion: view.crit||"", tags: view.tag?[view.tag]:[], extra:{}}, preset||{});
@@ -784,6 +1183,8 @@ function openEdit(id, preset){
   $("#fText").value = c.replace;
   fillProgSelect($("#fProg"), c.programme);
   fillCritSelect(c.programme, c.criterion);
+  fillGridSelects(c.programme, c.criterion, c.strand, c.level);
+  fillYearSelect(c.programme, id || c.year !== undefined ? c.year : (c.programme ? yearFor(lib.programmes.find(x=>x.name===c.programme)) : ""));
   $("#fTags").value = c.tags.join(", ");
   $("#fTrigger").value = c.triggers.join(", ");
   $("#fTrigger").dataset.auto = id ? "" : "1";
@@ -848,8 +1249,8 @@ function validateEdit(){
   $("#btnSave").disabled = unique.some(m=>!m.startsWith("Heads up"));
 }
 
-$("#fProg").addEventListener("change", e => { fillCritSelect(e.target.value, ""); suggestTrigger(); validateEdit(); });
-$("#fCrit").addEventListener("change", () => { suggestTrigger(); validateEdit(); });
+$("#fProg").addEventListener("change", e => { fillCritSelect(e.target.value, ""); fillGridSelects(e.target.value, "", "", $("#fLevel").value); fillYearSelect(e.target.value, $("#fYear").value); suggestTrigger(); validateEdit(); });
+$("#fCrit").addEventListener("change", () => { fillGridSelects($("#fProg").value, $("#fCrit").value, "", $("#fLevel").value); suggestTrigger(); validateEdit(); });
 $("#fText").addEventListener("input", () => validateEdit());
 $("#fTrigger").addEventListener("input", e => { e.target.dataset.auto = ""; validateEdit(); });
 
@@ -858,9 +1259,12 @@ $("#dlgEdit").addEventListener("close", () => {
   const data = {
     replace: $("#fText").value.replace(/\r\n/g,"\n"),
     programme: $("#fProg").value, criterion: $("#fProg").value ? $("#fCrit").value : "",
-    tags: parseTags($("#fTags").value), triggers: parseTriggers($("#fTrigger").value), label: $("#fLabel").value.trim()
+    tags: parseTags($("#fTags").value), triggers: parseTriggers($("#fTrigger").value), label: $("#fLabel").value.trim(),
+    strand: $("#fProg").value && $("#fCrit").value ? $("#fStrand").value : "", level: $("#fProg").value ? $("#fLevel").value : "",
+    year: $("#fProg").value ? $("#fYear").value : ""
   };
-  if (editingId){ checkpoint("edit " + (data.triggers[0]||"comment")); Object.assign(lib.comments.find(c=>c.id===editingId), data); toast("Saved"); }
+  if (!data.strand) delete data.strand; if (!data.level) delete data.level; if (!data.year) delete data.year;
+  if (editingId){ checkpoint("edit " + (data.triggers[0]||"comment")); const c = lib.comments.find(c=>c.id===editingId); delete c.strand; delete c.level; delete c.year; Object.assign(c, data); toast("Saved"); }
   else { checkpoint("add " + (data.triggers[0]||"comment")); lib.comments.unshift(Object.assign({id:uid(), extra:{}}, data)); toast("Comment added"); }
   lib.isSample = false;
   save(); render();
@@ -873,14 +1277,16 @@ $("#btnDelete").addEventListener("click", () => {
 $("#btnDuplicate").addEventListener("click", () => {
   const c = lib.comments.find(x=>x.id===editingId);
   $("#dlgEdit").close("dup");
-  openEdit(null, {replace:c.replace, programme:c.programme, criterion:c.criterion, tags:[...c.tags], label:""});
+  openEdit(null, {replace:c.replace, programme:c.programme, criterion:c.criterion, strand:c.strand, level:c.level, year:c.year, tags:[...c.tags], label:""});
 });
 
 /* ================================================================== *
  *  PROGRAMMES DIALOG
  * ================================================================== */
 function openProgs(){
-  $("#progText").value = lib.programmes.map(p => [p.name, ...p.criteria.map(c=>"- "+c)].join("\n")).join("\n\n");
+  const lv = p => (FB.levels(p).length ? " | " + FB.levels(p).join(", ") : "") + (FB.years(p).length ? " | years: " + FB.years(p).join(", ") : "");
+  const st = (p, c) => FB.strands(p, c).length ? " | " + FB.strands(p, c).join(", ") : "";
+  $("#progText").value = lib.programmes.map(p => [p.name + lv(p), ...p.criteria.map(c=>"- "+c+st(p, c))].join("\n")).join("\n\n");
   $("#progWarn").replaceChildren();
   $("#dlgProgs").showModal();
 }
@@ -888,11 +1294,25 @@ $("#dlgProgs").addEventListener("close", () => {
   if ($("#dlgProgs").returnValue !== "save") return;
   checkpoint("edit programmes");
   const progs = []; let cur = null;
+  // "Name | a, b, c": the part after | lists levels (programme) or strands (criterion)
+  // and "| years: MYP 3, MYP 5" after a programme adds the year switch
+  const list = t => t.split(",").map(x=>x.trim()).filter(Boolean);
+  const split = line => {
+    const [head, ...rest] = line.split("|"); let items = [], years = [];
+    for (const r of rest){ const m = r.match(/^\s*years?\s*:(.*)$/i); if (m) years = list(m[1]); else items = list(r); }
+    return [head.trim(), items, years];
+  };
   for (const raw of $("#progText").value.split("\n")){
     const line = raw.trim(); if (!line) continue;
-    if (/^[-•*]\s*/.test(line)){ if (cur) cur.criteria.push(line.replace(/^[-•*]\s*/,"")); }
-    else { cur = {name: line, criteria: []}; progs.push(cur); }
+    if (/^[-•*]\s*/.test(line)){
+      if (!cur) continue;
+      const [cr, strands] = split(line.replace(/^[-•*]\s*/,""));
+      cur.criteria.push(cr);
+      if (strands.length) cur.strands[cr] = strands;
+    }
+    else { const [name, levels, years] = split(line); cur = {name, criteria: [], levels, strands: {}, years}; progs.push(cur); }
   }
+  for (const p of progs){ if (!p.levels.length) delete p.levels; if (!Object.keys(p.strands).length) delete p.strands; if (!p.years.length) delete p.years; }
   // Renames: match by position so renaming a line carries its comments along
   const old = lib.programmes;
   progs.forEach((p, i) => {
@@ -903,6 +1323,13 @@ $("#dlgProgs").addEventListener("close", () => {
     o.criteria.forEach((oc, j) => {
       const nc = p.criteria[j];
       if (nc && nc !== oc && !p.criteria.includes(oc)) for (const c of lib.comments) if (c.programme===p.name && c.criterion===oc) c.criterion = nc;
+    });
+    // renamed levels and strands carry their comments along too (matched by position)
+    const ol = FB.levels(o), nl = FB.levels(p);
+    ol.forEach((x, j) => { const y = nl[j]; if (y && y !== x && !nl.includes(x)) for (const c of lib.comments) if (c.programme===p.name && c.level===x) c.level = y; });
+    p.criteria.forEach((cr, j) => {
+      const os = FB.strands(o, o.criteria[j]), ns = FB.strands(p, cr);
+      os.forEach((x, k) => { const y = ns[k]; if (y && y !== x && !ns.includes(x)) for (const c of lib.comments) if (c.programme===p.name && c.criterion===cr && c.strand===x) c.strand = y; });
     });
   });
   lib.programmes = progs;
@@ -979,7 +1406,7 @@ $("#dlgImport").addEventListener("close", () => {
     toast(`Added ${added} comment${added===1?"":"s"}`);
   }
   for (const c of lib.comments) delete c.heading;
-  save(lib.dirty); view = {prog:null,crit:null,tag:null,unsorted:false,q:""}; $("#q").value = ""; render();
+  save(lib.dirty); view = Object.assign({}, VIEW0, {q:""}); $("#q").value = ""; render();
 });
 
 /* ================================================================== *
@@ -1104,10 +1531,10 @@ function printPdf(){
 /* ================================================================== *
  *  MISC
  * ================================================================== */
-async function copyText(t){
+async function copyText(t, msg){
   try { await navigator.clipboard.writeText(t); }
   catch(e){ const ta = h("textarea",null,t); document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
-  toast("Copied to clipboard");
+  toast(msg || "Copied to clipboard");
 }
 let toastTimer;
 function toast(msg, action){
