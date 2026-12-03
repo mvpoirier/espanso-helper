@@ -81,6 +81,7 @@ function cleanProgramme(p){
   const out = {name: String(p.name || "").trim(), criteria: (p.criteria || []).map(String).filter(Boolean)};
   if (Array.isArray(p.levels) && p.levels.length) out.levels = p.levels.map(String);
   if (Array.isArray(p.years) && p.years.length) out.years = p.years.map(String);
+  if (p.task && typeof p.task === "object") out.task = {base: String(p.task.base || ""), year: String(p.task.year || ""), id: p.task.id ? String(p.task.id) : undefined};
   if (p.strands && typeof p.strands === "object"){
     out.strands = {};
     for (const [k, v] of Object.entries(p.strands)) if (Array.isArray(v)) out.strands[k] = v.map(String);
@@ -189,6 +190,7 @@ function renderList(){
   if (bank.favOrder.length && (!searching || favs.length)) list.append(groupBox({key: FAV, title: "★ Favourites", items: favs, searching}));
   let any = favs.length > 0;
   for (const p of bank.programmes){
+    if (p.task && !prefs.gridInComments) continue;   // task rubrics live in the Rubrics tab
     const yr = yearFor(p);
     const items = bank.comments.filter(c => c.programme === p.name && FB.yearOK(c, yr) && shownInComments(c, p) && matchesSearch(c));
     if (searching && !items.length) continue;
@@ -395,9 +397,9 @@ const btn = (label, value, cls) => h("button", {class: "btn" + (cls ? " " + cls 
 const field = (label, input, hint) => h("label", {class: "f"}, h("span", null, label), input, hint ? h("span", {class: "hint"}, hint) : null);
 const opt = (value, label, sel) => h("option", {value, selected: sel}, label);
 
-function openEdit(c, presetProg){
+function openEdit(c, presetProg, preset){
   const isNew = !c;
-  const cur = c || {replace: "", programme: presetProg || (bank && bank.programmes[0] ? bank.programmes[0].name : ""), criterion: ""};
+  const cur = c || Object.assign({replace: "", programme: presetProg || (bank && bank.programmes[0] ? bank.programmes[0].name : ""), criterion: ""}, preset || {});
   if (!bank || !bank.programmes.length){ toast("Make a group first: + Add → New Group.", null, true); return; }
   const text = h("textarea", {rows: "4", required: true, placeholder: "Type the feedback exactly as you want it to appear"}, cur.replace);
   const prog = h("select", null, bank.programmes.map(p => opt(p.name, p.name, p.name === cur.programme)));
@@ -596,10 +598,14 @@ function renderRubrics(){
   const crit = rub.crit;
   const mine = bank.comments.filter(c => c.programme === p.name && FB.yearOK(c, year));
 
+  const main = progs.filter(x => !x.task), tasks = progs.filter(x => x.task);
+  const menuBtn = h("button", {class: "icon big", title: "Duplicate, rename or delete this rubric", "aria-label": "Rubric options", onclick: e => rubricMenu(e, p)}, "⋯");
   box.append(h("div", {class: "r-row"},
     h("select", {class: "field", "aria-label": "Rubric", onchange: e => { rub.prog = e.target.value; rub.crit = null; render(); }},
-      progs.map(x => opt(x.name, x.name, x.name === p.name))),
-    yearSwitch(p)));
+      main.length ? h("optgroup", {label: "Rubrics"}, main.map(x => opt(x.name, x.name, x.name === p.name))) : null,
+      tasks.length ? h("optgroup", {label: "Task Rubrics"}, tasks.map(x => opt(x.name, "📋 " + x.name + (x.task.year ? " · " + x.task.year : ""), x.name === p.name))) : null),
+    p.task ? (p.task.year ? h("span", {class: "r-year"}, p.task.year) : null) : yearSwitch(p), menuBtn));
+  if (p.task) box.append(h("div", {class: "r-task muted"}, "📋 Task rubric" + (p.task.base ? ` from ${p.task.base}` : "") + ". Tap ✎ to change a comment, or + to write one."));
   box.append(h("div", {class: "r-crits"}, crits.map(cr => {
     const n = [...picks.keys()].filter(k => k.startsWith(pickKey(p.name, cr, ""))).length;
     return h("button", {class: "r-crit" + (cr === crit ? " on" : ""), title: cr, onclick: () => { rub.crit = cr; render(); }},
@@ -616,18 +622,20 @@ function renderRubrics(){
     for (const l of levels){
       const cell = mine.filter(c => c.criterion === crit && c.strand === s && c.level === l);
       const idx = picked ? cell.indexOf(picked) : -1;
-      lv.append(h("button", {class: "r-l" + (idx >= 0 ? " on" : "") + (cell.length ? "" : " none"), disabled: !cell.length,
+      lv.append(h("button", {class: "r-l" + (idx >= 0 ? " on" : "") + (cell.length ? "" : " none"),
         "aria-pressed": String(idx >= 0),
-        title: cell.length ? cell.map(c => c.replace).join("\n\n") : "No comment here yet. Add one with a strand and level.",
+        title: cell.length ? cell.map(c => c.replace).join("\n\n") : "No comment for this yet. Click to write one.",
         onclick: () => {
+          if (!cell.length){ openEdit(null, p.name, {criterion: crit, strand: s, level: l}); return; }
           // on; tap again for the next comment in this cell (if there are several), then off
           const next = idx + 1 < cell.length ? cell[idx + 1] : null;
           if (next) picks.set(k, next.id); else picks.delete(k);
           render();
-        }}, (LEVEL_ICON[l] ? LEVEL_ICON[l] + " " : "") + l + (cell.length > 1 ? ` ·${cell.length}` : "")));
+        }}, cell.length ? (LEVEL_ICON[l] ? LEVEL_ICON[l] + " " : "") + l + (cell.length > 1 ? ` ·${cell.length}` : "") : "+"));
     }
     row.append(lv);
-    if (picked) row.append(h("div", {class: "r-txt"}, picked.replace));
+    if (picked) row.append(h("div", {class: "r-txt"}, h("span", null, picked.replace),
+      h("button", {class: "icon", title: "Edit this comment", "aria-label": "Edit this comment", onclick: () => openEdit(picked)}, "✎")));
     box.append(row);
   }
   renderTray();
@@ -928,6 +936,57 @@ function openGrid(p){
     });
 }
 
+/* ---------- task rubrics ---------- */
+function rubricMenu(e, p){
+  e.stopPropagation(); closeMenus();
+  const m = h("div", {class: "menu pop"},
+    h("button", {onclick: () => { closeMenus(); duplicateRubric(p); }}, p.task ? "Duplicate for a New Task…" : "Make a Task Rubric From This…"),
+    h("button", {onclick: () => { closeMenus(); openGrid(p); }}, "Edit Rows and Columns"),
+    p.task ? h("button", {onclick: () => { closeMenus(); openGroup(p); }}, "Rename") : null,
+    p.task ? h("button", {class: "danger", onclick: () => { closeMenus(); deleteGroup(p, bank.comments.filter(c => c.programme === p.name).length); }}, "Delete Task Rubric") : null);
+  e.currentTarget.closest(".r-row").append(m);
+}
+function duplicateRubric(p){
+  const base = p.task ? p.task.base : p.name;
+  const name = h("input", {type: "text", required: true, value: p.task ? "" : "", placeholder: "For example: Y9 U4 Lab Design"});
+  const ys = FB.years(progByName(base) || p);
+  const year = h("select", null, opt("", "(none)"), ys.map(y => opt(y, y, y === (p.task ? p.task.year : yearFor(p)))));
+  openDialog(p.task ? "Duplicate for a New Task" : "New Task Rubric", [
+    h("p", {class: "hint"}, `Copies “${p.name}”${p.task ? "" : " (the year shown)"} with all its comments, ready to adjust for another task.`),
+    field("Task name", name), ys.length ? field("Year", year) : null],
+    [h("span", {class: "grow"}), btn("Cancel", "cancel"), btn("Duplicate", "ok", "primary")],
+    async () => {
+      const n = name.value.trim();
+      if (!n){ toast("Give the task a name.", null, true); return true; }
+      if (bank.programmes.some(x => x.name === n)){ toast("There's already a rubric or group with that name.", null, true); return true; }
+      const copy = JSON.parse(JSON.stringify(p));
+      copy.name = n; delete copy.years;
+      copy.task = {base, year: ys.length ? year.value : ""};
+      const yr = copy.task.year;
+      const src = bank.comments.filter(c => c.programme === p.name && FB.isGridComment(c, p) && (p.task || FB.yearOK(c, yr)));
+      bank.programmes.splice(bank.programmes.indexOf(p) + 1, 0, copy);
+      for (const c of src){ const d = JSON.parse(JSON.stringify(c)); d.id = uid(); d.programme = n; d.triggers = []; delete d.fav; delete d.year; bank.comments.push(d); }
+      rub.prog = n; rub.crit = null;
+      await save(); render(); toast(`Made “${n}” with ${plural(src.length, "comment")}.`);
+    });
+}
+// Built-in task rubrics (task-rubrics.js) are added once to a bank; after that they're the teacher's to change.
+async function addBuiltInTasks(){
+  if (!bank || !bank.comments.length || !Array.isArray(window.TASK_RUBRICS)) return;
+  const {tasksAdded = []} = await chrome.storage.local.get("tasksAdded");
+  const done = new Set(tasksAdded); let changed = false;
+  for (const t of window.TASK_RUBRICS){
+    if (done.has(t.id)) continue;
+    done.add(t.id);
+    if (bank.programmes.some(p => p.name === t.name || (p.task && p.task.id === t.id))) continue;
+    bank.programmes.push({name: t.name, criteria: [t.criterion], levels: [...t.levels], strands: {[t.criterion]: [...t.strands]}, task: {base: t.base, year: t.year, id: t.id}});
+    for (const c of t.comments) bank.comments.push(cleanComment({triggers: [c.trigger], replace: c.text, programme: t.name, criterion: t.criterion, strand: c.strand, level: c.level}));
+    changed = true;
+  }
+  await chrome.storage.local.set({tasksAdded: [...done]});
+  if (changed) await save();
+}
+
 /* ---------- DP IA style grids from codes such as "🔴 D1D🎨 - …" ---------- */
 function applyCodes(p, g){
   p.levels = g.levels;
@@ -999,5 +1058,6 @@ setInterval(() => { if (tab === "setup" && !document.querySelector("#dlg[open]")
     await chrome.storage.local.set({bank, seedId});
   }
   await autoGrids();
+  await addBuiltInTasks();
   render(); $("#q").focus();
 })();

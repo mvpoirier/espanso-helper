@@ -109,7 +109,6 @@ mark{background:#fde7a6;color:inherit;border-radius:2px}
 .r-l{border:1px solid var(--line);background:var(--panel);border-radius:14px;padding:4px 0;font-size:12px}
 .r-l:hover:not(:disabled){border-color:var(--accent)}
 .r-l.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
-.r-l.none{border-style:dashed;opacity:.5}
 .r-txt{margin-top:6px;font-size:12px;background:var(--bg);border-left:3px solid var(--accent);padding:5px 8px;border-radius:4px;white-space:pre-wrap}
 .tray{border-top:1px solid var(--line);padding:9px 12px 11px;background:var(--bg);flex-shrink:0}
 .t-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-bottom:7px;gap:8px}
@@ -157,3 +156,11 @@ dialog p{margin:0}
 .toast span{flex:1}
 .toast button{border:0;background:transparent;color:inherit;font-weight:700;text-decoration:underline;padding:2px 4px;white-space:nowrap}
 #pRubrics:not([hidden]) ~ #toast{bottom:96px}
+.r-row{position:relative}
+.r-row .menu.pop{top:100%}
+.icon.big{font-size:18px;padding:0 6px}
+.r-year{border:1px solid var(--accent);color:var(--accent);border-radius:7px;padding:3px 8px;font-size:12px;font-weight:600;white-space:nowrap}
+.r-task{font-size:11.5px;margin:-4px 2px 8px}
+.r-txt{display:flex;gap:6px;align-items:flex-start}
+.r-txt span{flex:1}
+.r-l.none{border-style:dashed;opacity:.55;color:var(--muted)}
