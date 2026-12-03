@@ -10,7 +10,8 @@ const DEFAULT_SITES = [
   {name: "Toddle", pattern: "https://*.toddleapp.com/*"}
 ];
 const FAV = "\u0001fav";
-const PREFS0 = {addSpace: false, clearAfterInsert: true, critHeadings: true};
+const PREFS0 = {addSpace: false, clearAfterInsert: true, critHeadings: true, gridInComments: false};
+const LEVEL_ICON = {D: "🔴", R: "🟡", M: "🟢"};   // DP IA levels from codes such as D1M
 
 let bank = null;          // {programmes, comments, favOrder, updatedAt, source, name}
 let prefs = Object.assign({}, PREFS0);
@@ -189,7 +190,7 @@ function renderList(){
   let any = favs.length > 0;
   for (const p of bank.programmes){
     const yr = yearFor(p);
-    const items = bank.comments.filter(c => c.programme === p.name && FB.yearOK(c, yr) && matchesSearch(c));
+    const items = bank.comments.filter(c => c.programme === p.name && FB.yearOK(c, yr) && shownInComments(c, p) && matchesSearch(c));
     if (searching && !items.length) continue;
     any = any || items.length > 0;
     list.append(groupBox({key: p.name, title: p.name, p, items, searching}));
@@ -197,9 +198,11 @@ function renderList(){
   if (searching && !any) list.append(h("div", {class: "empty"}, h("p", null, "No comments match your search.")));
 }
 
+// Rubric grid comments (a strand and a level) live in the Rubrics tab, unless Setup says to show them here too.
+function shownInComments(c, p){ return prefs.gridInComments || !FB.isGridComment(c, p); }
 function groupBox({key, title, p, items, searching}){
   const fav = key === FAV, open = searching || isOpen(key);
-  const total = fav ? bank.favOrder.length : bank.comments.filter(c => c.programme === key).length;
+  const total = fav ? bank.favOrder.length : bank.comments.filter(c => c.programme === key && FB.yearOK(c, yearFor(p)) && shownInComments(c, p)).length;
   const head = h("div", {class: "gh" + (fav ? " fav" : ""), "data-group": key},
     fav ? null : h("span", {class: "grip", title: "Drag to move this group", "aria-hidden": "true"}, "⋮⋮"),
     h("button", {class: "caret", "aria-expanded": String(open), onclick: () => toggleGroup(key)}, open ? "▾" : "▸",
@@ -225,11 +228,14 @@ function groupBox({key, title, p, items, searching}){
   for (const cr of crits){
     const these = items.filter(c => c.criterion === cr);
     if (!these.length) continue;
+    const ck = key + "\u0000" + cr, folded = showHeads && cr && !searching && collapsed[ck] === true;
     if (showHeads && cr){
-      const sh = h("div", {class: "sub"}, cr);
+      const sh = h("button", {class: "sub", "aria-expanded": String(!folded), title: folded ? "Show this criterion" : "Fold this criterion away",
+        onclick: async () => { collapsed = Object.assign({}, collapsed, {[ck]: !folded}); await chrome.storage.local.set({collapsed}); renderList(); }},
+        h("span", {class: "sc"}, folded ? "▸" : "▾"), cr, h("span", {class: "n"}, ` (${these.length})`));
       dropOnHeader(sh, key, cr); box.append(sh);
     }
-    for (const c of these) box.append(card(c, false));
+    if (!folded) for (const c of these) box.append(card(c, false));
   }
   return box;
 }
@@ -435,7 +441,9 @@ function openEdit(c, presetProg){
         if (collapsed[prog.value] !== false){ collapsed = Object.assign({}, collapsed, {[prog.value]: false}); await chrome.storage.local.set({collapsed}); }
       }
       await save(); render();
-      toast(isNew ? "Comment added." : "Saved.");
+      const p2 = progByName(target.programme);
+      const where = shownInComments(target, p2) ? "" : " It's in the Rubrics tab (rubric grid comments stay out of Comments; see Setup).";
+      toast((isNew ? "Comment added." : "Saved.") + where);
     });
 }
 async function deleteComment(id){
@@ -616,7 +624,7 @@ function renderRubrics(){
           const next = idx + 1 < cell.length ? cell[idx + 1] : null;
           if (next) picks.set(k, next.id); else picks.delete(k);
           render();
-        }}, l + (cell.length > 1 ? ` ·${cell.length}` : "")));
+        }}, (LEVEL_ICON[l] ? LEVEL_ICON[l] + " " : "") + l + (cell.length > 1 ? ` ·${cell.length}` : "")));
     }
     row.append(lv);
     if (picked) row.append(h("div", {class: "r-txt"}, picked.replace));
@@ -678,6 +686,7 @@ function renderSetup(){
     tg("addSpace", "Add a space after each inserted comment"),
     tg("clearAfterInsert", "Clear rubric toggles after Insert"),
     tg("critHeadings", "Show criterion headings in Comments"),
+    tg("gridInComments", "Also show rubric grid comments in Comments"),
     h("div", {class: "slabel"}, "Sites Allowed to Insert"),
     h("ul", {class: "sites"},
       DEFAULT_SITES.map(s => h("li", null, h("span", null, s.name, s.note ? h("span", {class: "muted"}, ` (${s.note})`) : null), h("span", {class: "muted"}, "Built in"))),
@@ -825,7 +834,7 @@ async function mergeIn(incoming){
     have.add(k); c.id = uid(); bank.comments.push(c); added++;
   }
   bank = normalise(bank);
-  await save(); render();
+  await save(); await autoGrids(); render();
   toast(added ? `Added ${plural(added, "new comment")}. All of yours are kept.` : "Nothing new: you already have every comment in it.", added ? {label: "Undo", run: undoLast} : null);
 }
 async function replaceWith(incoming, name){
@@ -837,7 +846,7 @@ async function replaceWith(incoming, name){
   next.favOrder = [...next.comments.filter(c => c.fav)].sort((a, b) => rank(a) - rank(b)).map(c => c.id);
   next.source = "file"; next.name = name;
   bank = next; picks.clear();
-  await save(); render();
+  await save(); await autoGrids(); render();
   toast(`Loaded ${plural(bank.comments.length, "comment")} from ${name}.`, undoSnap ? {label: "Undo", run: undoLast} : null);
 }
 function confirmReplace(incoming, what, go){
@@ -893,7 +902,7 @@ function openGrid(p){
   const L = h("input", {type: "text", value: FB.levels(p).join(", "), placeholder: "1–2, 3–4, 5–6, 7–8"});
   const Y = h("input", {type: "text", value: FB.years(p).join(", "), placeholder: "Optional, for example: MYP 3, MYP 5"});
   const rows = p.criteria.map(cr => [cr, h("input", {type: "text", value: FB.strands(p, cr).join(", "), placeholder: "Strands, for example: i, ii, iii"})]);
-  const myp = FB.gridMYP(p);
+  const myp = FB.gridMYP(p), coded = FB.gridFromCodes(p, bank.comments);
   openDialog(`Rubric Grid: ${p.name}`, [
     field("Levels (columns)", L, "Separate with commas, lowest first."),
     rows.length ? h("div", {class: "slabel"}, "Strands (rows) for each criterion") : h("p", {class: "hint"}, "This group has no criteria yet. Add them with Rename or Edit Criteria first."),
@@ -902,7 +911,11 @@ function openGrid(p){
     myp && !FB.hasGrid(p) ? h("p", null, h("button", {type: "button", class: "btn small", onclick: () => {
       L.value = myp.levels.join(", "); Y.value = myp.years.join(", ");
       for (const [cr, inp] of rows) inp.value = (myp.strands[cr] || []).join(", ");
-    }}, "Fill In the MYP Sciences Grid")) : null],
+    }}, "Fill In the MYP Sciences Grid")) : null,
+    coded ? h("p", null, h("button", {type: "button", class: "btn small", onclick: async () => {
+      $("#dlg").close(); applyCodes(p, coded); await save(); render();
+      toast(`Grid filled from your codes: ${plural(coded.assign.length, "comment")} placed in their cells.`);
+    }}, "Fill In From Codes (like D1M)"), h("span", {class: "hint"}, "Reads codes such as D1M at the start of a comment: strand D1, level M.")) : null],
     [h("span", {class: "grow"}), btn("Cancel", "cancel"), btn("Save Grid", "ok", "primary")],
     async () => {
       const split = s => [...new Set(s.split(",").map(x => x.trim()).filter(Boolean))];
@@ -913,6 +926,29 @@ function openGrid(p){
       if (ys.length) p.years = ys; else delete p.years;
       await save(); render(); toast(FB.hasGrid(p) ? "Grid saved. It shows in the Rubrics tab." : "Saved. A grid needs levels and at least one criterion's strands.");
     });
+}
+
+/* ---------- DP IA style grids from codes such as "🔴 D1D🎨 - …" ---------- */
+function applyCodes(p, g){
+  p.levels = g.levels;
+  p.strands = Object.assign({}, p.strands || {}, g.strands);
+  for (const a of g.assign) if (!a.c.strand && !a.c.level){ a.c.strand = a.strand; a.c.level = a.level; }
+}
+// Once per group: a group whose comments carry codes gets its grid set up by itself.
+// Groups already checked are remembered, so a grid you later remove stays removed.
+async function autoGrids(){
+  if (!bank) return;
+  const {codeGridsDone = []} = await chrome.storage.local.get("codeGridsDone");
+  let changed = false; const done = new Set(codeGridsDone);
+  for (const p of bank.programmes){
+    if (done.has(p.name)) continue;
+    done.add(p.name);
+    if (FB.hasGrid(p)) continue;
+    const g = FB.gridFromCodes(p, bank.comments);
+    if (g){ applyCodes(p, g); changed = true; }
+  }
+  await chrome.storage.local.set({codeGridsDone: [...done]});
+  if (changed) await save();
 }
 
 /* ---------- start ---------- */
@@ -962,5 +998,6 @@ setInterval(() => { if (tab === "setup" && !document.querySelector("#dlg[open]")
     bank = normalise(Object.assign({}, seed, {source: "download", name: "the Espanso Helper web app"}));
     await chrome.storage.local.set({bank, seedId});
   }
+  await autoGrids();
   render(); $("#q").focus();
 })();
