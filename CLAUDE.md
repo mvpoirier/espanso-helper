@@ -32,7 +32,7 @@ Add one line each time something goes wrong.
 - Cloud sessions can't reach `github.io` or change repo settings (such as turning on Pages). Ask Mike to check the live page and change settings himself.
 - Mike's triggers start with a backslash (`\www`, `\d1m`), and he repeats some on purpose (`\di`, `\dii`) so Espanso shows a pick list. Never block or "fix" duplicate triggers.
 - Merging needs Mike's explicit "go" for that merge; ask with a pop-up.
-- Never commit anyone's real comment bank into MVP Feedback: the web app adds it to the zip in the browser.
+- Never commit anyone's real comment bank into MVP Feedback: the web app adds it to the zip in the browser. The one exception, by Mike's choice (3 Dec 2026): his own bank, `extension/mvp_espanso.yaml` in `mvpoirier/mvp-feedback`, which this app loads from https://mvpoirier.github.io/mvp-feedback/extension/mvp_espanso.yaml. To update it, merge Mike's new file into that one file there with `node tools/merge-bank.js` (always merge, never replace; see that repo's CLAUDE.md).
 
 ## Releasing
 

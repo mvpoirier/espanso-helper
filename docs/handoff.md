@@ -5,6 +5,7 @@ The first thing a new chat reads. Keep it current and short.
 ## Where Things Stand (2026-12-03)
 
 - Live at https://mvpoirier.github.io/espanso-helper/ (GitHub Pages, from `main`).
+- A first visit loads the MVP Comment Bank (Mike's `mvp_espanso.yaml`, read from the MVP Feedback site); a newer one is offered in a banner. The file lives only in `mvpoirier/mvp-feedback`.
 - The app is `index.html` plus `vendor/js-yaml.min.js`. No build step, no test suite.
 - Mike's real bank (62 comments, `MVP Espanso Comment Bank 2026-11-05.yaml`) imports and exports cleanly.
 - **Save as PDF** (PR #8) prints a readable copy of the bank grouped by programme and criterion. Not yet tried in Safari by Mike.

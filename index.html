@@ -886,6 +886,7 @@ function renderContent(){
       h("div",{class:"row"},
         h("button",{class:"btn primary", onclick:()=>pickFile()},"Import My Espanso File"),
         h("button",{class:"btn", onclick:()=>openEdit(null)},"Start from Scratch"),
+        shipped ? h("button",{class:"btn", onclick:()=>useShipped("replace")},`Load the MVP Comment Bank (${shipped.n})`) : null,
         h("button",{class:"btn ghost", onclick:loadSample},"Try with Sample Comments"),
         restoreButton("btn"))));
     return;
@@ -901,6 +902,11 @@ function renderContent(){
   else if (view.unsorted) title = "Unsorted";
   else if (view.prog) title = view.prog + (view.crit ? " · " + view.crit : view.crit === "" ? " · No Criterion" : "");
   if (view.tag) title += `  #${view.tag}`;
+  if (shippedIsNew() && !lib.isSample) el.append(h("div",{class:"banner"},
+    h("span",null,`A newer MVP Comment Bank is available (${shipped.n} comments). Your own comments stay as they are until you choose.`),
+    h("button",{class:"btn small primary", onclick:()=>useShipped("merge")},"Add to My Bank"),
+    h("button",{class:"btn small", onclick:()=>{ if (confirm(`Replace your ${lib.comments.length} comments with the ${shipped.n} in the MVP Comment Bank?\n\nYour current bank is kept as a backup you can restore, and you can press Undo straight afterwards.`)) useShipped("replace"); }},"Replace My Bank"),
+    h("button",{class:"btn small ghost", onclick:ignoreShipped},"Ignore")));
   if (lib.isSample) el.append(h("div",{class:"banner"},
     h("span",null,"You're looking at sample comments. When you're ready, clear them or bring in your own file."),
     h("button",{class:"btn small", onclick:startOver},"Clear Samples"),
@@ -1452,6 +1458,9 @@ async function handleFiles(files, handle){
 }
 $("#dlgImport").addEventListener("close", () => {
   const v = $("#dlgImport").returnValue; const p = pendingImport; pendingImport = null;
+  applyImport(p, v);
+});
+function applyImport(p, v){
   if (!p || (v !== "merge" && v !== "replace")) return;
   checkpoint(v === "replace" ? "import " + p.results[0].fileName : "add from " + p.results[0].fileName);
   if (v === "replace"){
@@ -1474,7 +1483,7 @@ $("#dlgImport").addEventListener("close", () => {
   for (const c of lib.comments) delete c.heading;
   ensureMYPGrid();
   save(lib.dirty); view = Object.assign({}, VIEW0, {q:""}); $("#q").value = ""; render();
-});
+}
 
 /* ================================================================== *
  *  EXPORT FLOW
@@ -1639,6 +1648,38 @@ function zipAddFile(zipBuf, name, data){
   end.setUint32(12, newCdSize, true); end.setUint32(16, newCdOff, true);
   return new Blob([src.slice(0, cdOff), local, nameB, data, src.slice(cdOff, cdOff + cdSize), central, nameB, end], {type:"application/zip"});
 }
+/* ---------- the MVP Comment Bank: Mike Poirier's bank, shipped with MVP Feedback ---------- */
+// One file, mvp_espanso.yaml in the mvp-feedback repo, is the bank both apps ship with. A first visit loads it;
+// after that, a newer file is offered (Add to My Bank, Replace My Bank or Ignore). Offline or unreachable: nothing changes.
+const SHIPPED_URL = "https://mvpoirier.github.io/mvp-feedback/extension/mvp_espanso.yaml";
+const SHIPPED_KEY = STORE_KEY + ".shippedBank";
+let shipped = null;   // {id, text, n}
+function shippedSeen(){ try { return localStorage.getItem(SHIPPED_KEY); } catch(e){ return null; } }
+function markShipped(){ try { localStorage.setItem(SHIPPED_KEY, shipped.id); } catch(e){} }
+function shippedIsNew(){ return !!(shipped && lib.comments.length && shippedSeen() !== shipped.id); }
+function hashText(t){ let x = 0x811c9dc5; for (let i = 0; i < t.length; i++){ x ^= t.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(36); }
+async function loadShipped(){
+  try {
+    const r = await fetch(SHIPPED_URL, {cache:"no-store"});
+    if (!r.ok) return;
+    const text = await r.text();
+    const n = parseEspanso(text, "mvp_espanso.yaml").comments.length;
+    if (!n) return;
+    shipped = {id: "built-in-" + hashText(text), text, n};
+  } catch(e){ return; }
+  // first visit ever (or only sample comments): start with the MVP Comment Bank
+  if ((!lib.comments.length || lib.isSample) && !shippedSeen()) useShipped("replace", true);
+  else render();
+}
+function useShipped(how, quiet){
+  if (!shipped) return;
+  const r = parseEspanso(shipped.text, "mvp_espanso.yaml");
+  markShipped();
+  applyImport({results:[r], comments:r.comments, meta:r.meta, handle:null}, how);
+  if (how === "replace") toast(quiet ? `Loaded the MVP Comment Bank (${shipped.n} comments)` : `Loaded the MVP Comment Bank. Your old bank is kept as a backup.`, quiet ? null : {label:"Undo", run:undo});
+}
+function ignoreShipped(){ markShipped(); render(); }
+
 // MVP Feedback lives in its own repo (mvpoirier/mvp-feedback); its zip is published there on GitHub Pages.
 const MVPF_ZIP = "https://mvpoirier.github.io/mvp-feedback/downloads/mvp-feedback.zip";
 async function downloadMVPFeedback(){
@@ -1732,7 +1773,7 @@ document.addEventListener("keydown", e => {
 document.addEventListener("dragover", e => e.preventDefault());
 document.addEventListener("drop", e => { e.preventDefault(); const f = [...e.dataTransfer.files].filter(f=>/\.ya?ml$/i.test(f.name)); if (f.length) handleFiles(f, null); });
 
-load(); render();
+load(); render(); loadShipped();
 </script>
 </body>
 </html>
