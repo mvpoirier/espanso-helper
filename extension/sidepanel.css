@@ -164,3 +164,4 @@ dialog p{margin:0}
 .r-txt{display:flex;gap:6px;align-items:flex-start}
 .r-txt span{flex:1}
 .r-l.none{border-style:dashed;opacity:.55;color:var(--muted)}
+.t-btns .btn.clear{flex:0 0 auto;padding:8px 12px}
