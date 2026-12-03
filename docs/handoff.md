@@ -10,6 +10,7 @@ The first thing a new chat reads. Keep it current and short.
 - **Save as PDF** (PR #8) prints a readable copy of the bank grouped by programme and criterion. Not yet tried in Safari by Mike.
 - **Reorder programmes** (PR #10): hover a programme in the side panel for ▲/▼ arrows. The order drives the side panel, export sections and Save as PDF, and survives re-import.
 - Mac only (Windows out of scope, see `docs/plan.md`). Mac app: Safari **File → Add to Dock** (manifest and icon are in place).
+- **Chrome side panel add-on, step 1** (`extension/`, branch `claude/project-thread-kv6zlh`): search, programme filters, favourites, Insert at the cursor with Copy fallback, Import .yml, sync from the web app when open in Chrome. Installed with Load unpacked. Needs Mike to test in ManageBac and Toddle before merging. Step 2 (Google Docs page insert) not started. Feasibility notes and mockup: project files `chrome-extension/`.
 - Reviewer workflow is set up: `AGENTS.md`, `CLAUDE.md`, `REVIEWER.md`, `docs/review/`.
 
 ## Open Work (Priority Order)
