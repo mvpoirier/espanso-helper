@@ -66,8 +66,16 @@ function render(){
   const all = usable();
   $("#count").textContent = bank ? `${all.length} comment${all.length === 1 ? "" : "s"}` : "";
   renderChips(all);
+  renderYearBar();
   renderList(all);
+  renderBuild();
   renderSource();
+}
+function renderYearBar(){
+  const bar = $("#yearBar"); bar.replaceChildren();
+  const p = filter && progByName(filter);
+  const sw = p && yearSwitch(p);
+  if (sw) bar.append(sw);
 }
 
 function renderChips(all){
@@ -95,7 +103,7 @@ function renderList(all){
   let shown = all.filter(matchesSearch);
   if (filter === FAV) shown = shown.filter(c => favs.has(favKey(c)));
   else if (filter === OTHER) shown = shown.filter(c => !knownProg(c.programme));
-  else if (filter) shown = shown.filter(c => c.programme === filter);
+  else if (filter){ const yr = yearFor(progByName(filter)); shown = shown.filter(c => c.programme === filter && FB.yearOK(c, yr)); }
   if (!shown.length){ list.append(h("div", {class: "empty"}, h("p", null, q ? "No comments match your search." : "Nothing here yet."))); return; }
 
   // Favourites first when showing everything, then programme > criterion order.
@@ -209,6 +217,17 @@ function toast(msg, action, warn){
 }
 
 /* ---------- import ---------- */
+// A programme as the web app saves it, including its Feedback Builder grid and years, if any.
+function cleanProgramme(p){
+  const out = {name: String(p.name || ""), criteria: (p.criteria || []).map(String)};
+  if (Array.isArray(p.levels) && p.levels.length) out.levels = p.levels.map(String);
+  if (Array.isArray(p.years) && p.years.length) out.years = p.years.map(String);
+  if (p.strands && typeof p.strands === "object"){
+    out.strands = {};
+    for (const [k, v] of Object.entries(p.strands)) if (Array.isArray(v)) out.strands[k] = v.map(String);
+  }
+  return out;
+}
 function parseEspanso(text, fileName){
   const doc = jsyaml.load(text) || {};
   if (typeof doc !== "object" || Array.isArray(doc) || !Array.isArray(doc.matches) || !doc.matches.length)
@@ -224,10 +243,11 @@ function parseEspanso(text, fileName){
     const c = {triggers, replace: m.replace != null ? String(m.replace) : "", label: m.label != null ? String(m.label) : "",
       programme: "", criterion: "", heading: headings[i] || "", tags: []};
     const mm = meta && meta.items && (meta.items[metaKey(triggers[0] || "", c.replace)] || meta.items[triggers[0] || ""]);
-    if (mm){ c.programme = mm.p || ""; c.criterion = mm.c || ""; c.tags = Array.isArray(mm.t) ? mm.t : []; }
+    if (mm){ c.programme = mm.p || ""; c.criterion = mm.c || ""; c.tags = Array.isArray(mm.t) ? mm.t : [];
+      if (mm.s) c.strand = String(mm.s); if (mm.l) c.level = String(mm.l); if (mm.y) c.year = String(mm.y); if (mm.f) c.fav = true; }
     return c;
   });
-  const programmes = meta && Array.isArray(meta.programmes) ? meta.programmes.map(p => ({name: String(p.name || ""), criteria: (p.criteria || []).map(String)})) : [];
+  const programmes = meta && Array.isArray(meta.programmes) ? meta.programmes.map(cleanProgramme) : [];
   return {programmes, comments, source: "file", name: fileName, updatedAt: Date.now()};
 }
 // The nearest "# heading" line above each comment, so unsorted files still group nicely.
@@ -322,10 +342,165 @@ async function removeSite(p){
   renderSettings();
 }
 
+/* ---------- year switch (for example MYP 3 / MYP 5) ---------- */
+let years = {};   // programme name -> chosen year, kept in chrome.storage.local
+const progByName = name => bank && bank.programmes.find(p => p.name === name);
+const yearFor = p => FB.pickYear(p, p && years[p.name]);
+async function setYear(p, y){
+  years = Object.assign({}, years, {[p.name]: y});
+  for (const c of usable()) if (build.chosen.has(favKey(c)) && c.programme === p.name && !FB.yearOK(c, y)) build.chosen.delete(favKey(c));
+  await chrome.storage.local.set({years});
+  render();
+}
+function yearSwitch(p){
+  const ys = FB.years(p); if (!ys.length) return null;
+  const cur = yearFor(p);
+  return h("div", {class: "yr", role: "group", "aria-label": p.name + " year"},
+    ys.map(y => h("button", {class: y === cur ? "on" : "", "aria-pressed": String(y === cur), onclick: () => setYear(p, y)}, y)));
+}
+
+/* ---------- favourites from the web app ---------- */
+// Stars set in the web app are added to the panel's favourites once per new copy of the bank.
+async function mergeBankFavs(){
+  if (!bank) return;
+  const {favsMergedAt} = await chrome.storage.local.get("favsMergedAt");
+  if (favsMergedAt === bank.updatedAt) return;
+  let added = false;
+  for (const c of bank.comments) if (c.fav && !favs.has(favKey(c))){ favs.add(favKey(c)); added = true; }
+  await chrome.storage.local.set(added ? {favs: [...favs], favsMergedAt: bank.updatedAt} : {favsMergedAt: bank.updatedAt});
+}
+
+/* ---------- Build tab: one comment per strand, then Insert All ---------- */
+let tab = "comments";
+let build = {prog: null, crit: null, chosen: new Set(), levelLines: {}, extras: [], opening: "", hint: ""};
+function showTab(t){
+  tab = t;
+  $("#tabComments").classList.toggle("on", t === "comments"); $("#tabComments").setAttribute("aria-selected", String(t === "comments"));
+  $("#tabBuild").classList.toggle("on", t === "build"); $("#tabBuild").setAttribute("aria-selected", String(t === "build"));
+  $("#commentsHead").hidden = t !== "comments"; $("#list").hidden = t !== "comments"; $("#build").hidden = t !== "build";
+  render();
+}
+function buildChosen(){
+  const all = usable(), order = new Map(all.map((c, i) => [c, i]));
+  return FB.sort(all.filter(c => build.chosen.has(favKey(c))), bank.programmes, c => order.get(c));
+}
+function buildText(){
+  const levelLines = {}, yrs = {};
+  for (const [cr, lv] of Object.entries(build.levelLines)) if (lv) levelLines[cr] = lv;
+  for (const p of bank.programmes) if (FB.years(p).length) yrs[p.name] = yearFor(p);
+  return FB.assemble({opening: build.opening, chosen: buildChosen(), levelLines, years: yrs, extras: build.extras});
+}
+function buildCount(){ return bank ? buildChosen().length + build.extras.filter(x => x.trim()).length : 0; }
+
+function renderBuild(){
+  const box = $("#build"); box.replaceChildren();
+  $("#buildCount").textContent = buildCount() ? `(${buildCount()})` : "";
+  if (tab !== "build") return;
+  const all = usable();
+  const progs = bank ? bank.programmes.filter(p => FB.hasGrid(p) || all.some(c => c.programme === p.name)) : [];
+  if (!progs.length){
+    box.append(h("div", {class: "empty"}, h("p", null, "Nothing to build with yet."),
+      h("p", null, "In the Espanso Helper web app, open Feedback Builder to set up a grid, then click Send to Chrome Panel and Paste Bank here.")));
+    return;
+  }
+  if (!progs.some(p => p.name === build.prog)) build.prog = (progs.find(p => FB.hasGrid(p)) || progs[0]).name;
+  const p = progByName(build.prog), year = yearFor(p);
+  const mine = all.filter(c => c.programme === p.name && FB.yearOK(c, year));
+  const crits = p.criteria.filter(cr => FB.strands(p, cr).length || mine.some(c => c.criterion === cr));
+  if (!crits.includes(build.crit)) build.crit = crits[0] || null;
+  const crit = build.crit;
+
+  box.append(h("div", {class: "b-row"},
+    h("select", {class: "field", "aria-label": "Programme", onchange: e => { build.prog = e.target.value; build.crit = null; render(); }},
+      progs.map(x => h("option", {value: x.name, selected: x.name === p.name}, x.name))),
+    yearSwitch(p)));
+  if (!FB.hasGrid(p)) box.append(h("p", {class: "muted small"}, "Tip: set up a grid for this programme in the web app's Feedback Builder."));
+  if (crits.length > 1) box.append(h("div", {class: "b-tabs"}, crits.map(cr => {
+    const n = mine.filter(c => c.criterion === cr && build.chosen.has(favKey(c))).length;
+    return h("button", {class: "b-tab" + (cr === crit ? " on" : ""), title: cr, onclick: () => { build.crit = cr; render(); }}, FB.critShort(cr) + (n ? " ✓" : ""));
+  })));
+
+  const inCrit = mine.filter(c => c.criterion === crit);
+  const strands = FB.strands(p, crit), levels = FB.levels(p);
+  const hint = h("div", {class: "b-hint"}, build.hint || (strands.length ? "Click a level for each strand. Point at a button to read its comment." : ""));
+  const showHint = c => { build.hint = c ? c.replace : ""; hint.textContent = build.hint; };
+  if (strands.length && levels.length){
+    const grid = h("div", {class: "b-grid", style: `grid-template-columns:auto repeat(${levels.length}, 1fr)`});
+    for (const s of strands){
+      grid.append(h("span", {class: "b-strand"}, FB.rowLabel(crit, s)));
+      for (const l of levels){
+        const cell = inCrit.filter(c => c.strand === s && c.level === l);
+        const picked = cell.find(c => build.chosen.has(favKey(c)));
+        const idx = picked ? cell.indexOf(picked) : -1;
+        const btn = h("button", {class: "b-cell" + (picked ? " on" : "") + (cell.length ? "" : " none"), disabled: !cell.length,
+          "aria-pressed": String(!!picked), title: cell.length ? cell.map(c => c.replace).join("\n\n") : "No comment here yet. Write one in the web app.",
+          onclick: () => {
+            // pick the cell's comment; click again for the next one (if there are several), then none
+            for (const c of inCrit) if (c.strand === s) build.chosen.delete(favKey(c));
+            const next = idx + 1 < cell.length ? cell[idx + 1] : null;
+            if (next) build.chosen.add(favKey(next));
+            build.hint = next ? next.replace : ""; render();
+          }}, l + (cell.length > 1 ? ` ·${cell.length}` : ""));
+        btn.addEventListener("mouseenter", () => showHint(picked || cell[0]));
+        btn.addEventListener("focus", () => showHint(picked || cell[0]));
+        grid.append(btn);
+      }
+    }
+    box.append(grid, hint);
+  }
+  const others = inCrit.filter(c => !(strands.length && FB.isGridComment(c, p)));
+  if (crits.length === 0) others.push(...mine);
+  if (others.length){
+    const det = h("details", {class: "b-others", open: !strands.length || others.some(c => build.chosen.has(favKey(c)))},
+      h("summary", null, strands.length ? `Other comments for ${FB.critShort(crit)} (${others.length})` : `Comments (${others.length})`));
+    for (const c of others) det.append(h("label", {class: "b-tick"},
+      h("input", {type: "checkbox", checked: build.chosen.has(favKey(c)), onchange: e => { e.target.checked ? build.chosen.add(favKey(c)) : build.chosen.delete(favKey(c)); render(); }}),
+      h("span", null, c.replace)));
+    box.append(det);
+  }
+
+  // level line for this criterion
+  const chosen = buildChosen();
+  const gridChosen = chosen.filter(c => c.programme === p.name && c.criterion === crit && FB.isGridComment(c, p));
+  if (gridChosen.length){
+    const common = FB.commonLevel(p, crit, gridChosen);
+    box.append(h("label", {class: "b-lv"}, `Start ${FB.critShort(crit)} with a level line: `,
+      h("select", {onchange: e => { build.levelLines[crit] = e.target.value; render(); }},
+        h("option", {value: ""}, "None"), levels.map(l => h("option", {value: l, selected: build.levelLines[crit] === l}, l))),
+      common ? h("span", {class: "muted small"}, ` most at ${common}`) : null));
+  }
+
+  // extra lines: favourites one click away, or typed
+  const ex = h("div", {class: "b-extras"});
+  build.extras.forEach((x, i) => ex.append(h("div", {class: "b-extra"},
+    h("textarea", {class: "field", rows: "2", oninput: e => { build.extras[i] = e.target.value; preview.textContent = buildText() || "Your feedback shows here."; }}, x),
+    h("button", {class: "btn ghost small", "aria-label": "Remove this line", onclick: () => { build.extras.splice(i, 1); render(); }}, "✕"))));
+  const addLine = t => { build.extras.push(t); render(); const ts = $("#build").querySelectorAll(".b-extra textarea"); const last = ts[ts.length - 1]; if (last){ last.focus(); last.setSelectionRange(last.value.length, last.value.length); } };
+  const favList = all.filter(c => favs.has(favKey(c))).slice(0, 8);
+  box.append(ex, h("div", {class: "b-add"},
+    favList.map(c => h("button", {class: "chip", title: c.replace, onclick: () => addLine(c.replace)}, "★ " + (c.triggers[0] || c.replace.slice(0, 12)))),
+    h("button", {class: "chip", onclick: () => addLine("")}, "+ Type a Line")));
+
+  box.append(h("input", {class: "field b-open", placeholder: "Opening line (optional)", value: build.opening,
+    oninput: e => { build.opening = e.target.value; preview.textContent = buildText() || "Your feedback shows here."; }}));
+  const text = buildText();
+  const preview = h("div", {class: "b-preview" + (text ? "" : " muted")}, text || "Your feedback shows here.");
+  box.append(preview, h("div", {class: "b-foot"},
+    h("button", {class: "btn small ghost", onclick: () => { build.chosen.clear(); build.levelLines = {}; build.extras = []; build.opening = ""; build.hint = ""; render(); }}, "Clear"),
+    h("button", {class: "btn", onclick: () => { const t = buildText(); if (t) copy(t, "Copied. Press ⌘V to paste it."); }}, "Copy"),
+    h("button", {class: "btn primary", onclick: insertAll}, "Insert All")));
+}
+async function insertAll(){
+  const t = buildText();
+  if (!t.trim()){ toast("Pick some comments first.", null, true); return; }
+  await insert({replace: t});
+}
+
 /* ---------- start ---------- */
 async function loadState(){
-  const s = await chrome.storage.local.get(["bank", "favs", "addSpace", "extraSites"]);
-  bank = s.bank || null; favs = new Set(s.favs || []); addSpace = !!s.addSpace; extraSites = s.extraSites || [];
+  const s = await chrome.storage.local.get(["bank", "favs", "addSpace", "extraSites", "years"]);
+  bank = s.bank || null; favs = new Set(s.favs || []); addSpace = !!s.addSpace; extraSites = s.extraSites || []; years = s.years || {};
+  await mergeBankFavs();
 }
 chrome.storage.onChanged.addListener(async (ch, area) => {
   if (area !== "local") return;
@@ -340,9 +515,11 @@ $("#q").addEventListener("keydown", e => {
   if (e.key === "Escape" && q){ e.preventDefault(); q = ""; e.target.value = ""; render(); }
 });
 document.addEventListener("keydown", e => {
-  if (e.metaKey && e.key.toLowerCase() === "k"){ e.preventDefault(); showSettings(false); $("#q").select(); }
+  if (e.metaKey && e.key.toLowerCase() === "k"){ e.preventDefault(); showSettings(false); if (tab !== "comments") showTab("comments"); $("#q").select(); }
 });
 $("#openSettings").addEventListener("click", () => showSettings(true));
+$("#tabComments").addEventListener("click", () => showTab("comments"));
+$("#tabBuild").addEventListener("click", () => showTab("build"));
 $("#closeSettings").addEventListener("click", () => showSettings(false));
 $("#importBtn").addEventListener("click", () => $("#file").click());
 $("#pasteBank").addEventListener("click", pasteBank);

@@ -10,10 +10,15 @@
 <section id="main">
   <header>
     <div class="title"><img src="icons/icon-32.png" alt="" width="18" height="18"> Espanso Helper <span id="count" class="muted"></span></div>
+    <div class="ptabs" role="tablist"><button id="tabComments" class="on" role="tab" aria-selected="true">Comments</button><button id="tabBuild" role="tab" aria-selected="false">Build <span id="buildCount"></span></button></div>
+    <div id="commentsHead">
     <div class="search"><input id="q" type="search" placeholder="Search comments or triggers…  ⌘K" autocomplete="off" spellcheck="false" aria-label="Search comments"></div>
     <div id="chips" class="chips" role="toolbar" aria-label="Filter by programme"></div>
+    <div id="yearBar"></div>
+    </div>
   </header>
   <div id="list" class="list" aria-live="polite"></div>
+  <div id="build" class="build" hidden></div>
   <footer>
     <span id="source" class="muted"></span>
     <span class="foot-btns"><button id="pasteBank" class="btn small" title="Paste the bank you copied with Send to Chrome Panel in the web app">Paste Bank</button><button id="openSettings" class="btn ghost small">Settings</button></span>
@@ -44,12 +49,14 @@
     <p class="muted small">Your triggers (like <code>\www</code>) keep working through Espanso itself. The panel only shows them as reminders. Press ⌘⇧E to open or close this panel, and ⌘K to search.</p>
     <p class="muted small">Your comments stay on this Mac. Nothing is uploaded.</p>
     <p class="muted small" id="version"></p>
+    <p class="muted small">Made by <a href="https://mvpoirier.github.io/" target="_blank" rel="noopener">Mike Poirier</a>.</p>
   </div>
 </section>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/js-yaml.min.js"></script>
+<script src="feedback-core.js"></script>
 <script src="insert.js"></script>
 <script src="sidepanel.js"></script>
 </body>

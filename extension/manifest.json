@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Espanso Helper Side Panel",
   "short_name": "Espanso Helper",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Your Espanso comment bank in Chrome's side panel. Click a comment to insert it at the cursor, or copy it.",
   "minimum_chrome_version": "116",
   "icons": {

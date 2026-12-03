@@ -19,11 +19,19 @@
     const {webappHash} = await chrome.storage.local.get("webappHash");
     if (webappHash === h) return;
     const bank = {
-      programmes: Array.isArray(lib.programmes) ? lib.programmes.map(p => ({name: String(p.name || ""), criteria: (p.criteria || []).map(String)})) : [],
+      programmes: Array.isArray(lib.programmes) ? lib.programmes.map(p => {
+        const o = {name: String(p.name || ""), criteria: (p.criteria || []).map(String)};
+        if (Array.isArray(p.levels) && p.levels.length) o.levels = p.levels.map(String);
+        if (Array.isArray(p.years) && p.years.length) o.years = p.years.map(String);
+        if (p.strands && typeof p.strands === "object") o.strands = JSON.parse(JSON.stringify(p.strands));
+        return o;
+      }) : [],
       comments: lib.comments.map(c => ({
         triggers: (c.triggers || []).map(String), replace: String(c.replace || ""), label: String(c.label || ""),
         programme: String(c.programme || ""), criterion: String(c.criterion || ""), heading: String(c.heading || ""),
-        tags: (c.tags || []).map(String)
+        tags: (c.tags || []).map(String),
+        strand: c.strand ? String(c.strand) : undefined, level: c.level ? String(c.level) : undefined,
+        year: c.year ? String(c.year) : undefined, fav: c.fav ? true : undefined
       })),
       source: "web", name: "Espanso Helper web app", updatedAt: Date.now()
     };
