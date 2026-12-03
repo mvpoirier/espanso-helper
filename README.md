@@ -27,6 +27,7 @@ Built for teacher feedback comment banks (IB MYP and DP Sciences, DP Internal As
 Click **✚ Feedback Builder** at the top of the sidebar to turn several comments into one block of feedback.
 
 - **Grid:** for a programme with a grid, each criterion has one row per strand and one column per level. Click one comment per strand (click it again, or **–**, to leave the strand out). Empty cells have **+ Write One**, so the grid also shows which comments are still missing.
+- **MYP Sciences comes ready:** its grid (criteria A to D with their strands, levels 1–2 to 7–8) and the MYP 3 / MYP 5 switch are already set up. In the Feedback Builder, **Add MYP Starter Comments** fills every cell with an original starter comment for both years (128 in all, written in plain feedback language, not the IB rubric wording), with triggers such as `\m5bii56` (MYP 5, Bii, 5–6) and the tag `myp starter`. Edit them to suit; the button can be undone.
 - **Setting up a grid:** the builder offers two ready-made grids. **Use the Codes in Your Comments** reads codes such as `D1M` at the start of your DP IA comments (strand D1, level M) and files every coded comment in one click. **Use the MYP Grid** gives criteria A to D their strands (A i–iii, B i–iv, C i–v, D i–iv) and the levels 1–2, 3–4, 5–6 and 7–8. Both can be undone, and both can be changed in **Programmes → Edit** (see the example there). Edit Comment has **Strand** and **Level** boxes to put a comment in its cell.
 - **MYP 3 / MYP 5:** the MYP grid comes with a year switch, shown in the sidebar, the comment list, the Feedback Builder and the Chrome panel. Give a comment a **Year** in Edit Comment; comments without one show in both years.
 - **Other comments** without a strand or level appear as a tick list under the grid, and programmes without a grid use the tick list only.
@@ -70,6 +71,7 @@ A free Chrome add-on that shows your comment bank down the side of Chrome while 
 - `index.html`: the whole app (HTML, CSS and JavaScript in one file).
 - `vendor/js-yaml.min.js`: [js-yaml](https://github.com/nodeca/js-yaml) 4.1.0 (MIT), used to read and write YAML.
 - `extension/`: the Chrome side panel add-on (its own copy of js-yaml is in `extension/vendor/`).
+- `myp-starter.js`: the original MYP Sciences starter comments.
 - `extension/feedback-core.js`: the Feedback Builder's shared rules (grids, years, ordering, level lines), used by both the web app and the panel.
 - `downloads/espanso-helper-chrome-panel.zip`: the same add-on, zipped for the download button. Rebuild it with `sh tools/zip-extension.sh` whenever `extension/` changes.
 - `MVP Espanso Comment Bank 2026-11-05.yaml`: Mike's comment bank, handy for testing.
