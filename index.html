@@ -407,6 +407,7 @@ table.fb-grid{border-collapse:separate;border-spacing:6px;margin-left:-6px;width
 
 <script src="vendor/js-yaml.min.js"></script>
 <script src="extension/feedback-core.js"></script>
+<script src="myp-starter.js"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ *
@@ -419,7 +420,9 @@ const STORE_KEY = "commentBank.v1";
 const UNSORTED = "";
 
 const DEFAULT_PROGRAMMES = [
-  {name:"MYP Sciences", criteria:["A: Knowing and understanding","B: Inquiring and designing","C: Processing and evaluating","D: Reflecting on the impacts of science"]},
+  {name:"MYP Sciences", criteria:["A: Knowing and understanding","B: Inquiring and designing","C: Processing and evaluating","D: Reflecting on the impacts of science"],
+   levels:["1–2","3–4","5–6","7–8"], years:["MYP 3","MYP 5"],
+   strands:{"A: Knowing and understanding":["i","ii","iii"], "B: Inquiring and designing":["i","ii","iii","iv"], "C: Processing and evaluating":["i","ii","iii","iv","v"], "D: Reflecting on the impacts of science":["i","ii","iii","iv"]}},
   {name:"DP Sciences", criteria:["Knowledge and understanding","Application","Communication"]},
   {name:"DP Internal Assessment", criteria:["Research design","Data analysis","Conclusion","Evaluation"]},
   {name:"Extended Essay", criteria:["A: Framework for the essay","B: Knowledge and understanding","C: Analysis and line of argument","D: Discussion and evaluation","E: Reflection"]},
@@ -553,6 +556,46 @@ function load(){
     if (raw){ const d = JSON.parse(raw); if (d && Array.isArray(d.comments)) lib = Object.assign(emptyLib(), d); }
   } catch(e){}
   setStorageWarning(!storageWorks());
+  ensureMYPGrid();
+}
+
+/* ---------- MYP Sciences comes with its grid (A to D strands, levels 1–2 to 7–8, MYP 3 / MYP 5) ---------- */
+// Done once per bank, so a teacher who later changes or removes the grid keeps their change.
+function ensureMYPGrid(){
+  if (lib.mypGridDone) return;
+  let changed = false;
+  for (const p of lib.programmes){
+    if (!/\bMYP\b/i.test(p.name) || !/scien/i.test(p.name) || FB.hasGrid(p)) continue;
+    const g = FB.gridMYP(p); if (!g) continue;
+    p.levels = g.levels; p.strands = g.strands; if (!FB.years(p).length) p.years = g.years;
+    changed = true;
+  }
+  lib.mypGridDone = true;
+  if (changed){ try { localStorage.setItem(STORE_KEY, JSON.stringify(lib)); } catch(e){} }
+}
+const STARTER_TAG = "myp starter";
+const hasStarter = p => lib.comments.some(c=>c.programme===p.name && c.tags.includes(STARTER_TAG));
+// Adds the original MYP starter comments (myp-starter.js) into a programme's grid, skipping any already there.
+function addMYPStarter(p){
+  const list = window.MYP_STARTER || [];
+  if (!list.length) return;
+  checkpoint("add MYP starter comments");
+  const pre = triggerPrefix();
+  const used = new Set(lib.comments.flatMap(c=>c.triggers));
+  const texts = new Set(lib.comments.map(c=>c.replace));
+  let n = 0;
+  for (const s of list){
+    const crit = p.criteria.find(cr => FB.letter(cr) === s.crit);
+    if (!crit || texts.has(s.text)) continue;
+    let t = pre + "m" + s.year.replace(/\D/g,"") + s.crit.toLowerCase() + s.strand + s.level.replace(/\D/g,"");
+    let k = 2; while (used.has(t)) t = t.replace(/(_\d+)?$/, "_" + k++);
+    used.add(t);
+    lib.comments.push({id:uid(), triggers:[t], replace:s.text, label:"", programme:p.name, criterion:crit, strand:s.strand, level:s.level, year:s.year, tags:[STARTER_TAG], extra:{}});
+    n++;
+  }
+  lib.isSample = false;
+  save(); render();
+  toast(`Added ${n} MYP starter comment${n===1?"":"s"}`, {label:"Undo", run:undo});
 }
 
 /* ================================================================== *
@@ -924,6 +967,7 @@ function sameWording(){
   const list = lib.comments.filter(c=>c.replace.trim()).map(c=>({c, w:wordsOf(c.replace)}));
   for (let i = 0; i < list.length; i++) for (let j = i+1; j < list.length; j++){
     const A = list[i], B = list[j];
+    if (A.c.year && B.c.year && A.c.year !== B.c.year) continue;   // the same comment for another year is meant to match
     const same = A.w.join(" ") === B.w.join(" ");
     let kind = same ? "same" : null;
     if (!same && Math.min(A.w.length, B.w.length) >= 5 && oneWordApart(A.w, B.w)){
@@ -1029,6 +1073,11 @@ function renderBuilder(el){
       h("select",{onchange:e=>{ fb.prog = e.target.value; fb.crit = null; render(); }}, progs.map(x=>h("option",{value:x.name, selected:x.name===p.name}, x.name)))),
     yearSwitch(p)));
 
+  if (FB.hasGrid(p) && FB.gridMYP(p) && !hasStarter(p) && (window.MYP_STARTER || []).length){
+    main.append(h("div",{class:"fb-setup"}, h("strong",null,"Fill the grid? "),
+      h("span",null,`Add ${window.MYP_STARTER.length} starter comments, one for every strand and level, for MYP 3 and MYP 5. They're written in plain feedback language for you to edit. `),
+      h("button",{class:"btn small primary", onclick:()=>addMYPStarter(p)}, "Add MYP Starter Comments")));
+  }
   if (!FB.hasGrid(p)){
     const fromCodes = FB.gridFromCodes(p, lib.comments), myp = FB.gridMYP(p);
     const box = h("div",{class:"fb-setup"}, h("strong",null,"Make a grid for " + p.name + "? "),
@@ -1406,6 +1455,7 @@ $("#dlgImport").addEventListener("close", () => {
     toast(`Added ${added} comment${added===1?"":"s"}`);
   }
   for (const c of lib.comments) delete c.heading;
+  ensureMYPGrid();
   save(lib.dirty); view = Object.assign({}, VIEW0, {q:""}); $("#q").value = ""; render();
 });
 
