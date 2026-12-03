@@ -645,9 +645,9 @@ function renderTray(){
   const tray = $("#tray"), chosen = rubricPicks(), n = chosen.length;
   const labels = chosen.map(c => FB.rowLabel(c.criterion, c.strand));
   tray.replaceChildren(
-    h("div", {class: "t-top"}, h("span", null, h("b", null, n ? `${plural(n, "comment")} on` : "Nothing on yet"), n ? ` (${labels.join(", ")})` : ""),
-      n ? h("button", {class: "link", onclick: () => { picks.clear(); render(); }}, "Clear All") : null),
+    h("div", {class: "t-top"}, h("span", null, h("b", null, n ? `${plural(n, "comment")} on` : "Nothing on yet"), n ? ` (${labels.join(", ")})` : "")),
     h("div", {class: "t-btns"},
+      h("button", {class: "btn clear", disabled: !n, title: "Turn off every selected comment", onclick: () => { picks.clear(); render(); toast("Cleared."); }}, "✕ Clear"),
       h("button", {class: "btn", disabled: !n, onclick: () => copy(rubricText(), "Copied. Press ⌘V to paste.")}, "Copy"),
       h("button", {class: "btn primary", disabled: !n, onclick: insertRubric}, "Insert")));
 }
