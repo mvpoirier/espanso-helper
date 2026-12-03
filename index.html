@@ -379,19 +379,19 @@ table.fb-grid{border-collapse:separate;border-spacing:6px;margin-left:-6px;width
 
 <dialog id="dlgPanel">
   <form method="dialog">
-    <div class="dlg-head"><h3>MVPraise for Chrome</h3><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+    <div class="dlg-head"><h3>MVP Feedback for Chrome</h3><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
     <div class="dlg-body prose">
-      <p><strong>MVPraise</strong> is a Chrome add-on for marking: your comment bank down the side of Chrome, with rubric toggles for MYP and DP. Click a comment to put it in at your cursor, for example in a Google Docs comment, ManageBac or Toddle. It's free and isn't on the Chrome Web Store, so you install it from a folder.</p>
-      <p><button type="button" class="btn primary" id="btnGetMVPraise">Download MVPraise (.zip)</button></p>
-      <p class="hint" id="mvpraiseNote">Your current bank goes inside the download, so MVPraise opens with your comments ready. It's built here in your browser: your comments aren't uploaded anywhere.</p>
+      <p><strong>MVP Feedback</strong> is a Chrome add-on for marking: your comment bank down the side of Chrome, with rubric toggles for MYP and DP. Click a comment to put it in at your cursor, for example in a Google Docs comment, ManageBac or Toddle. It's free and isn't on the Chrome Web Store, so you install it from a folder.</p>
+      <p><button type="button" class="btn primary" id="btnGetMVPFeedback">Download MVP Feedback (.zip)</button></p>
+      <p class="hint" id="mvpfNote">Your current bank goes inside the download, so MVP Feedback opens with your comments ready. It's built here in your browser: your comments aren't uploaded anywhere.</p>
       <p style="margin-bottom:4px"><strong>First time</strong></p>
       <ol>
-        <li>Unzip the download and move the <strong>MVPraise</strong> folder somewhere it can stay, such as Documents.</li>
+        <li>Unzip the download and move the <strong>MVP Feedback</strong> folder somewhere it can stay, such as Documents.</li>
         <li>In Chrome go to <code>chrome://extensions</code> and turn on <strong>Developer mode</strong> (top right).</li>
         <li>Click <strong>Load unpacked</strong> and choose that folder. Pin the icon from the puzzle-piece menu.</li>
       </ol>
-      <p><strong>Updating:</strong> download again, replace the files in your MVPraise folder with the new ones, then click the reload arrow on MVPraise at <code>chrome://extensions</code>. Your comments, order and stars in MVPraise are kept. If the download carries a newer bank, MVPraise's <strong>Setup</strong> tab offers to merge it in or replace yours.</p>
-      <p>MVPraise has its own <strong>Setup → Import</strong> and <strong>Export</strong>, so it can also run on its own.</p>
+      <p><strong>Updating:</strong> download again, replace the files in your MVP Feedback folder with the new ones, then click the reload arrow on MVP Feedback at <code>chrome://extensions</code>. Your comments, order and stars in MVP Feedback are kept. If the download carries a newer bank, MVP Feedback's <strong>Setup</strong> tab offers to merge it in or replace yours.</p>
+      <p>MVP Feedback has its own <strong>Setup → Import</strong> and <strong>Export</strong>, so it can also run on its own.</p>
     </div>
     <div class="dlg-foot">
       <button type="button" class="btn" data-close>Close</button>
@@ -405,9 +405,9 @@ table.fb-grid{border-collapse:separate;border-spacing:6px;margin-left:-6px;width
 <div class="toast" id="toast"></div>
 
 <script src="vendor/js-yaml.min.js"></script>
-<script src="extension/feedback-core.js"></script>
+<script src="feedback-core.js"></script>
 <script src="myp-starter.js"></script>
-<script src="extension/task-rubrics.js"></script>
+<script src="task-rubrics.js"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ *
@@ -560,7 +560,7 @@ function load(){
   ensureTaskRubrics();
 }
 
-/* ---------- built-in task rubrics (extension/task-rubrics.js), added once to a real bank ---------- */
+/* ---------- built-in task rubrics (task-rubrics.js), added once to a real bank ---------- */
 function ensureTaskRubrics(){
   if (!lib.comments.length || lib.isSample || !Array.isArray(window.TASK_RUBRICS)) return;
   const done = new Set(lib.tasksAdded || []); let changed = false;
@@ -851,7 +851,7 @@ function renderNav(){
   const restore = restoreButton("btn ghost small");
   if (lib.comments.length || restore){
     nav.append(h("div",{class:"nav-foot"},
-      h("button",{class:"btn ghost small", title:"Get MVPraise, the comment bank and rubric add-on for Chrome", onclick:()=>$("#dlgPanel").showModal()}, "Get MVPraise for Chrome"),
+      h("button",{class:"btn ghost small", title:"Get MVP Feedback, the comment bank and rubric add-on for Chrome", onclick:()=>$("#dlgPanel").showModal()}, "Get MVP Feedback for Chrome"),
       restore,
       lib.comments.length ? h("button",{class:"btn ghost small danger", title:"Remove every comment and begin with an empty bank. You can undo this.", onclick:startOver},
         lib.isSample ? "Clear Sample Comments" : "Start Over (Clear All)") : null));
@@ -1612,7 +1612,7 @@ function toast(msg, action){
 }
 function alertBox(msg){ alert(msg); }
 
-/* ---------- MVPraise: the Chrome add-on, downloaded with this bank inside ---------- */
+/* ---------- MVP Feedback: the Chrome add-on, downloaded with this bank inside ---------- */
 // The zip on the site has no comments in it. This adds seed-bank.json (the current bank) to it, here in the browser.
 const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(bytes){ let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
@@ -1639,25 +1639,27 @@ function zipAddFile(zipBuf, name, data){
   end.setUint32(12, newCdSize, true); end.setUint32(16, newCdOff, true);
   return new Blob([src.slice(0, cdOff), local, nameB, data, src.slice(cdOff, cdOff + cdSize), central, nameB, end], {type:"application/zip"});
 }
-async function downloadMVPraise(){
-  const plain = () => { const a = h("a",{href:"downloads/mvpraise.zip", download:"MVPraise.zip"}); document.body.append(a); a.click(); a.remove(); };
+// MVP Feedback lives in its own repo (mvpoirier/mvp-feedback); its zip is published there on GitHub Pages.
+const MVPF_ZIP = "https://mvpoirier.github.io/mvp-feedback/downloads/mvp-feedback.zip";
+async function downloadMVPFeedback(){
+  const plain = () => { const a = h("a",{href:MVPF_ZIP, download:"MVP Feedback.zip"}); document.body.append(a); a.click(); a.remove(); };
   const real = lib.comments.filter(c => c.replace.trim());
-  if (!real.length || lib.isSample){ plain(); return toast("Downloaded MVPraise without comments. Import your bank later in its Setup tab."); }
+  if (!real.length || lib.isSample){ plain(); return toast("Downloaded MVP Feedback without comments. Import your bank later in its Setup tab."); }
   try {
-    const r = await fetch("downloads/mvpraise.zip", {cache:"no-store"});
+    const r = await fetch(MVPF_ZIP, {cache:"no-store"});
     if (!r.ok) throw new Error("download failed");
     const now = Date.now();
-    const seed = {app:"MVPraise", id:String(now), createdAt:now, source:"Espanso Helper web app",
+    const seed = {app:"MVP Feedback", id:String(now), createdAt:now, source:"Espanso Helper web app",
       programmes: lib.programmes, comments: real.map(c => ({triggers:c.triggers, replace:c.replace, label:c.label||"", programme:c.programme||"", criterion:c.criterion||"",
         tags:c.tags||[], strand:c.strand, level:c.level, year:c.year, fav:c.fav||undefined, extra:c.extra && Object.keys(c.extra).length ? c.extra : undefined}))};
-    const blob = zipAddFile(await r.arrayBuffer(), "MVPraise/seed-bank.json", new TextEncoder().encode(JSON.stringify(seed)));
+    const blob = zipAddFile(await r.arrayBuffer(), "MVP Feedback/seed-bank.json", new TextEncoder().encode(JSON.stringify(seed)));
     const url = URL.createObjectURL(blob);
-    const a = h("a",{href:url, download:`MVPraise ${new Date().toISOString().slice(0,10)}.zip`}); document.body.append(a); a.click(); a.remove();
+    const a = h("a",{href:url, download:`MVP Feedback ${new Date().toISOString().slice(0,10)}.zip`}); document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-    toast(`Downloaded MVPraise with your ${real.length} comments inside`);
+    toast(`Downloaded MVP Feedback with your ${real.length} comments inside`);
   } catch(e){
     plain();
-    alertBox("Couldn't put your comments inside the download, so MVPraise came without them. In MVPraise, use Setup → Import with the .yml you get from Export for Espanso.");
+    alertBox("Couldn't put your comments inside the download, so MVP Feedback came without them. In MVP Feedback, use Setup → Import with the .yml you get from Export for Espanso.");
   }
 }
 
@@ -1706,7 +1708,7 @@ $("#btnUndo").addEventListener("click", undo);
 $("#btnRedo").addEventListener("click", redo);
 $("#btnImport").addEventListener("click", pickFile);
 $("#btnExport").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to export yet"); openExport(); });
-$("#btnGetMVPraise").addEventListener("click", downloadMVPraise);
+$("#btnGetMVPFeedback").addEventListener("click", downloadMVPFeedback);
 $("#btnPdf").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to save yet"); openPdf(); });
 // Return in the Title or Footer box prints, the same as clicking Save as PDF
 $("#formPdf").addEventListener("submit", e => { e.preventDefault(); printPdf(); });
