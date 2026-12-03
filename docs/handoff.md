@@ -10,7 +10,7 @@ The first thing a new chat reads. Keep it current and short.
 - **Save as PDF** (PR #8) prints a readable copy of the bank grouped by programme and criterion. Not yet tried in Safari by Mike.
 - **Reorder programmes** (PR #10): hover a programme in the side panel for ▲/▼ arrows. The order drives the side panel, export sections and Save as PDF, and survives re-import.
 - Mac only (Windows out of scope, see `docs/plan.md`). Mac app: Safari **File → Add to Dock** (manifest and icon are in place).
-- **Chrome side panel add-on, step 1** (`extension/`, branch `claude/project-thread-kv6zlh`): search, programme filters, favourites, Insert at the cursor with Copy fallback, Import .yml, sync from the web app when open in Chrome. Installed with Load unpacked. Needs Mike to test in ManageBac and Toddle before merging. Step 2 (Google Docs page insert) not started. Feasibility notes and mockup: project files `chrome-extension/`.
+- **Chrome side panel add-on** (`extension/`, merged in PR #14, v0.2 in the next PR): search, filters, favourites, Insert at the cursor (works in Google Doc comments, Mike's main use; Docs body copies) with Copy fallback. Bank gets in by **Send to Chrome Panel** (web app) → **Paste Bank** (panel), or Import .yml, or auto-sync when the web app is open in Chrome. Website download: `downloads/espanso-helper-chrome-panel.zip`, rebuilt with `tools/zip-extension.sh` (see CLAUDE.md Releasing). Docs body insert is parked.
 - Reviewer workflow is set up: `AGENTS.md`, `CLAUDE.md`, `REVIEWER.md`, `docs/review/`.
 
 ## Open Work (Priority Order)

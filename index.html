@@ -93,6 +93,10 @@ dialog::backdrop{background:rgba(0,0,0,.35)}
 .dlg-head{padding:16px 20px 0;display:flex;justify-content:space-between;align-items:center}
 .dlg-head h3{margin:0;font-size:16px}
 .dlg-body{padding:14px 20px;display:flex;flex-direction:column;gap:12px;max-height:70vh;overflow:auto}
+.dlg-body.prose{gap:0}
+.dlg-body.prose>*{margin:0 0 10px}
+.dlg-body.prose ol{padding-left:20px}
+a.btn{text-decoration:none;display:inline-block}
 .dlg-foot{padding:12px 20px 16px;display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--line)}
 .dlg-foot .left{margin-right:auto}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
@@ -181,6 +185,7 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
   <button class="btn" id="btnImport">Import .yml</button>
   <button class="btn" id="btnExport">Export for Espanso</button>
   <button class="btn" id="btnPdf">Save as PDF</button>
+  <button class="btn" id="btnPanel" title="Copy your bank so you can paste it into the Espanso Helper side panel in Chrome">Send to Chrome Panel</button>
   <span class="status" id="status"></span>
   <input type="file" id="fileInput" accept=".yml,.yaml,text/yaml" multiple hidden>
 </header>
@@ -281,6 +286,28 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
     <div class="dlg-foot">
       <button type="button" class="btn" data-close>Cancel</button>
       <button class="btn primary" value="print" id="btnPdfGo">Save as PDF</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgPanel">
+  <form method="dialog">
+    <div class="dlg-head"><h3>Chrome Side Panel</h3><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+    <div class="dlg-body prose">
+      <p>A Chrome add-on that shows your comment bank down the side of Chrome while you mark. Click a comment to put it in at your cursor, for example in a Google Docs comment, ManageBac or Toddle. It's free and isn't on the Chrome Web Store, so you install it from a folder.</p>
+      <p><a class="btn primary" href="downloads/espanso-helper-chrome-panel.zip" download>Download Chrome Panel (.zip)</a></p>
+      <p style="margin-bottom:4px"><strong>First time</strong></p>
+      <ol>
+        <li>Unzip the download and move the <strong>Espanso Helper Chrome Panel</strong> folder somewhere it can stay, such as Documents.</li>
+        <li>In Chrome go to <code>chrome://extensions</code> and turn on <strong>Developer mode</strong> (top right).</li>
+        <li>Click <strong>Load unpacked</strong> and choose that folder. Pin the icon from the puzzle-piece menu.</li>
+      </ol>
+      <p><strong>Getting your comments in:</strong> click <strong>Send to Chrome Panel</strong> here, then <strong>Paste Bank</strong> in the panel. Do this again after you change your bank. If this page is open in Chrome, the panel updates by itself.</p>
+      <p><strong>Updating the panel:</strong> download the zip again, replace the files in your folder with the new ones, then click the reload arrow on Espanso Helper at <code>chrome://extensions</code>. Keep the same folder so Chrome keeps your favourites and settings.</p>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" data-close>Close</button>
+      <button type="button" class="btn primary" id="btnPanelSend">Send to Chrome Panel</button>
     </div>
   </form>
 </dialog>
@@ -660,6 +687,7 @@ function renderNav(){
   const restore = restoreButton("btn ghost small");
   if (lib.comments.length || restore){
     nav.append(h("div",{class:"nav-foot"},
+      h("button",{class:"btn ghost small", title:"Get the Espanso Helper side panel for Chrome", onclick:()=>$("#dlgPanel").showModal()}, "Get the Chrome Panel"),
       restore,
       lib.comments.length ? h("button",{class:"btn ghost small danger", title:"Remove every comment and begin with an empty bank. You can undo this.", onclick:startOver},
         lib.isSample ? "Clear Sample Comments" : "Start Over (Clear All)") : null));
@@ -1090,6 +1118,18 @@ function toast(msg, action){
 }
 function alertBox(msg){ alert(msg); }
 
+/* ---------- Chrome side panel: copy the bank so the panel can paste it ---------- */
+async function sendToPanel(){
+  if (!lib.comments.length){ if (!$("#dlgPanel").open) $("#dlgPanel").showModal(); return toast("Add or import some comments first, then send them"); }
+  const text = toEspansoYaml();
+  let ok = true;
+  try { await navigator.clipboard.writeText(text); }
+  catch(e){ const ta = h("textarea",null,text); document.body.append(ta); ta.select(); try { ok = document.execCommand("copy"); } catch(e2){ ok = false; } ta.remove(); }
+  if ($("#dlgPanel").open) $("#dlgPanel").close();
+  if (!ok) return alertBox("Couldn't copy your bank. Use Export for Espanso, then Import .yml in the Chrome panel's Settings.");
+  toast("Copied. In the Chrome panel, click Paste Bank.", {label:"Get the Panel", run:()=>$("#dlgPanel").showModal()});
+}
+
 function loadSample(){
   const sample = `matches:
   # MYP Criterion A
@@ -1135,6 +1175,8 @@ $("#btnUndo").addEventListener("click", undo);
 $("#btnRedo").addEventListener("click", redo);
 $("#btnImport").addEventListener("click", pickFile);
 $("#btnExport").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to export yet"); openExport(); });
+$("#btnPanel").addEventListener("click", sendToPanel);
+$("#btnPanelSend").addEventListener("click", sendToPanel);
 $("#btnPdf").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to save yet"); openPdf(); });
 // Return in the Title or Footer box prints, the same as clicking Save as PDF
 $("#formPdf").addEventListener("submit", e => { e.preventDefault(); printPdf(); });

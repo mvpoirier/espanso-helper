@@ -37,6 +37,8 @@ Add one line each time something goes wrong.
 
 Merge to `main` after Mike's "go"; GitHub Pages republishes the page within a few minutes. Check the live page loads and an import and export still work.
 
+If `extension/` changed: bump `version` in `extension/manifest.json`, run `sh tools/zip-extension.sh`, and commit the new `downloads/espanso-helper-chrome-panel.zip` with the change, so the website's download matches.
+
 ## Working with Reviewers
 
 - **Write a brief** when Mike hands work to a reviewer: copy `docs/review/brief-template.md` to `docs/review/brief-NN-<short-name>.md`, with **Goal**, **Context** (files and pages to read), **Tasks** (numbered), **Out of scope**, **Tools needed**, **Output** (exact file name and structure) and **Done when**. Keep it self-contained and model-neutral, with no secrets. Add a row to `docs/review/QUEUE.md` with an effort level (High for audits and design, Medium for proofreading and brainstorming, Highest only to re-check one disputed finding) and commit it. Briefs and the queue are working docs and need no "go".
