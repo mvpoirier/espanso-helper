@@ -3,60 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Espanso Helper</title>
+<title>MVPraise</title>
 <link rel="stylesheet" href="sidepanel.css">
 </head>
 <body>
-<section id="main">
-  <header>
-    <div class="title"><img src="icons/icon-32.png" alt="" width="18" height="18"> Espanso Helper <span id="count" class="muted"></span></div>
-    <div class="ptabs" role="tablist"><button id="tabComments" class="on" role="tab" aria-selected="true">Comments</button><button id="tabBuild" role="tab" aria-selected="false">Build <span id="buildCount"></span></button></div>
-    <div id="commentsHead">
-    <div class="search"><input id="q" type="search" placeholder="Search comments or triggers…  ⌘K" autocomplete="off" spellcheck="false" aria-label="Search comments"></div>
-    <div id="chips" class="chips" role="toolbar" aria-label="Filter by programme"></div>
-    <div id="yearBar"></div>
-    </div>
-  </header>
-  <div id="list" class="list" aria-live="polite"></div>
-  <div id="build" class="build" hidden></div>
-  <footer>
-    <span id="source" class="muted"></span>
-    <span class="foot-btns"><button id="pasteBank" class="btn small" title="Paste the bank you copied with Send to Chrome Panel in the web app">Paste Bank</button><button id="openSettings" class="btn ghost small">Settings</button></span>
-  </footer>
-</section>
-
-<section id="settings" hidden>
-  <header class="settings-head">
-    <button id="closeSettings" class="btn ghost small" aria-label="Back to comments">‹ Back</button>
-    <div class="title">Settings</div>
-  </header>
-  <div class="settings-body">
-    <h2>Your Comment Bank</h2>
-    <p id="bankInfo" class="muted"></p>
-    <p><button id="pasteBank2" class="btn primary">Paste Bank</button> <button id="importBtn" class="btn">Import .yml…</button>
-       <input id="file" type="file" accept=".yml,.yaml,text/yaml" hidden></p>
-    <p class="muted small">In the web app, click <strong>Send to Chrome Panel</strong>, then <strong>Paste Bank</strong> here. Or import the same .yml file you export for Espanso. If you open the <a href="https://mvpoirier.github.io/espanso-helper/" target="_blank" rel="noopener">Espanso Helper web app</a> in Chrome, the panel picks up your changes from it by itself.</p>
-
-    <h2>Inserting</h2>
-    <label class="row"><input id="addSpace" type="checkbox"> Add a space after each inserted comment</label>
-
-    <h2>Sites Allowed to Insert</h2>
-    <ul id="sites" class="sites"></ul>
-    <p class="row"><input id="siteInput" class="field" type="text" placeholder="school.example.com" aria-label="Web address of a site to allow" spellcheck="false"><button id="allowSite" class="btn small">Allow Site</button></p>
-    <p class="muted small">On other sites, Insert copies the comment instead, so you can paste it with ⌘V.</p>
-
-    <h2>Shortcuts</h2>
-    <p class="muted small">Your triggers (like <code>\www</code>) keep working through Espanso itself. The panel only shows them as reminders. Press ⌘⇧E to open or close this panel, and ⌘K to search.</p>
-    <p class="muted small">Your comments stay on this Mac. Nothing is uploaded.</p>
-    <p class="muted small" id="version"></p>
-    <p class="muted small">Made by <a href="https://mvpoirier.github.io/" target="_blank" rel="noopener">Mike Poirier</a>.</p>
+<header>
+  <div class="title"><img src="icons/icon-32.png" alt="" width="22" height="22"> MVPraise <span class="tagline">IB Comment Bank</span></div>
+  <div class="ptabs" role="tablist">
+    <button id="tabComments" class="on" role="tab" aria-selected="true">Comments</button>
+    <button id="tabRubrics" role="tab" aria-selected="false">Rubrics <span id="rubricCount" class="badge" hidden></span></button>
+    <button id="tabSetup" role="tab" aria-selected="false">⚙︎ Setup <span id="setupDot" class="dot" hidden></span></button>
   </div>
+</header>
+
+<section id="pComments" class="pane">
+  <div class="sr">
+    <input id="q" type="search" placeholder="Search…  ⌘K" autocomplete="off" spellcheck="false" aria-label="Search comments">
+    <div class="menu-wrap">
+      <button id="addBtn" class="btn primary" aria-haspopup="true" aria-expanded="false">+ Add ▾</button>
+      <div id="addMenu" class="menu" hidden>
+        <button id="addComment">New Comment</button>
+        <button id="addGroup">New Group</button>
+      </div>
+    </div>
+  </div>
+  <div id="list" class="list" aria-live="polite"></div>
 </section>
 
+<section id="pRubrics" class="pane" hidden>
+  <div id="rubrics" class="rubrics"></div>
+  <div id="tray" class="tray"></div>
+</section>
+
+<section id="pSetup" class="pane" hidden>
+  <div id="setup" class="setup"></div>
+</section>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<input id="file" type="file" accept=".json,.yml,.yaml,application/json,text/yaml" hidden>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/js-yaml.min.js"></script>
 <script src="feedback-core.js"></script>
+<script src="task-rubrics.js"></script>
 <script src="insert.js"></script>
 <script src="sidepanel.js"></script>
 </body>
