@@ -17,7 +17,7 @@ Built for teacher feedback comment banks (IB MYP and DP Sciences, DP Internal As
 - **Start Over (Clear All)** at the bottom of the sidebar clears every comment (also undoable). If you tried the sample comments, **Clear Samples** removes them.
 - **Restore Previous Bank** brings back the comments you had before your last Start Over or Replace My Bank, even after closing the page.
 - **Export for Espanso** to get a clean `.yml` file to put in your Espanso match folder.
-- **Favourites:** click the ☆ on any comment. Your favourites have their own list in the sidebar, sit one click away in the Feedback Builder, and are added to the Chrome panel's favourites when you send your bank to it.
+- **Favourites:** click the ☆ on any comment. Your favourites have their own list in the sidebar, sit one click away in the Feedback Builder, and go into MVPraise with your bank when you download it.
 - **Recently Used** lists the last 10 comments you copied (kept in this browser only).
 - **Same Wording** appears in the sidebar when two comments say exactly the same thing, or differ by just one word. Only the wording is checked, so triggers you repeat on purpose (like `\di`) are never flagged. Click **Keep Both** to stop flagging a pair.
 - **Save as PDF** to get a readable copy of your bank, grouped by programme and criterion, with each shortcut beside its comment. Choose a title, an optional footer, portrait or landscape, and which programmes to include, then pick **PDF → Save as PDF** in the print window.
@@ -29,7 +29,7 @@ Click **✚ Feedback Builder** at the top of the sidebar to turn several comment
 - **Grid:** for a programme with a grid, each criterion has one row per strand and one column per level. Click one comment per strand (click it again, or **–**, to leave the strand out). Empty cells have **+ Write One**, so the grid also shows which comments are still missing.
 - **MYP Sciences comes ready:** its grid (criteria A to D with their strands, levels 1–2 to 7–8) and the MYP 3 / MYP 5 switch are already set up. In the Feedback Builder, **Add MYP Starter Comments** fills every cell with an original starter comment for both years (128 in all, written in plain feedback language, not the IB rubric wording), with triggers such as `\m5bii56` (MYP 5, Bii, 5–6) and the tag `myp starter`. Edit them to suit; the button can be undone.
 - **Setting up a grid:** the builder offers two ready-made grids. **Use the Codes in Your Comments** reads codes such as `D1M` at the start of your DP IA comments (strand D1, level M) and files every coded comment in one click. **Use the MYP Grid** gives criteria A to D their strands (A i–iii, B i–iv, C i–v, D i–iv) and the levels 1–2, 3–4, 5–6 and 7–8. Both can be undone, and both can be changed in **Programmes → Edit** (see the example there). Edit Comment has **Strand** and **Level** boxes to put a comment in its cell.
-- **MYP 3 / MYP 5:** the MYP grid comes with a year switch, shown in the sidebar, the comment list, the Feedback Builder and the Chrome panel. Give a comment a **Year** in Edit Comment; comments without one show in both years.
+- **MYP 3 / MYP 5:** the MYP grid comes with a year switch, shown in the sidebar, the comment list, the Feedback Builder and MVPraise. Give a comment a **Year** in Edit Comment; comments without one show in both years.
 - **Other comments** without a strand or level appear as a tick list under the grid, and programmes without a grid use the tick list only.
 - **Your Feedback** (right) puts everything in criterion and strand order. Add an optional opening line, a level line per criterion (for example "MYP 5 · Criterion B (Inquiring and designing): 5–6"; the builder only hints at the most common level, you decide), and extra lines such as www and ebi from your favourites, a search, or typed. Choose one per line or one paragraph, then **Copy Feedback**.
 - Strand, level, year and favourites are saved in the same `# comment-bank-meta:` line as programmes and tags, so the exported file still loads in Espanso unchanged.
@@ -52,28 +52,27 @@ The exported file keeps your programmes, criteria and tags on a single comment l
 
 In Safari, open the page and choose **File → Add to Dock**. It then opens in its own window with its own icon. Note that the Dock version keeps its own separate copy of your comments, so import your `.yml` there once.
 
-## Chrome Side Panel (Beta)
+## MVPraise for Chrome
 
-A free Chrome add-on that shows your comment bank down the side of Chrome while you mark. Click a comment (or its **Insert** button) and it goes in at your cursor in the box you were typing in, such as a Google Docs comment, ManageBac or Toddle. **Copy** copies it instead. It isn't on the Chrome Web Store, so you install it from a folder.
+**MVPraise** is a free Chrome add-on for marking, made by [Mike Poirier](https://mvpoirier.github.io/): your IB comment bank down the side of Chrome, with rubric toggles for MYP and DP. Click a comment and it goes in at your cursor, such as a Google Docs comment, ManageBac or Toddle. It isn't on the Chrome Web Store, so you install it from a folder. Espanso Helper is the workshop for writing, organising and exporting comments; MVPraise is the marking tool, and it can also run on its own.
 
-- **Install (once):** in the web app, click **Get the Chrome Panel** (bottom of the sidebar) and **Download Chrome Panel (.zip)**. Unzip it and move the **Espanso Helper Chrome Panel** folder somewhere it can stay, such as Documents. In Chrome go to `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and choose that folder. Pin the icon from the puzzle-piece menu.
-- **Open it:** click the icon, or press ⌘⇧E.
-- **Get your comments in:** click **Send to Chrome Panel** at the top of the web app (in Safari or Chrome), then **Paste Bank** in the panel. Do it again after you change your bank. If the web app is open in Chrome, the panel also updates by itself. You can still use **Settings → Import .yml…** with your exported file.
-- **Where Insert works:** ManageBac, Toddle, and boxes in Google Docs such as comments. Add other sites under **Settings → Sites Allowed to Insert**. Anywhere else, or if a box refuses, the comment is copied and the panel tells you to press ⌘V. In the body of a Google Doc it copies for now.
-- **Search and favourites:** type to search (⌘K), filter by programme (with the MYP 3 / MYP 5 switch for MYP), and star comments to keep them at the top.
-- **Build tab:** the Feedback Builder grid in the panel. Pick a level for each strand (click again for the next comment in that cell, then none), tick other comments, add favourite or typed lines, and choose a level line. **Insert All** puts the whole block into the Google Docs comment or box you were typing in; **Copy** is the backup.
-- **Triggers** such as `\www` keep working through Espanso itself. The panel shows them as reminders but doesn't expand them, so nothing is typed twice.
-- **Privacy:** the panel keeps its copy of your comments in Chrome on your Mac. Nothing is uploaded. Paste Bank reads the clipboard only when you click it.
-- **Update it:** download the zip again, replace the files in your folder with the new ones, and click the reload arrow on Espanso Helper at `chrome://extensions`. Keep the same folder so Chrome keeps your favourites and settings. The panel's Settings shows its version.
+- **Install (once):** in the web app, click **Get MVPraise for Chrome** (bottom of the sidebar), then **Download MVPraise (.zip)**. Your current bank goes inside the download (built in your browser, never uploaded), so MVPraise opens with your comments ready. Unzip it and move the **MVPraise** folder somewhere it can stay, such as Documents. In Chrome go to `chrome://extensions`, turn on **Developer mode** (top right), click **Load unpacked** and choose that folder. Pin the icon from the puzzle-piece menu.
+- **Open it:** click the icon, or press ⌘⇧E. There are three tabs: Comments, Rubrics and Setup.
+- **Comments:** search (⌘K), click a comment to insert it, ✎ to edit, ⧉ to copy. **★ Favourites** is a group pinned at the top; star any comment to add it. Groups fold open and shut. Drag the ⋮⋮ handle to reorder comments, move them to another group, reorder favourites, or reorder whole groups. **+ Add** makes a new comment or group; a group's ⋯ menu renames it, edits its criteria, sets up its rubric grid or deletes it (with Undo). Shortcuts (triggers) aren't shown: they stay with Espanso.
+- **Rubrics:** pick a rubric (for example MYP Sciences, with the MYP 3 / MYP 5 switch) and a criterion, then tap a level on each strand to turn its comment on; tap again to turn it off. The comments you turned on gather at the bottom: **Insert** puts them in, one per line, and **Copy** copies them. Toggles clear after Insert (you can change this in Setup).
+- **Setup:** **Export Backup (.json)** keeps everything (groups, order, stars, grids). **Export for Espanso (.yml)** gives a file Espanso and this web app can read (comments written in MVPraise get a shortcut like `\mvp1`). **Import** takes a backup or a .yml and asks **Merge (Keep Mine)** or **Replace All**. Also: rubric grids, settings, and Sites Allowed to Insert.
+- **Where Insert works:** ManageBac, Toddle, and boxes in Google Docs such as comments. Add other sites under **Setup → Sites Allowed to Insert**. Anywhere else, or if a box refuses, the comment is copied and MVPraise tells you to press ⌘V. In the body of a Google Doc it copies.
+- **Update it:** download again, replace the files in your MVPraise folder, and click the reload arrow on MVPraise at `chrome://extensions`. Your comments, order and stars in MVPraise are kept. If the download carries a newer bank, the Setup tab offers to merge it in, replace yours, or ignore it.
+- **Privacy:** MVPraise keeps your comments in Chrome on your Mac. Nothing is uploaded.
 
 ## Files
 
 - `index.html`: the whole app (HTML, CSS and JavaScript in one file).
 - `vendor/js-yaml.min.js`: [js-yaml](https://github.com/nodeca/js-yaml) 4.1.0 (MIT), used to read and write YAML.
-- `extension/`: the Chrome side panel add-on (its own copy of js-yaml is in `extension/vendor/`).
+- `extension/`: MVPraise, the Chrome add-on (its own copy of js-yaml is in `extension/vendor/`).
 - `myp-starter.js`: the original MYP Sciences starter comments.
-- `extension/feedback-core.js`: the Feedback Builder's shared rules (grids, years, ordering, level lines), used by both the web app and the panel.
-- `downloads/espanso-helper-chrome-panel.zip`: the same add-on, zipped for the download button. Rebuild it with `sh tools/zip-extension.sh` whenever `extension/` changes.
+- `extension/feedback-core.js`: the Feedback Builder's shared rules (grids, years, ordering, level lines), used by both the web app and MVPraise.
+- `downloads/mvpraise.zip`: MVPraise zipped with no comments in it. The download button adds the teacher's bank to it in the browser. Rebuild it with `sh tools/zip-extension.sh` whenever `extension/` changes.
 - `MVP Espanso Comment Bank 2026-11-05.yaml`: Mike's comment bank, handy for testing.
 
 It also works offline: download the repository and double-click `index.html`.

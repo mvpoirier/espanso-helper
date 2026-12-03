@@ -267,7 +267,6 @@ table.fb-grid{border-collapse:separate;border-spacing:6px;margin-left:-6px;width
   <button class="btn" id="btnImport">Import .yml</button>
   <button class="btn" id="btnExport">Export for Espanso</button>
   <button class="btn" id="btnPdf">Save as PDF</button>
-  <button class="btn" id="btnPanel" title="Copy your bank so you can paste it into the Espanso Helper side panel in Chrome">Send to Chrome Panel</button>
   <span class="status" id="status"></span>
   <input type="file" id="fileInput" accept=".yml,.yaml,text/yaml" multiple hidden>
 </header>
@@ -380,22 +379,22 @@ table.fb-grid{border-collapse:separate;border-spacing:6px;margin-left:-6px;width
 
 <dialog id="dlgPanel">
   <form method="dialog">
-    <div class="dlg-head"><h3>Chrome Side Panel</h3><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+    <div class="dlg-head"><h3>MVPraise for Chrome</h3><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
     <div class="dlg-body prose">
-      <p>A Chrome add-on that shows your comment bank down the side of Chrome while you mark. Click a comment to put it in at your cursor, for example in a Google Docs comment, ManageBac or Toddle. It's free and isn't on the Chrome Web Store, so you install it from a folder.</p>
-      <p><a class="btn primary" href="downloads/espanso-helper-chrome-panel.zip" download>Download Chrome Panel (.zip)</a></p>
+      <p><strong>MVPraise</strong> is a Chrome add-on for marking: your comment bank down the side of Chrome, with rubric toggles for MYP and DP. Click a comment to put it in at your cursor, for example in a Google Docs comment, ManageBac or Toddle. It's free and isn't on the Chrome Web Store, so you install it from a folder.</p>
+      <p><button type="button" class="btn primary" id="btnGetMVPraise">Download MVPraise (.zip)</button></p>
+      <p class="hint" id="mvpraiseNote">Your current bank goes inside the download, so MVPraise opens with your comments ready. It's built here in your browser: your comments aren't uploaded anywhere.</p>
       <p style="margin-bottom:4px"><strong>First time</strong></p>
       <ol>
-        <li>Unzip the download and move the <strong>Espanso Helper Chrome Panel</strong> folder somewhere it can stay, such as Documents.</li>
+        <li>Unzip the download and move the <strong>MVPraise</strong> folder somewhere it can stay, such as Documents.</li>
         <li>In Chrome go to <code>chrome://extensions</code> and turn on <strong>Developer mode</strong> (top right).</li>
         <li>Click <strong>Load unpacked</strong> and choose that folder. Pin the icon from the puzzle-piece menu.</li>
       </ol>
-      <p><strong>Getting your comments in:</strong> click <strong>Send to Chrome Panel</strong> here, then <strong>Paste Bank</strong> in the panel. Do this again after you change your bank. If this page is open in Chrome, the panel updates by itself.</p>
-      <p><strong>Updating the panel:</strong> download the zip again, replace the files in your folder with the new ones, then click the reload arrow on Espanso Helper at <code>chrome://extensions</code>. Keep the same folder so Chrome keeps your favourites and settings.</p>
+      <p><strong>Updating:</strong> download again, replace the files in your MVPraise folder with the new ones, then click the reload arrow on MVPraise at <code>chrome://extensions</code>. Your comments, order and stars in MVPraise are kept. If the download carries a newer bank, MVPraise's <strong>Setup</strong> tab offers to merge it in or replace yours.</p>
+      <p>MVPraise has its own <strong>Setup → Import</strong> and <strong>Export</strong>, so it can also run on its own.</p>
     </div>
     <div class="dlg-foot">
       <button type="button" class="btn" data-close>Close</button>
-      <button type="button" class="btn primary" id="btnPanelSend">Send to Chrome Panel</button>
     </div>
   </form>
 </dialog>
@@ -834,7 +833,7 @@ function renderNav(){
   const restore = restoreButton("btn ghost small");
   if (lib.comments.length || restore){
     nav.append(h("div",{class:"nav-foot"},
-      h("button",{class:"btn ghost small", title:"Get the Espanso Helper side panel for Chrome", onclick:()=>$("#dlgPanel").showModal()}, "Get the Chrome Panel"),
+      h("button",{class:"btn ghost small", title:"Get MVPraise, the comment bank and rubric add-on for Chrome", onclick:()=>$("#dlgPanel").showModal()}, "Get MVPraise for Chrome"),
       restore,
       lib.comments.length ? h("button",{class:"btn ghost small danger", title:"Remove every comment and begin with an empty bank. You can undo this.", onclick:startOver},
         lib.isSample ? "Clear Sample Comments" : "Start Over (Clear All)") : null));
@@ -1595,16 +1594,53 @@ function toast(msg, action){
 }
 function alertBox(msg){ alert(msg); }
 
-/* ---------- Chrome side panel: copy the bank so the panel can paste it ---------- */
-async function sendToPanel(){
-  if (!lib.comments.length){ if (!$("#dlgPanel").open) $("#dlgPanel").showModal(); return toast("Add or import some comments first, then send them"); }
-  const text = toEspansoYaml();
-  let ok = true;
-  try { await navigator.clipboard.writeText(text); }
-  catch(e){ const ta = h("textarea",null,text); document.body.append(ta); ta.select(); try { ok = document.execCommand("copy"); } catch(e2){ ok = false; } ta.remove(); }
-  if ($("#dlgPanel").open) $("#dlgPanel").close();
-  if (!ok) return alertBox("Couldn't copy your bank. Use Export for Espanso, then Import .yml in the Chrome panel's Settings.");
-  toast("Copied. In the Chrome panel, click Paste Bank.", {label:"Get the Panel", run:()=>$("#dlgPanel").showModal()});
+/* ---------- MVPraise: the Chrome add-on, downloaded with this bank inside ---------- */
+// The zip on the site has no comments in it. This adds seed-bank.json (the current bank) to it, here in the browser.
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(bytes){ let c = 0xFFFFFFFF; for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipAddFile(zipBuf, name, data){
+  const src = new Uint8Array(zipBuf), dv = new DataView(zipBuf);
+  let eocd = -1;
+  for (let i = src.length - 22; i >= Math.max(0, src.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  if (eocd < 0) throw new Error("not a zip");
+  const count = dv.getUint16(eocd + 10, true), cdSize = dv.getUint32(eocd + 12, true), cdOff = dv.getUint32(eocd + 16, true);
+  const nameB = new TextEncoder().encode(name), crc = crc32(data);
+  const d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  const local = new DataView(new ArrayBuffer(30));
+  local.setUint32(0, 0x04034b50, true); local.setUint16(4, 20, true); local.setUint16(6, 0x0800, true); local.setUint16(8, 0, true);
+  local.setUint16(10, time, true); local.setUint16(12, date, true); local.setUint32(14, crc, true);
+  local.setUint32(18, data.length, true); local.setUint32(22, data.length, true); local.setUint16(26, nameB.length, true); local.setUint16(28, 0, true);
+  const central = new DataView(new ArrayBuffer(46));
+  central.setUint32(0, 0x02014b50, true); central.setUint16(4, 0x0314, true); central.setUint16(6, 20, true); central.setUint16(8, 0x0800, true); central.setUint16(10, 0, true);
+  central.setUint16(12, time, true); central.setUint16(14, date, true); central.setUint32(16, crc, true);
+  central.setUint32(20, data.length, true); central.setUint32(24, data.length, true); central.setUint16(28, nameB.length, true);
+  central.setUint32(38, (0o100644 << 16) >>> 0, true); central.setUint32(42, cdOff, true);
+  const newCdOff = cdOff + 30 + nameB.length + data.length, newCdSize = cdSize + 46 + nameB.length;
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, count + 1, true); end.setUint16(10, count + 1, true);
+  end.setUint32(12, newCdSize, true); end.setUint32(16, newCdOff, true);
+  return new Blob([src.slice(0, cdOff), local, nameB, data, src.slice(cdOff, cdOff + cdSize), central, nameB, end], {type:"application/zip"});
+}
+async function downloadMVPraise(){
+  const plain = () => { const a = h("a",{href:"downloads/mvpraise.zip", download:"MVPraise.zip"}); document.body.append(a); a.click(); a.remove(); };
+  const real = lib.comments.filter(c => c.replace.trim());
+  if (!real.length || lib.isSample){ plain(); return toast("Downloaded MVPraise without comments. Import your bank later in its Setup tab."); }
+  try {
+    const r = await fetch("downloads/mvpraise.zip", {cache:"no-store"});
+    if (!r.ok) throw new Error("download failed");
+    const now = Date.now();
+    const seed = {app:"MVPraise", id:String(now), createdAt:now, source:"Espanso Helper web app",
+      programmes: lib.programmes, comments: real.map(c => ({triggers:c.triggers, replace:c.replace, label:c.label||"", programme:c.programme||"", criterion:c.criterion||"",
+        tags:c.tags||[], strand:c.strand, level:c.level, year:c.year, fav:c.fav||undefined, extra:c.extra && Object.keys(c.extra).length ? c.extra : undefined}))};
+    const blob = zipAddFile(await r.arrayBuffer(), "MVPraise/seed-bank.json", new TextEncoder().encode(JSON.stringify(seed)));
+    const url = URL.createObjectURL(blob);
+    const a = h("a",{href:url, download:`MVPraise ${new Date().toISOString().slice(0,10)}.zip`}); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast(`Downloaded MVPraise with your ${real.length} comments inside`);
+  } catch(e){
+    plain();
+    alertBox("Couldn't put your comments inside the download, so MVPraise came without them. In MVPraise, use Setup → Import with the .yml you get from Export for Espanso.");
+  }
 }
 
 function loadSample(){
@@ -1652,8 +1688,7 @@ $("#btnUndo").addEventListener("click", undo);
 $("#btnRedo").addEventListener("click", redo);
 $("#btnImport").addEventListener("click", pickFile);
 $("#btnExport").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to export yet"); openExport(); });
-$("#btnPanel").addEventListener("click", sendToPanel);
-$("#btnPanelSend").addEventListener("click", sendToPanel);
+$("#btnGetMVPraise").addEventListener("click", downloadMVPraise);
 $("#btnPdf").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to save yet"); openPdf(); });
 // Return in the Title or Footer box prints, the same as clicking Save as PDF
 $("#formPdf").addEventListener("submit", e => { e.preventDefault(); printPdf(); });
