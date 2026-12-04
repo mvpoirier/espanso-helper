@@ -604,10 +604,11 @@ function addMYPStarter(p){
   for (const s of list){
     const crit = p.criteria.find(cr => FB.letter(cr) === s.crit);
     if (!crit || texts.has(s.text)) continue;
+    // "both": one comment for every year (its shortcut still says MYP 3, as in the shipped bank)
     let t = pre + "m" + s.year.replace(/\D/g,"") + s.crit.toLowerCase() + s.strand + s.level.replace(/\D/g,"");
     let k = 2; while (used.has(t)) t = t.replace(/(_\d+)?$/, "_" + k++);
     used.add(t);
-    lib.comments.push({id:uid(), triggers:[t], replace:s.text, label:"", programme:p.name, criterion:crit, strand:s.strand, level:s.level, year:s.year, tags:[STARTER_TAG], extra:{}});
+    lib.comments.push({id:uid(), triggers:[t], replace:s.text, label:"", programme:p.name, criterion:crit, strand:s.strand, level:s.level, year:s.both ? undefined : s.year, tags:[STARTER_TAG], extra:{}});
     n++;
   }
   lib.isSample = false;
