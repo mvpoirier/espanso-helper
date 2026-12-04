@@ -1,11 +1,10 @@
 "use strict";
 /* Original starter comments for the MYP Sciences Feedback Builder grid: criteria A to D, every strand and level, for MYP 3 and MYP 5.
  * Written for Espanso Helper in plain feedback language (not the IB wording). Teachers edit them freely once added. */
-window.MYP_STARTER = [{"crit": "A","strand": "i","level": "1–2","year": "MYP 3","text": "📘 Ai 1–2 – You state some scientific facts, but they are not always accurate. Next step: outline the key ideas using the correct scientific terms."},
+window.MYP_STARTER = [{"crit": "A","strand": "i","level": "1–2","year": "MYP 3","both": true,"text": "📘 Ai 1–2 – You state some scientific facts, but they are not always accurate. Next step: outline the key ideas using the correct scientific terms."},
 {"crit": "A","strand": "i","level": "3–4","year": "MYP 3","text": "📘 Ai 3–4 – You outline the key scientific ideas. Next step: describe how they work, with an example for each."},
 {"crit": "A","strand": "i","level": "5–6","year": "MYP 3","text": "📘 Ai 5–6 – You describe the scientific knowledge clearly and mostly accurately. Next step: add more detail and link the ideas together."},
 {"crit": "A","strand": "i","level": "7–8","year": "MYP 3","text": "📘 Ai 7–8 – You describe the scientific knowledge in detail, accurately, using correct terms throughout."},
-{"crit": "A","strand": "i","level": "1–2","year": "MYP 5","text": "📘 Ai 1–2 – You state some scientific facts, but they are not always accurate. Next step: outline the key ideas using the correct scientific terms."},
 {"crit": "A","strand": "i","level": "3–4","year": "MYP 5","text": "📘 Ai 3–4 – You outline the key scientific ideas. Next step: describe how they work, with examples."},
 {"crit": "A","strand": "i","level": "5–6","year": "MYP 5","text": "📘 Ai 5–6 – You describe the scientific knowledge accurately. Next step: explain why it happens, using cause and effect."},
 {"crit": "A","strand": "i","level": "7–8","year": "MYP 5","text": "📘 Ai 7–8 – You explain the scientific knowledge accurately and in depth, using correct terms throughout."},
