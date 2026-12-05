@@ -12,6 +12,7 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 04 | [Chrome Panel Audit](brief-04-chrome-panel.md) | Checked (PR #26) | needs Chrome | High | Gemini. Extension moved to `mvp-feedback`, so only the web app's download was audited: 1 Should fix, 2 Ideas, 1 Rejected; extension tasks re-queued in `mvp-feedback`. See `check-04-06.md`. |
 | 05 | [Web App Code and Privacy Review](brief-05-code-privacy.md) | Checked (PR #27) | needs a browser | High | Gemini. XSS and privacy pass. 4 Should fix (a11y, crafted meta crash), 1 Needs Mike (task rubric in other banks), 1 Idea. See `check-04-06.md`. |
 | 06 | [README and In-App Help Proofread](brief-06-proofread.md) | Checked (PR #28) | any (browser helps) | Medium | Gemini. 1 Must fix (README Title Case), 2 Should fix, small Ideas. See `check-04-06.md`. |
+| 07 | [MVP Comment Bank Loading and Newer-Bank Banner](brief-07-bank-loading.md) | Open | needs a browser | High | First-visit bank, newer-bank banner (PR #24), shared MYP A i 1–2 comment (PR #25). |
 
 Unbriefed: **Focused Bug Hunt** (`report-04-bug-hunt.md`, PR #9, Gemini) is Checked: 1 Must fix (deleting a programme moves its comments), 2 Should fix. See `check-04-06.md`.
 
