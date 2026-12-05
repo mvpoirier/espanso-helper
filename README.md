@@ -1,21 +1,21 @@
 # Espanso Helper
 
-A lightweight helper for organizing, editing and creating [Espanso](https://espanso.org) comment bank files, without having to edit YAML by hand.
+A lightweight helper for organising, editing and creating [Espanso](https://espanso.org) comment bank files, without having to edit YAML by hand.
 
 **Open it:** https://mvpoirier.github.io/espanso-helper/
 
 Built for teacher feedback comment banks (IB MYP and DP Sciences, DP Internal Assessment, Extended Essay), but it works with any Espanso match file.
 
-## What it does
+## What It Does
 
 - **Starts with the MVP Comment Bank:** on your first visit it loads [Mike Poirier](https://mvpoirier.github.io/)'s comment bank (MYP Sciences with MYP 3 / MYP 5, DP IA, General and the Y9 U2 Lab Design task rubric), the same file MVP Feedback ships with. If you already have a bank, a newer MVP Comment Bank is offered in a banner: **Add to My Bank**, **Replace My Bank** (your old one is kept as a backup) or **Ignore**. After Start Over, **Load the MVP Comment Bank** brings it back.
 - **Import** an existing Espanso `.yml` file (button, or drag the file onto the window).
-- **Organize** comments by programme and criterion, and add tags. On first import it sorts comments using the headings already in your file.
+- **Organise** comments by programme and criterion, and add tags. On first import it sorts comments using the headings already in your file.
 - **Search** every comment, trigger and tag as you type (⌘K).
 - **Add and edit** comments in a simple form. It warns about triggers that clash or overlap.
 - **Copy** any comment to the clipboard with one click.
 - **Delete** a comment with its trash button, and **undo or redo** any change (⌘Z / ⇧⌘Z, or the arrows at the top).
-- **Start Over (Clear All)** at the bottom of the sidebar clears every comment (also undoable). If you tried the sample comments, **Clear Samples** removes them.
+- **Start Over (Clear All)** at the bottom of the sidebar clears every comment (also undoable). If you tried the sample comments, **Clear Sample Comments** removes them.
 - **Restore Previous Bank** brings back the comments you had before your last Start Over or Replace My Bank, even after closing the page.
 - **Export for Espanso** to get a clean `.yml` file to put in your Espanso match folder.
 - **Favourites:** click the ☆ on any comment. Your favourites have their own list in the sidebar, sit one click away in the Feedback Builder, and go into MVP Feedback with your bank when you download it.
@@ -28,7 +28,7 @@ Built for teacher feedback comment banks (IB MYP and DP Sciences, DP Internal As
 Click **✚ Feedback Builder** at the top of the sidebar to turn several comments into one block of feedback.
 
 - **Grid:** for a programme with a grid, each criterion has one row per strand and one column per level. Click one comment per strand (click it again, or **–**, to leave the strand out). Empty cells have **+ Write One**, so the grid also shows which comments are still missing.
-- **MYP Sciences comes ready:** its grid (criteria A to D with their strands, levels 1–2 to 7–8) and the MYP 3 / MYP 5 switch are already set up. In the Feedback Builder, **Add MYP Starter Comments** fills every cell with an original starter comment for both years (128 in all, written in plain feedback language, not the IB rubric wording), with triggers such as `\m5bii56` (MYP 5, Bii, 5–6) and the tag `myp starter`. Edit them to suit; the button can be undone.
+- **MYP Sciences comes ready:** its grid (criteria A to D with their strands, levels 1–2 to 7–8) and the MYP 3 / MYP 5 switch are already set up. In the Feedback Builder, **Add MYP Starter Comments** fills every cell with an original starter comment for both years (127 in all, written in plain feedback language, not the IB rubric wording), with triggers such as `\m5bii56` (MYP 5, Bii, 5–6) and the tag `myp starter`. Edit them to suit; the button can be undone.
 - **Setting up a grid:** the builder offers two ready-made grids. **Use the Codes in Your Comments** reads codes such as `D1M` at the start of your DP IA comments (strand D1, level M) and files every coded comment in one click. **Use the MYP Grid** gives criteria A to D their strands (A i–iii, B i–iv, C i–v, D i–iv) and the levels 1–2, 3–4, 5–6 and 7–8. Both can be undone, and both can be changed in **Programmes → Edit** (see the example there). Edit Comment has **Strand** and **Level** boxes to put a comment in its cell.
 - **MYP 3 / MYP 5:** the MYP grid comes with a year switch, shown in the sidebar, the comment list, the Feedback Builder and MVP Feedback. Give a comment a **Year** in Edit Comment; comments without one show in both years.
 - **Other comments** without a strand or level appear as a tick list under the grid, and programmes without a grid use the tick list only.
@@ -37,9 +37,9 @@ Click **✚ Feedback Builder** at the top of the sidebar to turn several comment
 
 ## Privacy
 
-Everything runs in your browser. Your comments are never uploaded anywhere. They are kept in the browser's local storage on your computer, and the exported `.yml` file is your backup. If the browser can't save (for example, its storage is full), a red banner asks you to export straight away.
+Everything runs in your browser. Your comments are never uploaded anywhere (the app only downloads the MVP Comment Bank and the MVP Feedback add-on from Mike's site). They are kept in the browser's local storage on your computer, and the exported `.yml` file is your backup. If the browser can't save (for example, its storage is full), a red banner asks you to export straight away.
 
-## Installing the exported file
+## Installing the Exported File
 
 1. Click **Export for Espanso**, then **Download**.
 2. In Finder press ⌘⇧G, paste `~/Library/Application Support/espanso/match/` and press Return.
@@ -49,7 +49,7 @@ In Chrome or Edge, if you opened the file with **Import .yml**, you can instead 
 
 The exported file keeps your programmes, criteria and tags on a single comment line (`# comment-bank-meta: ...`) that Espanso ignores, so importing it again restores everything. Advanced Espanso settings such as forms and variables are kept exactly as they are.
 
-## Use it like a Mac app
+## Use It Like a Mac App
 
 In Safari, open the page and choose **File → Add to Dock**. It then opens in its own window with its own icon. Note that the Dock version keeps its own separate copy of your comments, so import your `.yml` there once.
 

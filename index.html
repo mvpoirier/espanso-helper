@@ -42,6 +42,7 @@ header h1{font-size:16px;margin:0 8px 0 0;font-weight:700;letter-spacing:-.01em}
 .search{flex:1;min-width:200px;position:relative}
 .search input{width:100%;padding:8px 12px 8px 32px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
 .search input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
 .status{font-size:12px;color:var(--muted)}
 .status.dirty{color:var(--warn)}
@@ -321,9 +322,9 @@ table.fb-grid{border-collapse:separate;border-spacing:6px;margin-left:-6px;width
 
 <dialog id="dlgProgs">
   <form method="dialog">
-    <div class="dlg-head"><h3>Programmes and Criteria</h3><button class="btn ghost" value="cancel">✕</button></div>
+    <div class="dlg-head"><h3>Programmes and Criteria</h3><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
     <div class="dlg-body">
-      <p class="status" style="margin:0">One programme per line. Put each criterion underneath it on its own line, starting with a dash. Renaming here renames it on every comment.</p>
+      <p class="status" style="margin:0">One programme per line. Put each criterion underneath it on its own line, starting with a dash. Renaming here renames it on every comment. Deleting a line moves its comments to Unsorted (or No Criterion).</p>
       <p class="status" style="margin:0"><strong>Feedback Builder grid (optional):</strong> after a programme's name, add <code>|</code> and its levels. After a criterion, add <code>|</code> and its strands. For example:<br><code>MYP 5 Sciences | 1–2, 3–4, 5–6, 7–8</code><br><code>- B: Inquiring and designing | i, ii, iii, iv</code><br>Add <code>| years: MYP 3, MYP 5</code> after a programme's levels for a switch between years.</p>
       <label class="f"><textarea id="progText" style="min-height:300px;font-family:var(--mono);font-size:13px"></textarea></label>
       <div id="progWarn"></div>
@@ -337,7 +338,7 @@ table.fb-grid{border-collapse:separate;border-spacing:6px;margin-left:-6px;width
 
 <dialog id="dlgExport">
   <form method="dialog">
-    <div class="dlg-head"><h3>Export for Espanso</h3><button class="btn ghost" value="close">✕</button></div>
+    <div class="dlg-head"><h3>Export for Espanso</h3><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
     <div class="dlg-body" id="exportBody"></div>
     <div class="dlg-foot" id="exportFoot"></div>
   </form>
@@ -345,7 +346,7 @@ table.fb-grid{border-collapse:separate;border-spacing:6px;margin-left:-6px;width
 
 <dialog id="dlgImport">
   <form method="dialog">
-    <div class="dlg-head"><h3>Import</h3><button class="btn ghost" value="cancel">✕</button></div>
+    <div class="dlg-head"><h3>Import</h3><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
     <div class="dlg-body" id="importBody"></div>
     <div class="dlg-foot">
       <button class="btn" value="cancel">Cancel</button>
@@ -384,7 +385,7 @@ table.fb-grid{border-collapse:separate;border-spacing:6px;margin-left:-6px;width
       <p><strong>MVP Feedback</strong> is a Chrome add-on for marking: your comment bank down the side of Chrome, with rubric toggles for MYP and DP. Click a comment to put it in at your cursor, for example in a Google Docs comment, ManageBac or Toddle. It's free and isn't on the Chrome Web Store, so you install it from a folder.</p>
       <p><button type="button" class="btn primary" id="btnGetMVPFeedback">Download MVP Feedback (.zip)</button></p>
       <p class="hint" id="mvpfNote">Your current bank goes inside the download, so MVP Feedback opens with your comments ready. It's built here in your browser: your comments aren't uploaded anywhere.</p>
-      <p style="margin-bottom:4px"><strong>First time</strong></p>
+      <p style="margin-bottom:4px"><strong>First Time</strong></p>
       <ol>
         <li>Unzip the download and move the <strong>MVP Feedback</strong> folder somewhere it can stay, such as Documents.</li>
         <li>In Chrome go to <code>chrome://extensions</code> and turn on <strong>Developer mode</strong> (top right).</li>
@@ -402,7 +403,7 @@ table.fb-grid{border-collapse:separate;border-spacing:6px;margin-left:-6px;width
 <div id="printView" aria-hidden="true"></div>
 <style id="pageStyle" media="print"></style>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script src="vendor/js-yaml.min.js"></script>
 <script src="feedback-core.js"></script>
@@ -496,7 +497,7 @@ function deleteComment(id){
 function startOver(){
   if (!lib.comments.length) return;
   const n = lib.comments.length;
-  if (!lib.isSample && !confirm(`Remove all ${n} comments and start with an empty bank?\n\nYou can press Undo straight afterwards, or Restore Previous Bank later. Your Espanso files are not touched.`)) return;
+  if (!lib.isSample && !confirm(`Remove all ${n} comments and start with an empty bank? Your programmes and their order go back to the starting list too.\n\nYou can press Undo straight afterwards, or Restore Previous Bank later. Your Espanso files are not touched.`)) return;
   checkpoint(lib.isSample ? "clear sample comments" : "start over");
   backupBank();
   lib = Object.assign(emptyLib(), {dirty:false});
@@ -630,6 +631,22 @@ function parseEspanso(text, fileName){
   for (const line of text.split(/\r?\n/)){
     if (line.startsWith(META_PREFIX)){ try { meta = JSON.parse(line.slice(META_PREFIX.length)); } catch(e){} break; }
   }
+  // A hand-edited or damaged meta line must never break the import: keep only well-formed parts
+  if (!meta || typeof meta !== "object" || Array.isArray(meta)) meta = null;
+  else {
+    if (meta.items && (typeof meta.items !== "object" || Array.isArray(meta.items))) delete meta.items;
+    if (meta.items) for (const k of Object.keys(meta.items)) if (!meta.items[k] || typeof meta.items[k] !== "object") delete meta.items[k];
+    if (meta.programmes != null){
+      const strs = a => Array.isArray(a) ? a.filter(x => typeof x === "string") : [];
+      meta.programmes = !Array.isArray(meta.programmes) ? [] : meta.programmes
+        .filter(p => p && typeof p === "object" && typeof p.name === "string" && p.name.trim())
+        .map(p => { const q = Object.assign({}, p, {criteria: strs(p.criteria)});
+          for (const k of ["levels","years"]) if (k in q){ q[k] = strs(q[k]); if (!q[k].length) delete q[k]; }
+          if ("strands" in q){ const st = {}; if (q.strands && typeof q.strands === "object") for (const [k,v] of Object.entries(q.strands)){ const l = strs(v); if (l.length) st[k] = l; }
+            if (Object.keys(st).length) q.strands = st; else delete q.strands; }
+          return q; });
+    }
+  }
   // Headings: nearest comment line above each match, used as a hint for organizing
   const headings = findHeadings(text);
 
@@ -646,7 +663,7 @@ function parseEspanso(text, fileName){
       heading: headings[i] || ""
     };
     const mm = meta && meta.items && (meta.items[metaKey(triggers[0]||"", c.replace)] || meta.items[triggers[0]||""]);
-    if (mm){ c.programme = mm.p || ""; c.criterion = mm.c || ""; c.tags = Array.isArray(mm.t) ? mm.t : [];
+    if (mm){ c.programme = mm.p ? String(mm.p) : ""; c.criterion = mm.c ? String(mm.c) : ""; c.tags = Array.isArray(mm.t) ? mm.t.map(String) : [];
       if (mm.s) c.strand = String(mm.s); if (mm.l) c.level = String(mm.l); if (mm.f) c.fav = true; if (mm.y) c.year = String(mm.y); }
     return c;
   });
@@ -850,7 +867,7 @@ function renderNav(){
       h("button",{class:"tag"+(view.tag===t?" active":""), title:`${n} comment${n>1?"s":""}`, onclick:()=>setView({prog:view.prog, crit:view.crit, tag: view.tag===t?null:t})}, t))));
   }
   const restore = restoreButton("btn ghost small");
-  if (lib.comments.length || restore){
+  {
     nav.append(h("div",{class:"nav-foot"},
       h("button",{class:"btn ghost small", title:"Get MVP Feedback, the comment bank and rubric add-on for Chrome", onclick:()=>$("#dlgPanel").showModal()}, "Get MVP Feedback for Chrome"),
       restore,
@@ -910,7 +927,7 @@ function renderContent(){
     h("button",{class:"btn small ghost", onclick:ignoreShipped},"Ignore")));
   if (lib.isSample) el.append(h("div",{class:"banner"},
     h("span",null,"You're looking at sample comments. When you're ready, clear them or bring in your own file."),
-    h("button",{class:"btn small", onclick:startOver},"Clear Samples"),
+    h("button",{class:"btn small", onclick:startOver},"Clear Sample Comments"),
     h("button",{class:"btn small primary", onclick:()=>pickFile()},"Import My File")));
   el.append(h("div",{class:"toolbar"},
     h("div",null, h("h2",null,title), h("div",{class:"sub"}, `${list.length} comment${list.length===1?"":"s"}${view.q?` matching “${view.q}”`:""}`)),
@@ -1165,7 +1182,7 @@ function renderFeedbackSide(){
     const inCr = chosen.filter(c=>c.programme===p.name && c.criterion===cr && FB.isGridComment(c, p));
     if (!inCr.length) continue;
     const common = FB.commonLevel(p, cr, inCr);
-    lvRows.push(h("label",{class:"fb-lv"}, h("span",null, `Level line for ${FB.critShort(cr)}`),
+    lvRows.push(h("label",{class:"fb-lv"}, h("span",null, `Level Line for ${FB.critShort(cr)}`),
       h("select",{onchange:e=>{ fb.levelLines[cr] = e.target.value; updatePreview(); }},
         h("option",{value:""},"None"), FB.levels(p).map(l=>h("option",{value:l, selected:fb.levelLines[cr]===l}, l))),
       common ? h("span",{class:"hint"}, `most strands at ${common}`) : null));
@@ -1317,9 +1334,11 @@ function validateEdit(){
       }
     }
   }
-  const unique = [...new Set(msgs)].slice(0,3);
-  for (const m of unique) w.append(h("div",{class:"msg"}, m));
-  $("#btnSave").disabled = unique.some(m=>!m.startsWith("Heads up"));
+  if ($("#fTrigger").value.trim() && !trig.length) msgs.push("Type a trigger such as \\ebi. Commas and spaces alone aren't a trigger.");
+  // errors always show first and always block Save; at most 3 notes in all
+  const all = [...new Set(msgs)], errors = all.filter(m=>!m.startsWith("Heads up")), notes = all.filter(m=>m.startsWith("Heads up"));
+  for (const m of [...errors, ...notes].slice(0,3)) w.append(h("div",{class:"msg"}, m));
+  $("#btnSave").disabled = errors.length > 0;
 }
 
 $("#fProg").addEventListener("change", e => { fillCritSelect(e.target.value, ""); fillGridSelects(e.target.value, "", "", $("#fLevel").value); fillYearSelect(e.target.value, $("#fYear").value); suggestTrigger(); validateEdit(); });
@@ -1387,13 +1406,15 @@ $("#dlgProgs").addEventListener("close", () => {
   }
   for (const p of progs){ if (!p.levels.length) delete p.levels; if (!Object.keys(p.strands).length) delete p.strands; if (!p.years.length) delete p.years; }
   // Renames: match by position so renaming a line carries its comments along
+  // Only when the number of lines stayed the same: a shorter list means something was deleted, not renamed
   const old = lib.programmes;
+  const sameProgs = old.length === progs.length;
   progs.forEach((p, i) => {
-    const o = old[i]; if (!o) return;
+    const o = sameProgs ? old[i] : old.find(x => x.name === p.name); if (!o) return;
     if (o.name !== p.name && !progs.some(x=>x.name===o.name)){
       for (const c of lib.comments) if (c.programme === o.name) c.programme = p.name;
     }
-    o.criteria.forEach((oc, j) => {
+    if (o.criteria.length === p.criteria.length) o.criteria.forEach((oc, j) => {
       const nc = p.criteria[j];
       if (nc && nc !== oc && !p.criteria.includes(oc)) for (const c of lib.comments) if (c.programme===p.name && c.criterion===oc) c.criterion = nc;
     });
@@ -1405,9 +1426,20 @@ $("#dlgProgs").addEventListener("close", () => {
       os.forEach((x, k) => { const y = ns[k]; if (y && y !== x && !ns.includes(x)) for (const c of lib.comments) if (c.programme===p.name && c.criterion===cr && c.strand===x) c.strand = y; });
     });
   });
+  // Comments of a deleted programme go to Unsorted; comments of a deleted criterion keep their programme
+  const oldNames = new Set(old.map(o => o.name));
+  let moved = 0;
+  for (const c of lib.comments){
+    if (!c.programme) continue;
+    const p = progs.find(x => x.name === c.programme);
+    if (!p){ if (oldNames.has(c.programme)){ c.programme = ""; c.criterion = ""; moved++; } continue; }
+    const o = old.find(x => x.name === c.programme);
+    if (c.criterion && !p.criteria.includes(c.criterion) && (!o || o.criteria.includes(c.criterion))){ c.criterion = ""; moved++; }
+  }
   lib.programmes = progs;
-  if (view.prog && !progs.some(p=>p.name===view.prog)) view.prog = null;
-  save(); render(); toast("Programmes updated");
+  if (view.prog && !progs.some(p=>p.name===view.prog)){ view.prog = null; view.crit = null; }
+  else if (view.prog && view.crit != null && view.crit !== "" && !progs.find(p=>p.name===view.prog).criteria.includes(view.crit)) view.crit = null;
+  save(); render(); toast(moved ? `Programmes updated. ${moved} comment${moved>1?"s":""} from deleted lines moved to Unsorted or No Criterion. Undo brings them back.` : "Programmes updated");
 });
 
 /* ================================================================== *
@@ -1467,7 +1499,7 @@ function applyImport(p, v){
   if (v === "replace"){
     backupBank();
     lib = emptyLib();
-    if (p.meta && Array.isArray(p.meta.programmes)) lib.programmes = p.meta.programmes;
+    if (p.meta && Array.isArray(p.meta.programmes) && p.meta.programmes.length) lib.programmes = p.meta.programmes;
     lib.comments = p.comments;
     lib.top = Object.assign({}, ...p.results.map(r=>r.top));
     lib.fileName = p.results[0].fileName;
@@ -1494,12 +1526,14 @@ function openExport(){
   const yaml = toEspansoYaml();
   // sanity check: what we export must parse back to the same matches
   let ok = true;
-  try { const back = jsyaml.load(yaml); ok = Array.isArray(back.matches) && back.matches.length === lib.comments.filter(c=>c.triggers.length).length; } catch(e){ ok = false; }
+  const withTrig = lib.comments.filter(c=>c.triggers.length).length;
+  try { const back = jsyaml.load(yaml); ok = Array.isArray(back.matches) && back.matches.length === withTrig; } catch(e){ ok = false; }
   const body = $("#exportBody"), foot = $("#exportFoot");
   body.replaceChildren(); foot.replaceChildren();
   const nameIn = h("input",{value: lib.fileName, class:"mono", spellcheck:"false"});
   body.append(
-    ok ? h("div",{class:"msg ok"}, `${lib.comments.length} comments ready. The file has been checked and reads back correctly.`)
+    ok ? h("div",{class:"msg ok"}, `${withTrig} comments ready. The file has been checked and reads back correctly.` +
+        (withTrig < lib.comments.length ? ` ${lib.comments.length-withTrig} comment${lib.comments.length-withTrig>1?"s have":" has"} no trigger and ${lib.comments.length-withTrig>1?"are":"is"} left out.` : ""))
        : h("div",{class:"msg"}, "Something went wrong building the file. Please don't install it, and let me know."),
     h("label",{class:"f"},"File name", nameIn),
     h("div",null, h("strong",null,"To use it with Espanso:"),
@@ -1518,6 +1552,8 @@ function openExport(){
     const a = h("a",{href:URL.createObjectURL(blob), download: lib.fileName}); document.body.append(a); a.click(); a.remove();
     markExported(); $("#dlgExport").close(); toast("Downloaded " + lib.fileName);
   };
+  // Return in the File name box downloads, the same as clicking Download
+  nameIn.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); if (ok) doDownload(); } });
   if (fileHandle && fileHandle.createWritable){
     foot.append(h("button",{type:"button", class:"btn", onclick:doDownload},"Download a Copy"),
       h("button",{type:"button", class:"btn primary", disabled:!ok, onclick: async () => {
@@ -1686,7 +1722,7 @@ const MVPF_ZIP = "https://mvpoirier.github.io/mvp-feedback/downloads/mvp-feedbac
 async function downloadMVPFeedback(){
   const plain = () => { const a = h("a",{href:MVPF_ZIP, download:"MVP Feedback.zip"}); document.body.append(a); a.click(); a.remove(); };
   const real = lib.comments.filter(c => c.replace.trim());
-  if (!real.length || lib.isSample){ plain(); return toast("Downloaded MVP Feedback without comments. Import your bank later in its Setup tab."); }
+  if (!real.length || lib.isSample){ if (!navigator.onLine) return alertBox("You're offline. Downloading MVP Feedback needs an internet connection, so try again once you're back online."); plain(); return toast("Downloaded MVP Feedback without comments. Import your bank later in its Setup tab."); }
   try {
     const r = await fetch(MVPF_ZIP, {cache:"no-store"});
     if (!r.ok) throw new Error("download failed");
@@ -1698,10 +1734,12 @@ async function downloadMVPFeedback(){
     const url = URL.createObjectURL(blob);
     const a = h("a",{href:url, download:`MVP Feedback ${new Date().toISOString().slice(0,10)}.zip`}); document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
-    toast(`Downloaded MVP Feedback with your ${real.length} comments inside`);
+    const left = lib.comments.length - real.length;
+    toast(`Downloaded MVP Feedback with your ${real.length} comments inside` + (left ? ` (${left} Espanso form${left>1?"s":""} left out: MVP Feedback can't fill them in)` : ""));
   } catch(e){
+    if (!navigator.onLine) return alertBox("You're offline. Downloading MVP Feedback needs an internet connection, so try again once you're back online.");
     plain();
-    alertBox("Couldn't put your comments inside the download, so MVP Feedback came without them. In MVP Feedback, use Setup → Import with the .yml you get from Export for Espanso.");
+    alertBox("Couldn't put your comments inside the download, so MVP Feedback is downloading without them. In MVP Feedback, use Setup → Import with the .yml you get from Export for Espanso.");
   }
 }
 
