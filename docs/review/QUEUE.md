@@ -4,15 +4,15 @@ Statuses: Open → In progress (model) → Done (PR #n) → Checked (by builder)
 
 The builder writes the briefs and adds rows here. Reviewers take the next Open brief from the top (see `REVIEWER.md`). Briefs are numbered in sequence and never renumbered. **Suggested reviewer** says "any" or the capability needed (for example "needs a browser"), not a model.
 
-| # | Brief | Status | Suggested reviewer | Effort | Notes |
-|---|---|---|---|---|---|
-| 01 | [Espanso Round-Trip Audit](brief-01-round-trip.md) | Checked (PR #5) | any (browser helps) | High | Gemini. 3 Confirmed to fix (trailing spaces Must fix), 2 Ideas. Mike decided: export drops the file's top notes (`docs/plan.md`). See `check-01-03.md`. |
-| 02 | [Data Safety Playtest](brief-02-data-safety.md) | Checked (PR #6) | needs a browser | High | Gemini. 6 Confirmed to fix (3 Must fix), 1 Idea, 1 Rejected. See `check-01-03.md`. |
-| 03 | [Non-Coder Teacher Walkthrough](brief-03-usability.md) | Checked (PR #7) | needs a browser | High | Gemini. 5 Confirmed (Title Case Must fix). Mike decided: Mac only, Windows out of scope (`docs/plan.md`). See `check-01-03.md`. |
-| 04 | [Chrome Panel Audit](brief-04-chrome-panel.md) | Checked (PR #26) | needs Chrome | High | Gemini. Extension moved to `mvp-feedback`, so only the web app's download was audited: 1 Should fix, 2 Ideas, 1 Rejected; extension tasks re-queued in `mvp-feedback`. See `check-04-06.md`. |
-| 05 | [Web App Code and Privacy Review](brief-05-code-privacy.md) | Checked (PR #27) | needs a browser | High | Gemini. XSS and privacy pass. 4 Should fix (a11y, crafted meta crash), 1 Needs Mike (task rubric in other banks), 1 Idea. See `check-04-06.md`. |
-| 06 | [README and In-App Help Proofread](brief-06-proofread.md) | Checked (PR #28) | any (browser helps) | Medium | Gemini. 1 Must fix (README Title Case), 2 Should fix, small Ideas. See `check-04-06.md`. |
-| 07 | [MVP Comment Bank Loading and Newer-Bank Banner](brief-07-bank-loading.md) | Open | needs a browser | High | First-visit bank, newer-bank banner (PR #24), shared MYP A i 1–2 comment (PR #25). |
+| # | Brief | Status | Suggested reviewer | Effort | Run with | Notes |
+|---|---|---|---|---|---|---|
+| 01 | [Espanso Round-Trip Audit](brief-01-round-trip.md) | Checked (PR #5) | any (browser helps) | High | Neon High · Opus 5.5 High | Gemini. 3 Confirmed to fix (trailing spaces Must fix), 2 Ideas. Mike decided: export drops the file's top notes (`docs/plan.md`). See `check-01-03.md`. |
+| 02 | [Data Safety Playtest](brief-02-data-safety.md) | Checked (PR #6) | needs a browser | High | Neon High · Opus 5.5 High | Gemini. 6 Confirmed to fix (3 Must fix), 1 Idea, 1 Rejected. See `check-01-03.md`. |
+| 03 | [Non-Coder Teacher Walkthrough](brief-03-usability.md) | Checked (PR #7) | needs a browser | High | Neon High · Opus 5.5 High | Gemini. 5 Confirmed (Title Case Must fix). Mike decided: Mac only, Windows out of scope (`docs/plan.md`). See `check-01-03.md`. |
+| 04 | [Chrome Panel Audit](brief-04-chrome-panel.md) | Checked (PR #26) | needs Chrome | High | Neon High · Opus 5.5 High | Gemini. Extension moved to `mvp-feedback`, so only the web app's download was audited: 1 Should fix, 2 Ideas, 1 Rejected; extension tasks re-queued in `mvp-feedback`. See `check-04-06.md`. |
+| 05 | [Web App Code and Privacy Review](brief-05-code-privacy.md) | Checked (PR #27) | needs a browser | High | Neon High · Opus 5.5 High | Gemini. XSS and privacy pass. 4 Should fix (a11y, crafted meta crash), 1 Needs Mike (task rubric in other banks), 1 Idea. See `check-04-06.md`. |
+| 06 | [README and In-App Help Proofread](brief-06-proofread.md) | Checked (PR #28) | any (browser helps) | Medium | Neon Medium · Sonnet 5.5 Medium | Gemini. 1 Must fix (README Title Case), 2 Should fix, small Ideas. See `check-04-06.md`. |
+| 07 | [MVP Comment Bank Loading and Newer-Bank Banner](brief-07-bank-loading.md) | Open | needs a browser | High | Neon High · Opus 5.5 High | First-visit bank, newer-bank banner (PR #24), shared MYP A i 1–2 comment (PR #25). |
 
 Unbriefed: **Focused Bug Hunt** (`report-04-bug-hunt.md`, PR #9, Gemini) is Checked: 1 Must fix (deleting a programme moves its comments), 2 Should fix. See `check-04-06.md`.
 
