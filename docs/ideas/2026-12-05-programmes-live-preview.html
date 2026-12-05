@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock-up: Live Preview Beside Programmes Text Editor</title>
+<style>
+  :root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1d1f;--muted:#6b6b70;--line:#e3e1dc;--accent:#2f6f5e;--accent-soft:#e3efe9;--warn:#a2541a;--warn-soft:#fbeee2;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;--mono:ui-monospace,Menlo,monospace}
+  body{margin:0;padding:24px;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);display:grid;place-items:center}
+  .dlg{width:min(820px,96vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.15);overflow:hidden}
+  .hd{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .hd h2{margin:0;font-size:17px}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px 20px}
+  textarea{width:100%;height:260px;font:12.5px/1.5 var(--mono);padding:10px;border:1px solid var(--line);border-radius:8px;box-sizing:border-box}
+  .prev{border:1px solid var(--line);border-radius:8px;padding:12px;background:#faf9f7;font-size:13px;display:flex;flex-direction:column;gap:8px}
+  .prog{font-weight:700}.pill{display:inline-block;font-size:11px;padding:1px 7px;border-radius:99px;background:var(--accent-soft);color:var(--accent);margin-left:4px;font-weight:600}
+  .crit{padding-left:16px;color:var(--muted)}
+  .warn{background:var(--warn-soft);color:var(--warn);padding:8px 10px;border-radius:8px;font-size:12.5px}
+  .ft{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;justify-content:flex-end;background:#faf9f7}
+  .ft .sum{margin-right:auto;font-size:12.5px;color:var(--muted)}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;font:600 13px var(--font)}
+  .btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+</style></head><body>
+<div class="dlg">
+  <div class="hd"><h2>Programmes and Criteria</h2><button class="btn">✕</button></div>
+  <div class="cols">
+    <div>
+      <label style="font-weight:600;display:block;margin-bottom:6px">Edit List</label>
+      <textarea>MYP Sciences | 1–2, 3–4, 5–6, 7–8 | years: MYP 3, MYP 5
+- A: Knowing and understanding | i, ii, iii
+- B: Inquiring and designing | i, ii, iii, iv
+C: Processing and evaluating | i, ii, iii, iv, v</textarea>
+    </div>
+    <div>
+      <strong style="display:block;margin-bottom:6px">Live Preview</strong>
+      <div class="prev">
+        <div><span class="prog">MYP Sciences</span><span class="pill">4 levels</span><span class="pill">MYP 3 / MYP 5</span></div>
+        <div class="crit">• A: Knowing and understanding <span class="pill">i–iii</span></div>
+        <div class="crit">• B: Inquiring and designing <span class="pill">i–iv</span></div>
+        <div class="warn"><strong>Heads up:</strong> “C: Processing and evaluating” has no leading dash, so it will become a separate programme. Add <code>- </code> in front to make it a criterion.</div>
+      </div>
+    </div>
+  </div>
+  <div class="ft">
+    <span class="sum">On Save: 1 new programme · 12 comments from deleted criterion C → No Criterion</span>
+    <button class="btn">Cancel</button>
+    <button class="btn pri">Save</button>
+  </div>
+</div>
+</body></html>
