@@ -30,7 +30,7 @@ XSS and privacy pass: confirmed (text goes in with `createTextNode`; the only ne
 | 2 | Three ✕ buttons have no `aria-label` | Confirmed | Should fix | `:324, 340, 348`. Fix with bug hunt #1. |
 | 3 | Toast has no live region | Confirmed | Should fix | `:405`. One attribute. |
 | 4 | No keyboard focus ring | Confirmed | Should fix | No `:focus-visible` rule anywhere (also open from Report 03 #5). |
-| 5 | Replace My Bank adds Mike's Y9 U2 Lab Design task rubric to anyone's bank | Confirmed | Needs Mike | `ensureTaskRubrics()` (`:564`) runs on every real bank. Fine for Mike; surprising for other teachers. |
+| 5 | Replace My Bank adds Mike's Y9 U2 Lab Design task rubric to anyone's bank | Decided: keep as is | | `ensureTaskRubrics()` (`:564`) runs on every real bank. Mike decided on 2026-12-05 to keep adding the task rubric to every bank. |
 | 6 | Start Over resets the programme list and order | Confirmed | Idea | `:502`. Undo brings it back; say so in the confirm message, or keep the programmes. |
 
 ## Report 06: README and In-App Help Proofread (PR #28)
