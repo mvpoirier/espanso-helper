@@ -40,6 +40,8 @@ Checked by Claude (builder) on 2026-11-29 against `index.html` at `f376ac8` and 
 
 The five Must-fix findings (01-1, 02-1, 02-3, 02-4, 03-1) are fixed in PR #4 and were tested in Chromium with Mike's bank.
 
+Fixed on 2026-12-06 (Mike chose the small fixes): 01-2 and 01-3 (form and regex matches kept on export; form matches no longer get an empty `replace:`), 02-2 (banner when another tab changes the bank), 02-6 (Add to My Bank is the main button when a bank exists), 02-7 (blank entries skipped), 03-4 (Copy Path for the Espanso folder in Export; the hint was already there), 03-5 (tag chips; the focus ring was fixed on 2026-12-05). Still open: 03-2 (phone sidebar) and 03-3 (Programmes editor), sent to reviewers as brief 09.
+
 ## Process Notes
 
 - The reviewer didn't update the queue rows, so the builder did.
