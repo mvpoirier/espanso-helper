@@ -75,6 +75,9 @@ aside{width:260px;flex-shrink:0;border-right:1px solid var(--line);overflow:auto
 .trigger{font-family:var(--mono);font-size:12.5px;background:var(--chip);padding:2px 7px;border-radius:5px}
 .pill{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
 .pill.none{background:var(--warn-soft);color:var(--warn)}
+.tag-suggest{display:flex;flex-wrap:wrap;gap:6px;margin-top:-6px}
+.tag-suggest:empty{display:none}
+.tag-suggest .tag{cursor:pointer}
 .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--chip);color:var(--muted);border:0}
 button.tag:hover{color:var(--ink)}
 button.tag.active{background:var(--accent);color:var(--accent-ink)}
@@ -271,6 +274,10 @@ table.fb-grid{border-collapse:separate;border-spacing:6px;margin-left:-6px;width
   <span class="status" id="status"></span>
   <input type="file" id="fileInput" accept=".yml,.yaml,text/yaml" multiple hidden>
 </header>
+<div class="storage-warn" id="otherTabWarn" role="alert" hidden>
+  <span>Your comment bank was changed in another tab or window. Reload to see those changes; anything you change here would overwrite them.</span>
+  <button class="btn small" id="btnReloadTab">Reload</button>
+</div>
 <div class="storage-warn" id="storageWarn" role="alert" hidden>
   <span>Your changes aren't being saved in this browser (its storage is full or blocked). Export now so you don't lose them.</span>
   <button class="btn small" id="btnWarnExport">Export Now</button>
@@ -297,9 +304,9 @@ table.fb-grid{border-collapse:separate;border-spacing:6px;margin-left:-6px;width
       </div>
       <label class="f" id="fYearRow" hidden>Year <span class="hint">Which year this comment is for. “Both” shows it in every year.</span><select id="fYear"></select></label>
       <label class="f">Tags <span class="hint">Separate with commas, for example: graphs, uncertainty, strong</span>
-        <input id="fTags" list="tagList" autocomplete="off">
+        <input id="fTags" autocomplete="off">
       </label>
-      <datalist id="tagList"></datalist>
+      <div class="tag-suggest" id="tagSuggest" aria-label="Tags you've used before"></div>
       <div class="row2">
         <label class="f">Trigger <span class="hint">What you type to expand it</span>
           <input id="fTrigger" class="mono" required autocomplete="off" spellcheck="false">
@@ -351,7 +358,7 @@ table.fb-grid{border-collapse:separate;border-spacing:6px;margin-left:-6px;width
     <div class="dlg-foot">
       <button class="btn" value="cancel">Cancel</button>
       <button class="btn" value="merge" id="btnMerge">Add to My Bank</button>
-      <button class="btn primary" value="replace">Replace My Bank</button>
+      <button class="btn primary" value="replace" id="btnReplace">Replace My Bank</button>
     </div>
   </form>
 </dialog>
@@ -653,7 +660,9 @@ function parseEspanso(text, fileName){
   const top = {};
   for (const [k,v] of Object.entries(doc)) if (k !== "matches") top[k] = v;
 
+  // a blank "- " entry (or a stray value) in the list is skipped, not an error
   const comments = matches.map((m, i) => {
+    if (!m || typeof m !== "object" || Array.isArray(m)) return null;
     const triggers = Array.isArray(m.triggers) ? m.triggers.map(String) : (m.trigger != null ? [String(m.trigger)] : []);
     const extra = {};
     for (const [k,v] of Object.entries(m)) if (!["trigger","triggers","replace","label"].includes(k)) extra[k] = v;
@@ -662,11 +671,13 @@ function parseEspanso(text, fileName){
       label: m.label != null ? String(m.label) : "", programme: UNSORTED, criterion: "", tags: [], extra,
       heading: headings[i] || ""
     };
-    const mm = meta && meta.items && (meta.items[metaKey(triggers[0]||"", c.replace)] || meta.items[triggers[0]||""]);
+    const key0 = triggers[0] || (m.regex != null ? "regex:" + m.regex : "");
+    const mm = meta && meta.items && (meta.items[metaKey(key0, c.replace)] || meta.items[key0]);
     if (mm){ c.programme = mm.p ? String(mm.p) : ""; c.criterion = mm.c ? String(mm.c) : ""; c.tags = Array.isArray(mm.t) ? mm.t.map(String) : [];
       if (mm.s) c.strand = String(mm.s); if (mm.l) c.level = String(mm.l); if (mm.f) c.fav = true; if (mm.y) c.year = String(mm.y); }
     return c;
-  });
+  }).filter(Boolean);
+  if (!comments.length) throw new Error("This file's 'matches:' list has only blank entries, so there's nothing to import. Your bank was left as it was.");
   return {comments, top, meta, fileName, matchCount: matches.length};
 }
 
@@ -725,8 +736,8 @@ function toEspansoYaml(){
   const dumpOpts = {lineWidth:-1, noRefs:true, quotingType:'"'};
   const items = {};
   for (const c of lib.comments){
-    if (!c.triggers[0]) continue;
-    items[metaKey(c.triggers[0], c.replace)] = {p:c.programme||undefined, c:c.criterion||undefined, t:c.tags.length?c.tags:undefined,
+    const k0 = exportKey(c); if (!k0) continue;
+    items[metaKey(k0, c.replace)] = {p:c.programme||undefined, c:c.criterion||undefined, t:c.tags.length?c.tags:undefined,
       s:c.strand||undefined, l:c.level||undefined, y:c.year||undefined, f:c.fav?1:undefined};
   }
   const meta = {v:1, programmes: lib.programmes, items};
@@ -759,10 +770,11 @@ function toEspansoYaml(){
     const title = p ? (cr ? `${p} · ${cr}` : `${p} · (no criterion)`) : "Unsorted";
     out += `\n  # ==== ${title} ====\n`;
     for (const c of groups.get(key)){
-      if (!c.triggers.length) continue;
+      if (!exportKey(c)) continue;
       const m = {};
-      if (c.triggers.length === 1) m.trigger = c.triggers[0]; else m.triggers = c.triggers;
-      m.replace = c.replace;
+      if (c.triggers.length === 1) m.trigger = c.triggers[0]; else if (c.triggers.length) m.triggers = c.triggers;
+      // a form match has form: instead of replace:, so an empty replace isn't written next to it
+      if (c.replace || !(c.extra && c.extra.form != null)) m.replace = c.replace;
       if (c.label) m.label = c.label;
       Object.assign(m, c.extra || {});
       if (c.tags.length) out += `  # tags: ${c.tags.join(", ")}\n`;
@@ -771,6 +783,8 @@ function toEspansoYaml(){
   }
   return out;
 }
+// what identifies a comment in the export: its first trigger, or its regex for a regex match. None: it can't be exported.
+function exportKey(c){ return c.triggers[0] || (c.extra && c.extra.regex != null ? "regex:" + c.extra.regex : ""); }
 function metaKey(trigger, text){
   let h1 = 5381; for (let i=0;i<text.length;i++) h1 = ((h1*33) ^ text.charCodeAt(i)) >>> 0;
   return trigger + "#" + h1.toString(36);
@@ -1279,7 +1293,7 @@ function openEdit(id, preset){
   $("#fTrigger").value = c.triggers.join(", ");
   $("#fTrigger").dataset.auto = id ? "" : "1";
   $("#fLabel").value = c.label;
-  $("#tagList").replaceChildren(...allTags().map(([t])=>h("option",{value:t})));
+  showTagSuggestions();
   $("#btnDelete").style.display = id ? "" : "none";
   $("#btnDuplicate").style.display = id ? "" : "none";
   const adv = $("#fAdv"); adv.replaceChildren();
@@ -1312,6 +1326,18 @@ function triggerPrefix(){
   return best ? best[0] : ":";
 }
 function parseTriggers(s){ return s.split(",").map(x=>x.trim()).filter(Boolean); }
+// Tags you've used before, as chips under the Tags box. They follow the word you're typing after the last comma.
+function showTagSuggestions(){
+  const v = $("#fTags").value, parts = v.split(","), typing = parts[parts.length-1].trim().replace(/^#/,"").toLowerCase();
+  const have = new Set(parseTags(parts.slice(0,-1).join(",")));
+  if (!typing) for (const t of parseTags(v)) have.add(t);
+  const list = allTags().map(([t])=>t).filter(t => !have.has(t) && (!typing || t.includes(typing))).slice(0, 10);
+  $("#tagSuggest").replaceChildren(...list.map(t => h("button",{type:"button", class:"tag", title:"Add this tag", onclick:() => {
+    const keep = parseTags(typing ? parts.slice(0,-1).join(",") : v).filter(x => x !== t);
+    $("#fTags").value = [...keep, t].join(", ") + ", ";
+    $("#fTags").focus(); showTagSuggestions();
+  }}, "+ " + t)));
+}
 function parseTags(s){ return [...new Set(s.split(",").map(x=>x.trim().replace(/^#/,"").toLowerCase()).filter(Boolean))]; }
 
 function validateEdit(){
@@ -1344,6 +1370,7 @@ function validateEdit(){
 $("#fProg").addEventListener("change", e => { fillCritSelect(e.target.value, ""); fillGridSelects(e.target.value, "", "", $("#fLevel").value); fillYearSelect(e.target.value, $("#fYear").value); suggestTrigger(); validateEdit(); });
 $("#fCrit").addEventListener("change", () => { fillGridSelects($("#fProg").value, $("#fCrit").value, "", $("#fLevel").value); suggestTrigger(); validateEdit(); });
 $("#fText").addEventListener("input", () => validateEdit());
+$("#fTags").addEventListener("input", showTagSuggestions);
 $("#fTrigger").addEventListener("input", e => { e.target.dataset.auto = ""; validateEdit(); });
 
 $("#dlgEdit").addEventListener("close", () => {
@@ -1487,7 +1514,12 @@ async function handleFiles(files, handle){
     body.append(h("p",{style:"margin:0"}, `You already have ${lib.comments.length} comments here. “Add to My Bank” keeps them and skips any duplicates; “Replace My Bank” starts over with this file (your current bank is kept as a backup you can restore).`));
     $("#btnMerge").style.display = "";
   } else $("#btnMerge").style.display = "none";
+  // with a bank already here, Add to My Bank is the main button; Replace is a plain one
+  const has = !!lib.comments.length;
+  $("#btnMerge").classList.toggle("primary", has);
+  $("#btnReplace").classList.toggle("primary", !has);
   $("#dlgImport").showModal();
+  (has ? $("#btnMerge") : $("#btnReplace")).focus();
 }
 $("#dlgImport").addEventListener("close", () => {
   const v = $("#dlgImport").returnValue; const p = pendingImport; pendingImport = null;
@@ -1526,7 +1558,7 @@ function openExport(){
   const yaml = toEspansoYaml();
   // sanity check: what we export must parse back to the same matches
   let ok = true;
-  const withTrig = lib.comments.filter(c=>c.triggers.length).length;
+  const withTrig = lib.comments.filter(c=>exportKey(c)).length;
   try { const back = jsyaml.load(yaml); ok = Array.isArray(back.matches) && back.matches.length === withTrig; } catch(e){ ok = false; }
   const body = $("#exportBody"), foot = $("#exportFoot");
   body.replaceChildren(); foot.replaceChildren();
@@ -1539,7 +1571,7 @@ function openExport(){
     h("div",null, h("strong",null,"To use it with Espanso:"),
       h("ol",{class:"steps"},
         h("li",null,"Click Download below. The file lands in your Downloads folder."),
-        h("li",null,"In Finder, press ⌘⇧G and paste ", h("code",null,ESPANSO_DIR), " then press Return."),
+        h("li",null,"In Finder, press ⌘⇧G and paste ", h("code",null,ESPANSO_DIR), " ", h("button",{type:"button", class:"btn ghost small", onclick:()=>copyText(ESPANSO_DIR, "Folder path copied")},"Copy Path"), " then press Return. That's the folder where Espanso keeps your comments."),
         h("li",null,"Drag the downloaded file into that folder. If a file with the same name is already there, choose Replace. (If your old comments are in a different file, move that old file out so the triggers don't appear twice.)"),
         h("li",null,"That's it. Espanso notices the change and reloads by itself within a few seconds.")
       )),
@@ -1786,6 +1818,9 @@ $("#btnAdd").addEventListener("click", () => openEdit(null));
 $("#btnWarnExport").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to export yet"); openExport(); });
 $("#btnUndo").addEventListener("click", undo);
 $("#btnRedo").addEventListener("click", redo);
+// another tab saved the bank: say so, so this tab doesn't overwrite it unnoticed
+window.addEventListener("storage", e => { if (e.key === STORE_KEY) $("#otherTabWarn").hidden = false; });
+$("#btnReloadTab").addEventListener("click", () => location.reload());
 $("#btnImport").addEventListener("click", pickFile);
 $("#btnExport").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to export yet"); openExport(); });
 $("#btnGetMVPFeedback").addEventListener("click", downloadMVPFeedback);

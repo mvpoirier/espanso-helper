@@ -10,7 +10,7 @@ Built for teacher feedback comment banks (IB MYP and DP Sciences, DP Internal As
 
 - **Starts with the MVP Comment Bank:** on your first visit it loads [Mike Poirier](https://mvpoirier.github.io/)'s comment bank (MYP Sciences with MYP 3 / MYP 5, DP IA, General and the Y9 U2 Lab Design task rubric), the same file MVP Feedback ships with. If you already have a bank, a newer MVP Comment Bank is offered in a banner: **Add to My Bank**, **Replace My Bank** (your old one is kept as a backup) or **Ignore**. After Start Over, **Load the MVP Comment Bank** brings it back.
 - **Import** an existing Espanso `.yml` file (button, or drag the file onto the window).
-- **Organise** comments by programme and criterion, and add tags. On first import it sorts comments using the headings already in your file.
+- **Organise** comments by programme and criterion, and add tags (tags you've used before show as chips under the Tags box: click one to add it). On first import it sorts comments using the headings already in your file.
 - **Search** every comment, trigger and tag as you type (⌘K).
 - **Add and edit** comments in a simple form. It warns about triggers that clash or overlap.
 - **Copy** any comment to the clipboard with one click.
@@ -47,7 +47,7 @@ Everything runs in your browser. Your comments are never uploaded anywhere (the 
 
 In Chrome or Edge, if you opened the file with **Import .yml**, you can instead choose **Save Over** to write straight back to it.
 
-The exported file keeps your programmes, criteria and tags on a single comment line (`# comment-bank-meta: ...`) that Espanso ignores, so importing it again restores everything. Advanced Espanso settings such as forms and variables are kept exactly as they are.
+The exported file keeps your programmes, criteria and tags on a single comment line (`# comment-bank-meta: ...`) that Espanso ignores, so importing it again restores everything. Advanced Espanso settings such as forms, regex matches and variables are kept exactly as they are. If you open Espanso Helper in two tabs and change the bank in one, the other shows a banner asking you to reload.
 
 ## Use It Like a Mac App
 
