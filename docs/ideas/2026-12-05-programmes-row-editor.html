@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock-up: Row-Based Programmes and Criteria Editor</title>
+<style>
+  :root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1d1f;--muted:#6b6b70;--line:#e3e1dc;--accent:#2f6f5e;--accent-soft:#e3efe9;--danger:#b3261e;--chip:#efede8;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;--mono:ui-monospace,Menlo,monospace}
+  body{margin:0;padding:24px;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);display:grid;place-items:center}
+  .dlg{width:min(680px,96vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.15);overflow:hidden}
+  .hd{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .hd h2{margin:0;font-size:17px}
+  .bd{padding:16px 20px;display:flex;flex-direction:column;gap:14px;max-height:74vh;overflow:auto}
+  .card{border:1px solid var(--line);border-radius:10px;padding:12px;background:#faf9f7;display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  input{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;flex:1;min-width:140px}
+  .badge{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:600;white-space:nowrap}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font:600 13px var(--font);cursor:pointer}
+  .btn.pri{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn.del{color:var(--danger)}
+  .crit{padding-left:18px;display:flex;flex-direction:column;gap:6px}
+  .crit input.st{max-width:150px;font-family:var(--mono);font-size:12.5px}
+  details{border-top:1px dashed var(--line);padding-top:8px;font-size:13px;color:var(--muted)}
+  details summary{cursor:pointer;font-weight:600;color:var(--ink)}
+  .grid-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .grid-opts label{display:flex;flex-direction:column;gap:3px;font-size:12px}
+  .ft{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;background:#faf9f7}
+  .ft .left{margin-right:auto}
+</style></head><body>
+<div class="dlg">
+  <div class="hd"><h2>Programmes and Criteria</h2><button class="btn" aria-label="Close">✕</button></div>
+  <div class="bd">
+    <div class="card">
+      <div class="row">
+        <input value="MYP Sciences" aria-label="Programme name">
+        <span class="badge">127 comments</span>
+        <button class="btn" title="Move Up">↑</button><button class="btn" title="Move Down">↓</button>
+        <button class="btn del" title="Delete Programme">Delete</button>
+      </div>
+      <div class="crit">
+        <div class="row"><input value="A: Knowing and understanding"><input class="st" value="i, ii, iii" placeholder="Strands"><button class="btn">↑</button><button class="btn">↓</button><button class="btn del">✕</button></div>
+        <div class="row"><input value="B: Inquiring and designing"><input class="st" value="i, ii, iii, iv" placeholder="Strands"><button class="btn">↑</button><button class="btn">↓</button><button class="btn del">✕</button></div>
+        <div class="row"><button class="btn">+ Add Criterion</button></div>
+      </div>
+      <details open><summary>Rubric Grid &amp; Years (On)</summary>
+        <div class="grid-opts">
+          <label>Levels (columns)<input value="1–2, 3–4, 5–6, 7–8"></label>
+          <label>Year Switch (optional)<input value="MYP 3, MYP 5"></label>
+        </div>
+      </details>
+    </div>
+    <div class="card">
+      <div class="row">
+        <input value="DP Internal Assessment" aria-label="Programme name">
+        <span class="badge">42 comments</span>
+        <button class="btn">↑</button><button class="btn">↓</button>
+        <button class="btn del">Delete</button>
+      </div>
+      <div class="crit">
+        <div class="row"><input value="Research design"><button class="btn">↑</button><button class="btn">↓</button><button class="btn del">✕</button></div>
+        <div class="row"><input value="Data analysis"><button class="btn">↑</button><button class="btn">↓</button><button class="btn del">✕</button></div>
+        <div class="row"><button class="btn">+ Add Criterion</button></div>
+      </div>
+      <details><summary>Rubric Grid &amp; Years (Off)</summary></details>
+    </div>
+    <div class="row"><button class="btn">+ Add Programme</button></div>
+  </div>
+  <div class="ft">
+    <button class="btn left">Edit as Text</button>
+    <button class="btn">Cancel</button>
+    <button class="btn pri">Save</button>
+  </div>
+</div>
+</body></html>
