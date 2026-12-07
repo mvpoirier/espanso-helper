@@ -13,7 +13,7 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 05 | [Web App Code and Privacy Review](brief-05-code-privacy.md) | Checked (PR #27) | needs a browser | High | Neon High · Opus 5.5 High | Gemini. XSS and privacy pass. 4 Should fix (a11y, crafted meta crash), 1 Needs Mike (task rubric in other banks), 1 Idea. See `check-04-06.md`. |
 | 06 | [README and In-App Help Proofread](brief-06-proofread.md) | Checked (PR #28) | any (browser helps) | Medium | Neon Medium · Sonnet 5.5 Medium | Gemini. 1 Must fix (README Title Case), 2 Should fix, small Ideas. See `check-04-06.md`. |
 | 07 | [MVP Comment Bank Loading and Newer-Bank Banner](brief-07-bank-loading.md) | Done (PR #36) | needs a browser | High | Neon High · Opus 5.5 High | First-visit bank, newer-bank banner (PR #24), shared MYP A i 1–2 comment (PR #25). |
-| 08 | [Fix Check of the 5 December Fixes](brief-08-fix-check.md) | Open | needs a browser | High | Neon High · Opus 5.5 High | Independent check of PR #34 (fixes from reports 04 to 06 and the bug hunt). |
+| 08 | [Fix Check of the 5 December Fixes](brief-08-fix-check.md) | Done (PR #37) | needs a browser | High | Neon High · Opus 5.5 High | Independent check of PR #34 (fixes from reports 04 to 06 and the bug hunt). |
 | 09 | [Ideas for the Programmes Editor and Phone Layout](brief-09-editor-phone-ideas.md) | Done (PR #38) | needs a browser | Medium | Neon Medium · Sonnet 5.5 Medium | Ideation: idea files with mock-ups in `docs/ideas/` (Report 03 findings 2 and 3). |
 
 Unbriefed: **Focused Bug Hunt** (`report-04-bug-hunt.md`, PR #9, Gemini) is Checked: 1 Must fix (deleting a programme moves its comments), 2 Should fix. See `check-04-06.md`.
