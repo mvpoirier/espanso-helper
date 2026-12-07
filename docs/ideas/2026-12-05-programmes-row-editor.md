@@ -1,5 +1,5 @@
 # Idea: Row-Based Programmes and Criteria Editor
-Status: Proposed
+Status: Later
 From: Gemini (Antigravity) · Date: 2026-12-05
 Area: Organising
 
@@ -23,7 +23,7 @@ Mock-up: [2026-12-05-programmes-row-editor.html](2026-12-05-programmes-row-edito
 - **Cost & risks:** Medium build effort (~150–200 lines of JS/CSS in `index.html`); more vertical scrolling for banks with many programmes (solved by keeping Rubric Grid & Years collapsed unless ticked).
 
 ## Claude's check
-(added by the builder)
+Fits the rules. Effort: medium, about 200 lines, and it replaces the whole `#dlgProgs` body, so it needs a careful check with Mike's grids and year switch. Risks: more scrolling with many programmes; the text box stays useful for pasting. Suggestion: the stronger fix long term; do it after the preview if the text box still confuses.
 
 ## Decision
-(added by Mike, via the builder)
+Later (Mike, 2026-12-07: none of the four for now).

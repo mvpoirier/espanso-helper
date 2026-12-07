@@ -46,9 +46,9 @@ Evidence or reasoning.
 
 | Idea | Area | From · Date | Status |
 |---|---|---|---|
-| [Row-Based Programmes and Criteria Editor](2026-12-05-programmes-row-editor.md) | Organising | Gemini (Antigravity) · 2026-12-05 | Proposed |
-| [Live Preview Beside Programmes Text Editor](2026-12-05-programmes-live-preview.md) | Organising | Gemini (Antigravity) · 2026-12-05 | Proposed |
-| [Collapsible Sidebar Drawer on Narrow Screens](2026-12-05-phone-sidebar-drawer.md) | Organising | Gemini (Antigravity) · 2026-12-05 | Proposed |
-| [Compact Phone Header and Sticky Copy Bar](2026-12-05-phone-compact-toolbar.md) | Editing | Gemini (Antigravity) · 2026-12-05 | Proposed |
+| [Row-Based Programmes and Criteria Editor](2026-12-05-programmes-row-editor.md) | Organising | Gemini (Antigravity) · 2026-12-05 | Later |
+| [Live Preview Beside Programmes Text Editor](2026-12-05-programmes-live-preview.md) | Organising | Gemini (Antigravity) · 2026-12-05 | Later |
+| [Collapsible Sidebar Drawer on Narrow Screens](2026-12-05-phone-sidebar-drawer.md) | Organising | Gemini (Antigravity) · 2026-12-05 | Later |
+| [Compact Phone Header and Sticky Copy Bar](2026-12-05-phone-compact-toolbar.md) | Editing | Gemini (Antigravity) · 2026-12-05 | Later |
 
 

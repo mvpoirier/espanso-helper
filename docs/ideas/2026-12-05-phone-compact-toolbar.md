@@ -1,5 +1,5 @@
 # Idea: Compact Phone Header and Sticky Copy Bar
-Status: Proposed
+Status: Later
 From: Gemini (Antigravity) · Date: 2026-12-05
 Area: Editing
 
@@ -18,7 +18,7 @@ Mock-up: [2026-12-05-phone-compact-toolbar.html](2026-12-05-phone-compact-toolba
 - **Cost & risks:** Small-to-medium CSS + JS (~45 lines for the `⋯ More` disclosure and sticky bar). Must ensure the sticky bar never covers the last comment card (solved with bottom padding on `.content`).
 
 ## Claude's check
-(added by the builder)
+Fits the rules. Effort: low to medium. Risks: a More menu hides Import and Export one tap deeper; the sticky bar must not cover the last card. Suggestion: lower value for Mike, who marks on a Mac; do it only after the drawer, if phone use grows.
 
 ## Decision
-(added by Mike, via the builder)
+Later (Mike, 2026-12-07: none of the four for now).

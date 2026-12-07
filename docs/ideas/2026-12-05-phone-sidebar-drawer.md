@@ -1,5 +1,5 @@
 # Idea: Collapsible Sidebar Drawer on Narrow Screens
-Status: Proposed
+Status: Later
 From: Gemini (Antigravity) · Date: 2026-12-05
 Area: Organising
 
@@ -20,7 +20,7 @@ Mock-up: [2026-12-05-phone-sidebar-drawer.html](2026-12-05-phone-sidebar-drawer.
 - **Cost & risks:** Small CSS + ~25 lines of JS toggling a class on `<aside>` and trapping Escape; zero changes to desktop layout or data model.
 
 ## Claude's check
-(added by the builder)
+Fits Desktop First (desktop untouched) and doesn't break on a phone. Effort: low, CSS plus about 25 lines of JS. Risks: moving the breakpoint to 820 px changes small iPads too; Escape and focus must work. Suggestion: cheap and clearly helpful if Mike ever uses a phone or iPad.
 
 ## Decision
-(added by Mike, via the builder)
+Later (Mike, 2026-12-07: none of the four for now).
