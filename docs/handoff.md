@@ -17,6 +17,8 @@ The first thing a new chat reads. Keep it current and short.
 
 - **Review fixes (2026-12-05):** from reports 04 to 06 and the bug hunt (`docs/review/check-04-06.md`): deleting a programme or criterion moves its comments to Unsorted or No Criterion (no longer to the next line); empty triggers and errors hidden by notes can't be saved; Return in Export downloads; honest offline message for Get MVP Feedback (button always shown); a damaged meta line can't break import; focus ring, Close labels, toast for screen readers; README tidy-up.
 
+- **Fixes from reviews 07 and 08 (2026-12-08):** Add to My Bank brings in new criteria and grids for programmes you have and keeps a backup; the first-visit MVP bank load leaves no Undo step; Undo carries the task rubric and MYP grid state and brings a newer-bank offer back; the Programmes editor matches lines by name and pairs a rename next to a delete (`pairRenames`); merge toast counts; damaged tags dropped. Ideas from brief 09 are Later.
+
 ## Open Work (Priority Order)
 
 1. Reviewer briefs 01 to 03 are done and checked (`docs/review/check-01-03.md`). The 5 Must-fix findings are fixed in PR #4. Next: the Should-fix ones, after Mike's "go".

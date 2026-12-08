@@ -468,23 +468,29 @@ function h(tag, attrs, ...kids){
 /* ---------- undo / redo: snapshots of the whole bank before each change ---------- */
 const undoStack = [], redoStack = [];
 const HISTORY_LIMIT = 100;
-function snapshot(){ return JSON.stringify({programmes:lib.programmes, comments:lib.comments, top:lib.top, fileName:lib.fileName, isSample:!!lib.isSample}); }
+// tasksAdded and mypGridDone travel with Undo too, so undoing can't leave "already added" behind
+function snapshot(){ return JSON.stringify({programmes:lib.programmes, comments:lib.comments, top:lib.top, fileName:lib.fileName, isSample:!!lib.isSample, tasksAdded:lib.tasksAdded || [], mypGridDone:!!lib.mypGridDone}); }
 function restore(snap){ Object.assign(lib, JSON.parse(snap)); lib.dirty = true; save(); render(); }
 // Call this BEFORE changing the bank. `label` is shown in the Undo tooltip.
-function checkpoint(label){
-  undoStack.push({snap:snapshot(), label});
+function checkpoint(label, extra){
+  undoStack.push(Object.assign({snap:snapshot(), label}, extra));
   if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
   redoStack.length = 0;
   updateHistoryButtons();
 }
 function undo(){
   const step = undoStack.pop(); if (!step) return;
-  redoStack.push({snap:snapshot(), label:step.label});
+  // undoing a newer MVP Comment Bank brings its offer back
+  const extra = "shippedBefore" in step ? {shippedAfter: shippedSeen()} : {};
+  if ("shippedBefore" in step) setShippedMark(step.shippedBefore);
+  redoStack.push(Object.assign({snap:snapshot(), label:step.label}, extra));
   restore(step.snap); toast("Undid: " + step.label);
 }
 function redo(){
   const step = redoStack.pop(); if (!step) return;
-  undoStack.push({snap:snapshot(), label:step.label});
+  const extra = "shippedAfter" in step ? {shippedBefore: shippedSeen()} : {};
+  if ("shippedAfter" in step) setShippedMark(step.shippedAfter);
+  undoStack.push(Object.assign({snap:snapshot(), label:step.label}, extra));
   restore(step.snap); toast("Redid: " + step.label);
 }
 function updateHistoryButtons(){
@@ -673,7 +679,7 @@ function parseEspanso(text, fileName){
     };
     const key0 = triggers[0] || (m.regex != null ? "regex:" + m.regex : "");
     const mm = meta && meta.items && (meta.items[metaKey(key0, c.replace)] || meta.items[key0]);
-    if (mm){ c.programme = mm.p ? String(mm.p) : ""; c.criterion = mm.c ? String(mm.c) : ""; c.tags = Array.isArray(mm.t) ? mm.t.map(String) : [];
+    if (mm){ c.programme = mm.p ? String(mm.p) : ""; c.criterion = mm.c ? String(mm.c) : ""; c.tags = Array.isArray(mm.t) ? mm.t.filter(x => typeof x === "string" && x.trim()) : [];
       if (mm.s) c.strand = String(mm.s); if (mm.l) c.level = String(mm.l); if (mm.f) c.fav = true; if (mm.y) c.year = String(mm.y); }
     return c;
   }).filter(Boolean);
@@ -1409,6 +1415,38 @@ function openProgs(){
   $("#progWarn").replaceChildren();
   $("#dlgProgs").showModal();
 }
+// Pairs renamed lines: names kept in both lists are fixed points; in each stretch between them,
+// exactly one old name and one new name means a rename. Returns a Map of old name to new name.
+// How alike two names are: the longest piece they share, against the shorter name (0 to 1)
+function nameLikeness(a, b){
+  a = a.toLowerCase(); b = b.toLowerCase();
+  let best = 0;
+  for (let i = 0; i < a.length; i++) for (let j = 0; j < b.length; j++){ let k = 0; while (a[i+k] && a[i+k] === b[j+k]) k++; if (k > best) best = k; }
+  return best / Math.max(1, Math.min(a.length, b.length));
+}
+function pairRenames(oldNames, newNames){
+  const keep = new Set(oldNames.filter(n => newNames.includes(n)));
+  const out = new Map();
+  let oi = 0, ni = 0;
+  while (oi <= oldNames.length && ni <= newNames.length){
+    const og = [], ng = [];
+    while (oi < oldNames.length && !keep.has(oldNames[oi])) og.push(oldNames[oi++]);
+    while (ni < newNames.length && !keep.has(newNames[ni])) ng.push(newNames[ni++]);
+    if (og.length === 1 && ng.length === 1) out.set(og[0], ng[0]);
+    else if (og.length && ng.length){
+      // a rename next to a delete: pair names that clearly share most of their words (General → General Comments)
+      for (const n of ng){
+        const scored = og.filter(o => ![...out.keys()].includes(o)).map(o => [o, nameLikeness(o, n)]).filter(([, v]) => v >= 0.6).sort((a, b) => b[1] - a[1]);
+        if (scored.length && (scored.length === 1 || scored[0][1] > scored[1][1])) out.set(scored[0][0], n);
+      }
+    }
+    if (oi >= oldNames.length && ni >= newNames.length) break;
+    // step past the next kept name on each side (they may sit in a different order after a move)
+    if (oi < oldNames.length) oi++;
+    if (ni < newNames.length) ni++;
+  }
+  return out;
+}
 $("#dlgProgs").addEventListener("close", () => {
   if ($("#dlgProgs").returnValue !== "save") return;
   checkpoint("edit programmes");
@@ -1433,23 +1471,22 @@ $("#dlgProgs").addEventListener("close", () => {
   }
   for (const p of progs){ if (!p.levels.length) delete p.levels; if (!Object.keys(p.strands).length) delete p.strands; if (!p.years.length) delete p.years; }
   // Renames: match by position so renaming a line carries its comments along
-  // Only when the number of lines stayed the same: a shorter list means something was deleted, not renamed
+  // Lines are matched by name first. Between two lines that kept their names, one old line and one new line
+  // in the same spot count as a rename; anything else that disappeared counts as deleted.
   const old = lib.programmes;
-  const sameProgs = old.length === progs.length;
-  progs.forEach((p, i) => {
-    const o = sameProgs ? old[i] : old.find(x => x.name === p.name); if (!o) return;
-    if (o.name !== p.name && !progs.some(x=>x.name===o.name)){
-      for (const c of lib.comments) if (c.programme === o.name) c.programme = p.name;
-    }
-    if (o.criteria.length === p.criteria.length) o.criteria.forEach((oc, j) => {
-      const nc = p.criteria[j];
-      if (nc && nc !== oc && !p.criteria.includes(oc)) for (const c of lib.comments) if (c.programme===p.name && c.criterion===oc) c.criterion = nc;
-    });
+  const progRenames = pairRenames(old.map(o => o.name), progs.map(p => p.name));
+  progs.forEach(p => {
+    const o = old.find(x => x.name === p.name) || old.find(x => progRenames.get(x.name) === p.name); if (!o) return;
+    if (o.name !== p.name) for (const c of lib.comments) if (c.programme === o.name) c.programme = p.name;
+    const critRenames = pairRenames(o.criteria, p.criteria);
+    for (const [oc, nc] of critRenames) for (const c of lib.comments) if (c.programme===p.name && c.criterion===oc) c.criterion = nc;
+    const oldCrit = cr => o.criteria.includes(cr) ? cr : [...critRenames].find(([, n]) => n === cr)?.[0];
     // renamed levels and strands carry their comments along too (matched by position)
     const ol = FB.levels(o), nl = FB.levels(p);
     ol.forEach((x, j) => { const y = nl[j]; if (y && y !== x && !nl.includes(x)) for (const c of lib.comments) if (c.programme===p.name && c.level===x) c.level = y; });
-    p.criteria.forEach((cr, j) => {
-      const os = FB.strands(o, o.criteria[j]), ns = FB.strands(p, cr);
+    p.criteria.forEach(cr => {
+      const oc = oldCrit(cr); if (oc == null) return;
+      const os = FB.strands(o, oc), ns = FB.strands(p, cr);
       os.forEach((x, k) => { const y = ns[k]; if (y && y !== x && !ns.includes(x)) for (const c of lib.comments) if (c.programme===p.name && c.criterion===cr && c.strand===x) c.strand = y; });
     });
   });
@@ -1525,9 +1562,23 @@ $("#dlgImport").addEventListener("close", () => {
   const v = $("#dlgImport").returnValue; const p = pendingImport; pendingImport = null;
   applyImport(p, v);
 });
-function applyImport(p, v){
+// Add to My Bank: a programme you don't have comes in whole; for one you have, only what's missing is added
+// (new criteria, and levels, strands or years where yours has none). Your own names and order stay.
+function mergeProgramme(mp){
+  const mine = lib.programmes.find(x => x.name === mp.name);
+  if (!mine){ lib.programmes.push(mp); return; }
+  for (const cr of mp.criteria || []) if (!mine.criteria.includes(cr)) mine.criteria.push(cr);
+  if (!(mine.levels && mine.levels.length) && mp.levels && mp.levels.length) mine.levels = [...mp.levels];
+  if (!(mine.years && mine.years.length) && mp.years && mp.years.length) mine.years = [...mp.years];
+  for (const [cr, st] of Object.entries(mp.strands || {})){
+    mine.strands = mine.strands || {};
+    if (!(mine.strands[cr] && mine.strands[cr].length)) mine.strands[cr] = [...st];
+  }
+}
+function applyImport(p, v, opts = {}){
   if (!p || (v !== "merge" && v !== "replace")) return;
-  checkpoint(v === "replace" ? "import " + p.results[0].fileName : "add from " + p.results[0].fileName);
+  // the automatic first-visit load leaves no Undo step (Undo would only empty the bank)
+  if (!opts.noUndo) checkpoint(v === "replace" ? "import " + p.results[0].fileName : "add from " + p.results[0].fileName, opts.step);
   if (v === "replace"){
     backupBank();
     lib = emptyLib();
@@ -1538,12 +1589,14 @@ function applyImport(p, v){
     fileHandle = p.handle;
     lib.dirty = !p.meta;  // freshly organized files should be exported once
   } else {
+    backupBank();
     const seen = new Set(lib.comments.map(c=>c.triggers[0] + "\u0000" + c.replace));
     let added = 0;
     for (const c of p.comments){ const k = c.triggers[0] + "\u0000" + c.replace; if (!seen.has(k)){ lib.comments.push(c); seen.add(k); added++; } }
-    if (p.meta) for (const mp of p.meta.programmes || []) if (!lib.programmes.some(x=>x.name===mp.name)) lib.programmes.push(mp);
+    if (p.meta) for (const mp of p.meta.programmes || []) mergeProgramme(mp);
     lib.dirty = true; lib.isSample = false;
-    toast(`Added ${added} comment${added===1?"":"s"}`);
+    const same = p.comments.length - added;
+    toast(`Added ${added} new comment${added===1?"":"s"}` + (same ? ` (${same} ${same===1?"was":"were"} already in your bank)` : ""));
   }
   for (const c of lib.comments) delete c.heading;
   ensureMYPGrid();
@@ -1725,6 +1778,7 @@ const SHIPPED_KEY = STORE_KEY + ".shippedBank";
 let shipped = null;   // {id, text, n}
 function shippedSeen(){ try { return localStorage.getItem(SHIPPED_KEY); } catch(e){ return null; } }
 function markShipped(){ try { localStorage.setItem(SHIPPED_KEY, shipped.id); } catch(e){} }
+function setShippedMark(v){ try { if (v) localStorage.setItem(SHIPPED_KEY, v); else localStorage.removeItem(SHIPPED_KEY); } catch(e){} }
 function shippedIsNew(){ return !!(shipped && lib.comments.length && shippedSeen() !== shipped.id); }
 function hashText(t){ let x = 0x811c9dc5; for (let i = 0; i < t.length; i++){ x ^= t.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(36); }
 async function loadShipped(){
@@ -1743,8 +1797,9 @@ async function loadShipped(){
 function useShipped(how, quiet){
   if (!shipped) return;
   const r = parseEspanso(shipped.text, "mvp_espanso.yaml");
+  const before = shippedSeen();
   markShipped();
-  applyImport({results:[r], comments:r.comments, meta:r.meta, handle:null}, how);
+  applyImport({results:[r], comments:r.comments, meta:r.meta, handle:null}, how, quiet ? {noUndo: true} : {step: {shippedBefore: before}});
   if (how === "replace") toast(quiet ? `Loaded the MVP Comment Bank (${shipped.n} comments)` : `Loaded the MVP Comment Bank. Your old bank is kept as a backup.`, quiet ? null : {label:"Undo", run:undo});
 }
 function ignoreShipped(){ markShipped(); render(); }

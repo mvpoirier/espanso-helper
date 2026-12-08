@@ -39,3 +39,7 @@ Four idea files; each has its Claude's check. Mike chose **Later** for all four 
 | Row-Based Programmes Editor | Medium | Later: the bigger fix; revisit after the preview. |
 | Sidebar drawer on phones and small tablets | Low | Accept: desktop unchanged. |
 | Compact phone header and sticky Copy bar | Low–Medium | Later: Mike marks on a Mac. |
+
+## Fixed
+
+All Confirmed findings and Ideas from reports 07 and 08 were built on 2026-12-08 after Mike's go (quick check in Chromium with the sample bank, including a served newer bank).
