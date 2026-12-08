@@ -1,5 +1,5 @@
 # Idea: Live Preview Beside Programmes Text Editor
-Status: Proposed
+Status: Later
 From: Gemini (Antigravity) · Date: 2026-12-05
 Area: Organising
 
@@ -19,7 +19,7 @@ Mock-up: [2026-12-05-programmes-live-preview.html](2026-12-05-programmes-live-pr
 - **Cost & risks:** Small effort, low risk, zero changes to the storage format. Still relies on dash/pipe syntax (unlike the Row-Based Editor), and still cannot tell apart a simultaneous rename + delete in the same save unless a hint warns the teacher.
 
 ## Claude's check
-(added by the builder)
+Fits the rules (plain language, Title Case, nothing leaves the browser, no storage change). Effort: low, about 80 lines in `index.html` (`#dlgProgs` only). Risks: the preview must parse exactly like Save does, so it should reuse the same parsing code. Suggestion: the best quick win of the four; it also makes the rename and delete rules visible before Save.
 
 ## Decision
-(added by Mike, via the builder)
+Later (Mike, 2026-12-07: none of the four for now).

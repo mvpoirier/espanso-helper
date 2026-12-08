@@ -8,7 +8,7 @@ Built for teacher feedback comment banks (IB MYP and DP Sciences, DP Internal As
 
 ## What It Does
 
-- **Starts with the MVP Comment Bank:** on your first visit it loads [Mike Poirier](https://mvpoirier.github.io/)'s comment bank (MYP Sciences with MYP 3 / MYP 5, DP IA, General and the Y9 U2 Lab Design task rubric), the same file MVP Feedback ships with. If you already have a bank, a newer MVP Comment Bank is offered in a banner: **Add to My Bank**, **Replace My Bank** (your old one is kept as a backup) or **Ignore**. After Start Over, **Load the MVP Comment Bank** brings it back.
+- **Starts with the MVP Comment Bank:** on your first visit it loads [Mike Poirier](https://mvpoirier.github.io/)'s comment bank (MYP Sciences with MYP 3 / MYP 5, DP IA, General and the Y9 U2 Lab Design task rubric), the same file MVP Feedback ships with. If you already have a bank, a newer MVP Comment Bank is offered in a banner: **Add to My Bank** (adds new comments and any new criteria or grids, and keeps a backup), **Replace My Bank** (your old one is kept as a backup) or **Ignore**. Undo straight after brings the offer back. After Start Over, **Load the MVP Comment Bank** brings it back.
 - **Import** an existing Espanso `.yml` file (button, or drag the file onto the window).
 - **Organise** comments by programme and criterion, and add tags (tags you've used before show as chips under the Tags box: click one to add it). On first import it sorts comments using the headings already in your file.
 - **Search** every comment, trigger and tag as you type (⌘K).
