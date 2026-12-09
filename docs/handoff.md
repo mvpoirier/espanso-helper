@@ -19,6 +19,8 @@ The first thing a new chat reads. Keep it current and short.
 
 - **Fixes from reviews 07 and 08 (2026-12-08):** Add to My Bank brings in new criteria and grids for programmes you have and keeps a backup; the first-visit MVP bank load leaves no Undo step; Undo carries the task rubric and MYP grid state and brings a newer-bank offer back; the Programmes editor matches lines by name and pairs a rename next to a delete (`pairRenames`); merge toast counts; damaged tags dropped. Ideas from brief 09 are Later.
 
+- **UI and UX review (2026-12-10, Mike's choices of 9 Dec):** the **Feedback Builder is removed** (marking lives in MVP Feedback only). Grids, strands, levels, years and the built-in task rubrics all stay in the bank and the export; the builder's two set-up offers (Add MYP Starter Comments, Use the Codes in Your Comments) now show at the top of that programme's page (`gridSetup`). New **Cards or Compact** switch above the comment list (`listView`, remembered in this browser). Mike also chose to keep the two apps' own looks and names. Left for later from the review: the New Comment dialog's field order, counts with the year switch, the phone sidebar.
+
 ## Open Work (Priority Order)
 
 1. Reviewer briefs 01 to 03 are done and checked (`docs/review/check-01-03.md`). The 5 Must-fix findings are fixed in PR #4. Next: the Should-fix ones, after Mike's "go".
