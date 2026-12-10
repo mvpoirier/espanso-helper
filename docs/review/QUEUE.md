@@ -15,7 +15,7 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 07 | [MVP Comment Bank Loading and Newer-Bank Banner](brief-07-bank-loading.md) | Checked (PR #36) | needs a browser | High | Neon High · Opus 5.5 High | Gemini. 4 Should fix (newer-bank merge, backup, first-load Undo, Undo state), 2 Ideas, 1 Rejected; two-tabs Must fix already fixed in #41. See `check-07-09.md`. |
 | 08 | [Fix Check of the 5 December Fixes](brief-08-fix-check.md) | Checked (PR #37) | needs a browser | High | Neon High · Opus 5.5 High | Gemini. 7 of 8 tasks pass; 1 Should fix (rename + delete in one save, reorder), 1 Idea. See `check-07-09.md`. |
 | 09 | [Ideas for the Programmes Editor and Phone Layout](brief-09-editor-phone-ideas.md) | Checked (PR #38) | needs a browser | Medium | Neon Medium · Sonnet 5.5 Medium | Gemini. 4 idea files with mock-ups; Mike chose Later for all four (7 Dec). |
-| 10 | [Fix Check of the 8 December Fixes](brief-10-fix-check-8-dec.md) | Open | needs a browser | High | Neon High · Opus 5.5 High | Checks PR #44: Add to My Bank criteria and backup, first-visit Undo, newer-bank Undo, Programmes rename next to delete, damaged tags. |
+| 10 | [Fix Check of the 8 December Fixes](brief-10-fix-check-8-dec.md) | In progress (Gemini) | needs a browser | High | Neon High · Opus 5.5 High | Checks PR #44: Add to My Bank criteria and backup, first-visit Undo, newer-bank Undo, Programmes rename next to delete, damaged tags. |
 
 Unbriefed: **Focused Bug Hunt** (`report-04-bug-hunt.md`, PR #9, Gemini) is Checked: 1 Must fix (deleting a programme moves its comments), 2 Should fix. See `check-04-06.md`.
 
