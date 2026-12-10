@@ -9,3 +9,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | Date | Thread | Model | Effort | Cost (USD) | Weekly limit |
 |---|---|---|---|---|---|
 | 2026-12-08 | Process reviewer queue and open PRs | Claude Opus 5.5 | not shown | not shown in session | not shown |
+| 2026-12-10 | Review UI and UX of both apps | Claude Fable 5.2 | not shown | not shown in session | not shown |
