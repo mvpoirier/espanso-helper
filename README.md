@@ -8,7 +8,7 @@ Built for teacher feedback comment banks (IB MYP and DP Sciences, DP Internal As
 
 ## What It Does
 
-- **Starts with the MVP Comment Bank:** on your first visit it loads [Mike Poirier](https://mvpoirier.github.io/)'s comment bank (MYP Sciences with MYP 3 / MYP 5, DP IA, General and the Y9 U2 Lab Design task rubric), the same file MVP Feedback ships with. If you already have a bank, a newer MVP Comment Bank is offered in a banner: **Add to My Bank** (adds new comments and any new criteria or grids, and keeps a backup), **Replace My Bank** (your old one is kept as a backup) or **Ignore**. Undo straight after brings the offer back. After Start Over, **Load the MVP Comment Bank** brings it back.
+- **Starts with the MVP Comment Bank:** on your first visit it loads [Mike Poirier](https://mvpoirier.github.io/)'s comment bank (MYP Sciences with MYP 3 / MYP 5, DP IA and General), the same file MVP Feedback ships with. Task rubrics such as Y9 U2 Lab Design are for MVP Feedback only, so they're left out here. If you already have a bank, a newer MVP Comment Bank is offered in a banner: **Add to My Bank** (adds new comments and any new criteria or grids, and keeps a backup), **Replace My Bank** (your old one is kept as a backup) or **Ignore**. Undo straight after brings the offer back. After Start Over, **Load the MVP Comment Bank** brings it back.
 - **Import** an existing Espanso `.yml` file (button, or drag the file onto the window).
 - **Organise** comments by programme and criterion, and add tags (tags you've used before show as chips under the Tags box: click one to add it). On first import it sorts comments using the headings already in your file.
 - **Search** every comment, trigger and tag as you type (⌘K).
@@ -63,7 +63,6 @@ To get it, click **Get MVP Feedback for Chrome** (bottom of the sidebar), then *
 - `index.html`: the whole app (HTML, CSS and JavaScript in one file).
 - `vendor/js-yaml.min.js`: [js-yaml](https://github.com/nodeca/js-yaml) 4.1.0 (MIT), used to read and write YAML.
 - `myp-starter.js`: the original MYP Sciences starter comments.
-- `task-rubrics.js`: built-in task rubrics (Mike's Y9 U2 Lab Design, MYP 3 Criterion B), added once to a bank. MVP Feedback has its own copy; keep the two the same.
 - `feedback-core.js`: the rubric grid rules (grids, years, ordering). MVP Feedback has its own copy; keep the two the same.
 - `MVP Espanso Comment Bank 2026-11-05.yaml`: Mike's comment bank, handy for testing.
 
