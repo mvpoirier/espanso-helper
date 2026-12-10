@@ -378,7 +378,6 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
 <script src="vendor/js-yaml.min.js"></script>
 <script src="feedback-core.js"></script>
 <script src="myp-starter.js"></script>
-<script src="task-rubrics.js"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------ *
@@ -534,23 +533,6 @@ function load(){
   } catch(e){}
   setStorageWarning(!storageWorks());
   ensureMYPGrid();
-  ensureTaskRubrics();
-}
-
-/* ---------- built-in task rubrics (task-rubrics.js), added once to a real bank ---------- */
-function ensureTaskRubrics(){
-  if (!lib.comments.length || lib.isSample || !Array.isArray(window.TASK_RUBRICS)) return;
-  const done = new Set(lib.tasksAdded || []); let changed = false;
-  for (const t of window.TASK_RUBRICS){
-    if (done.has(t.id)) continue;
-    done.add(t.id);
-    if (lib.programmes.some(p => p.name === t.name)) continue;
-    lib.programmes.push({name:t.name, criteria:[t.criterion], levels:[...t.levels], strands:{[t.criterion]:[...t.strands]}, task:{base:t.base, year:t.year, id:t.id}});
-    for (const c of t.comments) lib.comments.push({id:uid(), triggers:[c.trigger], replace:c.text, label:"", programme:t.name, criterion:t.criterion, strand:c.strand, level:c.level, tags:["task rubric"], extra:{}});
-    changed = true;
-  }
-  lib.tasksAdded = [...done];
-  if (changed){ try { localStorage.setItem(STORE_KEY, JSON.stringify(lib)); } catch(e){} }
 }
 
 /* ---------- MYP Sciences comes with its grid (A to D strands, levels 1–2 to 7–8, MYP 3 / MYP 5) ---------- */
@@ -794,7 +776,7 @@ function highlight(text){
 /* ================================================================== *
  *  RENDER
  * ================================================================== */
-function render(){ ensureTaskRubrics(); renderNav(); renderContent(); renderStatus(); updateHistoryButtons(); }
+function render(){ renderNav(); renderContent(); renderStatus(); updateHistoryButtons(); }
 
 function renderStatus(){
   const s = $("#status");
@@ -1612,7 +1594,7 @@ async function loadShipped(){
     const r = await fetch(SHIPPED_URL, {cache:"no-store"});
     if (!r.ok) return;
     const text = await r.text();
-    const n = parseEspanso(text, "mvp_espanso.yaml").comments.length;
+    const n = withoutTasks(parseEspanso(text, "mvp_espanso.yaml")).comments.length;
     if (!n) return;
     shipped = {id: "built-in-" + hashText(text), text, n};
   } catch(e){ return; }
@@ -1620,9 +1602,16 @@ async function loadShipped(){
   if ((!lib.comments.length || lib.isSample) && !shippedSeen()) useShipped("replace", true);
   else render();
 }
+// Task rubrics (such as Y9 U2 Lab Design) are for MVP Feedback only (Mike, 10 Dec 2026), so they're left out here.
+function withoutTasks(r){
+  const progs = r.meta && Array.isArray(r.meta.programmes) ? r.meta.programmes : [];
+  const tasks = new Set(progs.filter(p => p.task).map(p => p.name));
+  if (!tasks.size) return r;
+  return Object.assign({}, r, {comments: r.comments.filter(c => !tasks.has(c.programme)), meta: Object.assign({}, r.meta, {programmes: progs.filter(p => !p.task)})});
+}
 function useShipped(how, quiet){
   if (!shipped) return;
-  const r = parseEspanso(shipped.text, "mvp_espanso.yaml");
+  const r = withoutTasks(parseEspanso(shipped.text, "mvp_espanso.yaml"));
   const before = shippedSeen();
   markShipped();
   applyImport({results:[r], comments:r.comments, meta:r.meta, handle:null}, how, quiet ? {noUndo: true} : {step: {shippedBefore: before}});

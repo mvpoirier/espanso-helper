@@ -29,7 +29,7 @@ Add one line each time something goes wrong.
 
 Merge to `main` after Mike's "go"; GitHub Pages republishes the page within a few minutes. Check the live page loads and an import and export still work.
 
-MVP Feedback (the Chrome extension) lives in its own repo, `mvpoirier/mvp-feedback`; the **Get MVP Feedback for Chrome** button downloads its zip from https://mvpoirier.github.io/mvp-feedback/. `feedback-core.js` and `task-rubrics.js` are copied in both repos: when one changes, change the other the same way.
+MVP Feedback (the Chrome extension) lives in its own repo, `mvpoirier/mvp-feedback`; the **Get MVP Feedback for Chrome** button downloads its zip from https://mvpoirier.github.io/mvp-feedback/. `feedback-core.js` is copied in both repos: when one changes, change the other the same way. Task-specific rubrics (such as Y9 U2 Lab Design) are for MVP Feedback only (Mike, 10 Dec 2026): never add them to this app, and the MVP Comment Bank loads here without them.
 
 ## Working with Reviewers
 
