@@ -1247,6 +1247,11 @@ function pairRenames(oldNames, newNames){
         const scored = og.filter(o => ![...out.keys()].includes(o)).map(o => [o, nameLikeness(o, n)]).filter(([, v]) => v >= 0.6).sort((a, b) => b[1] - a[1]);
         if (scored.length && (scored.length === 1 || scored[0][1] > scored[1][1])) out.set(scored[0][0], n);
       }
+      // same number of lines on both sides means nothing was deleted: pair what is left by position
+      if (og.length === ng.length){
+        const left = og.filter(o => !out.has(o)), got = new Set(out.values()), rest = ng.filter(n => !got.has(n));
+        if (left.length === rest.length) left.forEach((o, i) => out.set(o, rest[i]));
+      }
     }
     if (oi >= oldNames.length && ni >= newNames.length) break;
     // step past the next kept name on each side (they may sit in a different order after a move)
@@ -1404,7 +1409,7 @@ function applyImport(p, v, opts = {}){
     if (p.meta) for (const mp of p.meta.programmes || []) mergeProgramme(mp);
     lib.dirty = true; lib.isSample = false;
     const same = p.comments.length - added;
-    toast(`Added ${added} new comment${added===1?"":"s"}` + (same ? ` (${same} ${same===1?"was":"were"} already in your bank)` : ""));
+    toast(`Added ${added} new comment${added===1?"":"s"}` + (same ? ` (${same} ${same===1?"was":"were"} already in your bank)` : ""), {label:"Undo", run:undo});
   }
   for (const c of lib.comments) delete c.heading;
   ensureMYPGrid();
