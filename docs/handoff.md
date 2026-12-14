@@ -5,7 +5,8 @@ The first thing a new chat reads. Keep it current and short.
 ## Where Things Stand (2026-12-03)
 
 - Live at https://mvpoirier.github.io/espanso-helper/ (GitHub Pages, from `main`).
-- A first visit loads the MVP Comment Bank (Mike's `mvp_espanso.yaml`, read from the MVP Feedback site); a newer one is offered in a banner. The file lives only in `mvpoirier/mvp-feedback`.
+- A first visit loads the default bank, `mvp_espanso.yaml` in this repo (63 Espanso comments, no rubric comments; Mike, 14 Dec 2026); a changed file is offered in a banner. MVP Feedback keeps its own separate bank and this app no longer reads it.
+- **Reorder comments** (14 Dec 2026): in a criterion's list each comment has ▲/▼ buttons and a drag handle; the order carries into the export and Save as PDF.
 - The app is `index.html` plus `vendor/js-yaml.min.js`. No build step, no test suite.
 - Mike's real bank (62 comments, `MVP Espanso Comment Bank 2026-11-05.yaml`) imports and exports cleanly.
 - **Save as PDF** (PR #8) prints a readable copy of the bank grouped by programme and criterion. Not yet tried in Safari by Mike.
