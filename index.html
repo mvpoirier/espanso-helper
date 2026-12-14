@@ -557,11 +557,15 @@ function ensureMYPGrid(){
   if (changed){ try { localStorage.setItem(STORE_KEY, JSON.stringify(lib)); } catch(e){} }
 }
 const STARTER_TAG = "myp starter";
+// A real MYP Sciences grid: the programme is named MYP and science (as ensureMYPGrid does). Other programmes with A to D criteria (such as Extended Essay) don't count.
+const isMYPSciGrid = p => !!(FB.gridMYP(p) && /\bMYP\b/i.test(p.name) && /scien/i.test(p.name));
 const hasStarter = p => lib.comments.some(c=>c.programme===p.name && c.tags.includes(STARTER_TAG));
 // Adds the original MYP starter comments (myp-starter.js) into a programme's grid, skipping any already there.
+const starterMissing = p => { const texts = new Set(lib.comments.map(c=>c.replace)); return (window.MYP_STARTER || []).some(s => p.criteria.some(cr => FB.letter(cr) === s.crit) && !texts.has(s.text)); };
 function addMYPStarter(p){
   const list = window.MYP_STARTER || [];
   if (!list.length) return;
+  if (!starterMissing(p)){ toast("Nothing new to add: those starter comments are already here"); render(); return; }
   checkpoint("add MYP starter comments");
   const pre = triggerPrefix();
   const used = new Set(lib.comments.flatMap(c=>c.triggers));
@@ -692,7 +696,7 @@ function headingToTag(hd){
  * ================================================================== */
 // MYP strand comments (a strand and a level in an MYP Sciences grid) are used by MVP Feedback's Rubrics tab, so the Espanso file leaves them out unless asked.
 let exportRubric = false;
-const isMYPStrand = c => { const p = lib.programmes.find(x=>x.name===c.programme); return !!(p && !p.task && c.strand && c.level && FB.gridMYP(p)); };
+const isMYPStrand = c => { const p = lib.programmes.find(x=>x.name===c.programme); return !!(p && !p.task && c.strand && c.level && isMYPSciGrid(p)); };
 const exportList = () => exportRubric ? lib.comments : lib.comments.filter(c=>!isMYPStrand(c));
 function toEspansoYaml(){
   const dumpOpts = {lineWidth:-1, noRefs:true, quotingType:'"'};
@@ -1105,7 +1109,7 @@ function applyGrid(p, g, label){
 function gridSetup(p){
   if (!p || p.task) return null;   // a task rubric is already complete
   if (FB.hasGrid(p)){
-    if (!FB.gridMYP(p) || hasStarter(p) || !(window.MYP_STARTER || []).length) return null;
+    if (!isMYPSciGrid(p) || hasStarter(p) || !starterMissing(p) || !(window.MYP_STARTER || []).length) return null;
     return h("div",{class:"grid-setup"}, h("strong",null,"Fill the rubric grid? "),
       h("span",null,`Add ${window.MYP_STARTER.length} starter comments, one for every strand and level, for MYP 3 and MYP 5. They're written in plain feedback language for you to edit. `),
       h("button",{class:"btn small primary", onclick:()=>addMYPStarter(p)}, "Add MYP Starter Comments"));
@@ -1504,7 +1508,7 @@ function openExport(){
         h("li",null,"Drag the downloaded file into that folder. If a file with the same name is already there, choose Replace. (If your old comments are in a different file, move that old file out so the triggers don't appear twice.)"),
         h("li",null,"That's it. Espanso notices the change and reloads by itself within a few seconds.")
       )),
-    h("p",{class:"status",style:"margin:0"},"This same file is also your backup: import it here any time and everything, including programmes and tags, comes back.")
+    h("p",{class:"status",style:"margin:0"}, nStrand > 0 && !exportRubric ? "This file leaves out the MYP rubric strand comments. To use it as a full backup, tick Include MYP Rubric Strand Comments above." : "This same file is also your backup: import it here any time and everything, including programmes and tags, comes back.")
   );
   const doDownload = () => {
     lib.fileName = nameIn.value.trim() || "comment-bank.yml";
