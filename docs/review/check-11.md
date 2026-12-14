@@ -15,3 +15,5 @@ Checked by Claude (builder, Sonnet 5.5) on 2026-12-14 against `index.html` on `m
 Questions from the reviewer: (1) Comment rows can now be reordered (PR #59, ▲/▼ and drag), added after this review; the sidebar ▲/▼ and `.yml` drop were what existed then. (2) Programme-only pages keep the criterion pill on purpose, so the CSS comment at `index.html:183` is slightly off; fix the comment only.
 
 Fix group A (one small build, after Mike's go): findings 1, 5 and 6 (logic). Fix group B (one build): findings 2, 3 and 4 (keyboard and phone look in Compact). Idea 7 rides along. Not yet tested by anyone: PR #59's comment reordering and bundled bank, a candidate for a short fix check brief.
+
+Built 2026-12-14 (Mike's go), fix group A: findings 1, 5 and 6 in `index.html` (`isMYPSciGrid`, export footer line, `starterMissing`).
