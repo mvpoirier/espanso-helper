@@ -17,3 +17,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | 2026-12-14 | Check reviewer queue and brief 11 | Claude Sonnet 5.5 | medium | not shown in session | ok |
 | 2026-12-14 | Fix group A of review 11 | Claude Sonnet 5.5 | medium | not shown in session | ok |
 | 2026-12-14 | Update default Espanso bank | Claude Sonnet 5.5 | medium | not shown in session | ok |
+| 2026-12-14 | Write reviewer briefs 12 and 13 | Claude Sonnet 5.5 | medium | not shown in session | ok |
