@@ -683,10 +683,15 @@ function headingToTag(hd){
 /* ================================================================== *
  *  EXPORT: comments  ->  Espanso YAML
  * ================================================================== */
+// MYP strand comments (a strand and a level in an MYP Sciences grid) are used by MVP Feedback's Rubrics tab, so the Espanso file leaves them out unless asked.
+let exportRubric = false;
+const isMYPStrand = c => { const p = lib.programmes.find(x=>x.name===c.programme); return !!(p && !p.task && c.strand && c.level && FB.gridMYP(p)); };
+const exportList = () => exportRubric ? lib.comments : lib.comments.filter(c=>!isMYPStrand(c));
 function toEspansoYaml(){
   const dumpOpts = {lineWidth:-1, noRefs:true, quotingType:'"'};
   const items = {};
-  for (const c of lib.comments){
+  const list = exportList();
+  for (const c of list){
     const k0 = exportKey(c); if (!k0) continue;
     items[metaKey(k0, c.replace)] = {p:c.programme||undefined, c:c.criterion||undefined, t:c.tags.length?c.tags:undefined,
       s:c.strand||undefined, l:c.level||undefined, y:c.year||undefined, f:c.fav?1:undefined};
@@ -702,7 +707,7 @@ function toEspansoYaml(){
 
   const order = [...lib.programmes.map(p=>p.name), UNSORTED];
   const groups = new Map();
-  for (const c of lib.comments){
+  for (const c of list){
     const p = order.includes(c.programme) ? c.programme : UNSORTED;
     const key = p + "\u0000" + (p ? c.criterion : "");
     if (!groups.has(key)) groups.set(key, []);
@@ -1424,16 +1429,20 @@ function openExport(){
   const yaml = toEspansoYaml();
   // sanity check: what we export must parse back to the same matches
   let ok = true;
-  const withTrig = lib.comments.filter(c=>exportKey(c)).length;
+  const list = exportList(), nStrand = lib.comments.filter(isMYPStrand).length;
+  const withTrig = list.filter(c=>exportKey(c)).length;
   try { const back = jsyaml.load(yaml); ok = Array.isArray(back.matches) && back.matches.length === withTrig; } catch(e){ ok = false; }
   const body = $("#exportBody"), foot = $("#exportFoot");
   body.replaceChildren(); foot.replaceChildren();
   const nameIn = h("input",{value: lib.fileName, class:"mono", spellcheck:"false"});
   body.append(
     ok ? h("div",{class:"msg ok"}, `${withTrig} comments ready. The file has been checked and reads back correctly.` +
-        (withTrig < lib.comments.length ? ` ${lib.comments.length-withTrig} comment${lib.comments.length-withTrig>1?"s have":" has"} no trigger and ${lib.comments.length-withTrig>1?"are":"is"} left out.` : ""))
+        (withTrig < list.length ? ` ${list.length-withTrig} comment${list.length-withTrig>1?"s have":" has"} no trigger and ${list.length-withTrig>1?"are":"is"} left out.` : ""))
        : h("div",{class:"msg"}, "Something went wrong building the file. Please don't install it, and let me know."),
     h("label",{class:"f"},"File name", nameIn),
+    nStrand ? h("label",{style:"display:flex;gap:8px;align-items:center;margin:8px 0"},
+      h("input",{type:"checkbox", checked:exportRubric, onchange:e=>{ exportRubric = e.target.checked; openExport(); }}),
+      h("span",null,`Include MYP Rubric Strand Comments (${nStrand}). Off by default: MVP Feedback uses them, Espanso doesn't. Tick it for a full backup.`)) : null,
     h("div",null, h("strong",null,"To use it with Espanso:"),
       h("ol",{class:"steps"},
         h("li",null,"Click Download below. The file lands in your Downloads folder."),
@@ -1461,7 +1470,7 @@ function openExport(){
   } else {
     foot.append(h("button",{value:"close", class:"btn"},"Close"), h("button",{type:"button", class:"btn primary", disabled:!ok, onclick:doDownload},"Download"));
   }
-  $("#dlgExport").showModal();
+  if (!$("#dlgExport").open) $("#dlgExport").showModal();
 }
 function markExported(){ lib.dirty = false; lib.lastExport = new Date().toISOString(); save(false); }
 
