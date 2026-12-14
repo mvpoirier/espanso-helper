@@ -25,8 +25,8 @@ The first thing a new chat reads. Keep it current and short.
 
 ## Open Work (Priority Order)
 
-1. Reviewer briefs 01 to 03 are done and checked (`docs/review/check-01-03.md`). The 5 Must-fix findings are fixed in PR #4. Next: the Should-fix ones, after Mike's "go".
-2. Two more briefs listed under Later in the queue.
+1. Reviewer briefs 01 to 11 are all Checked. Brief 11 (`docs/review/check-11.md`): 6 Should-fix findings waiting for Mike's go, in fix group A (grid check for non-MYP programmes, export footer, no-op starter Undo) and B (Compact keyboard focus and expand, phone badge clip).
+2. PR #59 (reorder comments, own default bank) is merged but no reviewer has tested it yet.
 
 ## Milestones
 
