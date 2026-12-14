@@ -14,3 +14,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | 2026-12-10 | Suggest new reviewer briefs | Claude Sonnet 5.5 | medium | not shown in session | ok |
 | 2026-12-14 | Remove MYP rubric strands from Espanso yaml | Claude Sonnet 5.5 | medium | not shown in session | ok |
 | 2026-12-14 | Reorder comments within a group | Claude Sonnet 5.5 | medium | not shown in session | ok |
+| 2026-12-14 | Check reviewer queue and brief 11 | Claude Sonnet 5.5 | medium | not shown in session | ok |
