@@ -8,3 +8,5 @@ Checked by Claude (builder, Sonnet 5.5) on 2026-12-14 against `index.html` on `m
 | 2 | Add to My Bank toast has no inline Undo, Replace does | Confirmed | Idea | Cosmetic; toolbar Undo works. Pass `{label: "Undo", run: undo}` to the merge toast. |
 
 Fix group A (one small build): findings 1 and 2.
+
+Built on 2026-12-14 (Mike's go): `pairRenames` pairs leftovers by position when a stretch has equal counts; merge toast has Undo. Checked by running `pairRenames` on the report's cases.
