@@ -18,7 +18,7 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 10 | [Fix Check of the 8 December Fixes](brief-10-fix-check-8-dec.md) | Checked (PR #49) | needs a browser | High | Neon High · Opus 5.5 High | Gemini. 6 of 7 tasks pass; 1 Should fix (renaming two neighbouring programmes or criteria at once), 1 Idea. See `check-10.md`. |
 | 11 | [Fix Check of the 10 December Changes](brief-11-fix-check-10-dec.md) | Checked (PR #58) | needs a browser | High | Neon High · Opus 5.5 High | Gemini. 6 Should fix (grid check for non-MYP programmes, Compact keyboard focus and expand, phone badge clip, export footer, no-op starter Undo), 1 Idea. See `check-11.md`. |
 | 12 | [Fix Check of the 11 to 14 December Changes](brief-12-fix-check-11-14-dec.md) | Open | needs a browser | High | Neon High · Opus 5.5 High | Checks reorder comments, own default bank, strand export tick box, rename fixes and the group A fixes (PRs #55, #56, #59, #62). |
-| 13 | [README and In-App Help Proofread](brief-13-proofread-14-dec.md) | Open | any (browser helps) | Medium | Neon Medium · Sonnet 5.5 Medium | Wording after the Builder removal, own bank, reorder and strand tick box. |
+| 13 | [README and In-App Help Proofread](brief-13-proofread-14-dec.md) | Done (PR #69) | any (browser helps) | Medium | Neon Medium · Sonnet 5.5 Medium | Wording after the Builder removal, own bank, reorder and strand tick box. |
 
 Unbriefed: **Focused Bug Hunt** (`report-04-bug-hunt.md`, PR #9, Gemini) is Checked: 1 Must fix (deleting a programme moves its comments), 2 Should fix. See `check-04-06.md`.
 
