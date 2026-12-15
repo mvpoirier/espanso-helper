@@ -195,7 +195,8 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
 .list.compact .card.open .text{white-space:pre-wrap;overflow:visible}
 .list.compact .card-actions{margin:0;flex-shrink:0;gap:4px}
 .list.compact .card-actions .btn{padding:3px 8px}
-@media (max-width:760px){ .list.compact .card{flex-wrap:wrap;gap:4px 8px} .list.compact .card-top{max-width:none;flex:1;min-width:0} .list.compact .text{order:3;flex-basis:100%} }
+.yr-switch button:focus-visible,.seg button:focus-visible,.list.compact button:focus-visible,.list.compact .text:focus-visible{outline-offset:-2px}
+@media (max-width:760px){ .list.compact .card{flex-wrap:wrap;gap:4px 8px} .list.compact .card-top{max-width:none;flex:1;min-width:0;flex-wrap:wrap;overflow:visible} .list.compact .text{order:3;flex-basis:100%} }
 
 /* ---------- printable comment bank (Save as PDF) ---------- */
 #printView{display:none}
@@ -967,7 +968,10 @@ function renderCard(c, usedAt, mv){
     c.tags.map(t => h("button",{class:"tag", onclick:()=>setView({prog:view.prog,crit:view.crit,tag:t})}, "#"+t)),
     usedAt ? h("span",{class:"used"}, "used " + agoText(usedAt)) : null));
   const text = h("div",{class:"text"}, highlight(c.replace));
-  if (listView === "compact"){ text.title = "Click to show the whole comment. Double-click to edit."; text.addEventListener("click", ()=>card.classList.toggle("open")); }
+  if (listView === "compact"){ text.title = "Click to show the whole comment. Double-click to edit."; text.setAttribute("tabindex","0"); text.setAttribute("role","button"); text.setAttribute("aria-expanded","false");
+    const toggle = ()=>text.setAttribute("aria-expanded", String(card.classList.toggle("open")));
+    text.addEventListener("click", toggle);
+    text.addEventListener("keydown", e=>{ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); toggle(); } }); }
   card.append(text);
   card.append(h("div",{class:"card-actions"},
     c.label ? h("span",{class:"label"}, c.label) : h("span",{class:"label"}),

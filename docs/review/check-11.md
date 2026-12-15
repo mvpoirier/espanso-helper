@@ -17,3 +17,5 @@ Questions from the reviewer: (1) Comment rows can now be reordered (PR #59, ▲/
 Fix group A (one small build, after Mike's go): findings 1, 5 and 6 (logic). Fix group B (one build): findings 2, 3 and 4 (keyboard and phone look in Compact). Idea 7 rides along. Not yet tested by anyone: PR #59's comment reordering and bundled bank, a candidate for a short fix check brief.
 
 Built 2026-12-14 (Mike's go), fix group A: findings 1, 5 and 6 in `index.html` (`isMYPSciGrid`, export footer line, `starterMissing`).
+
+Built 2026-12-15 (Mike's go), fix group B: findings 2, 3 and 4 in `index.html` (inset focus ring, keyboard expand with aria-expanded, phone top row wraps).
