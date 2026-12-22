@@ -1,6 +1,6 @@
 # Brief 13: README and In-App Help Proofread After the 14 December Changes
 
-**Suggested reviewer:** any (browser helps) · **Effort:** Medium · **Run with:** Neon Medium · Sonnet 5.5 Medium · **Branch:** `review/13-proofread-14-dec` · **Output:** `docs/review/report-13-proofread-14-dec.md` · **Version to review:** `main`
+**Suggested reviewer:** any (browser helps) · **Effort:** Medium · **Run with:** Neon Medium · Sonnet Medium · **Branch:** `review/13-proofread-14-dec` · **Output:** `docs/review/report-13-proofread-14-dec.md` · **Version to review:** `main`
 
 ## Goal
 

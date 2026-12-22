@@ -1,6 +1,6 @@
 # Brief 12: Fix Check of the 11 to 14 December Changes (Reorder, Own Default Bank, Strand Export)
 
-**Suggested reviewer:** needs a browser · **Effort:** High · **Run with:** Neon High · Opus 5.5 High · **Branch:** `review/12-fix-check-11-14-dec` · **Output:** `docs/review/report-12-fix-check-11-14-dec.md` · **Version to review:** `main`
+**Suggested reviewer:** needs a browser · **Effort:** High · **Run with:** Neon High · Opus Medium · **Branch:** `review/12-fix-check-11-14-dec` · **Output:** `docs/review/report-12-fix-check-11-14-dec.md` · **Version to review:** `main`
 
 ## Goal
 
