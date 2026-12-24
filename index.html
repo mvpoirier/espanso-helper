@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Espanso Helper</title>
-<meta name="description" content="Organize, search and edit an Espanso comment bank without touching YAML. Runs in your browser; nothing is uploaded.">
+<meta name="description" content="Organise, search and edit an Espanso comment bank without touching YAML. Runs in your browser; nothing is uploaded.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-512.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -25,6 +25,7 @@
   }
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -411,7 +412,7 @@ const DEFAULT_PROGRAMMES = [
 let lib = emptyLib();
 const VIEW0 = {prog:null, crit:null, tag:null, unsorted:false, fav:false, recent:false, dupes:false};
 let view = Object.assign({}, VIEW0, {q:""});
-let editingId = null;
+let editingId = null, editingExtra = {};
 let fileHandle = null;      // Chrome/Edge only: the file the user opened, so we can save back to it
 let pendingImport = null;
 
@@ -435,15 +436,26 @@ function h(tag, attrs, ...kids){
   return el;
 }
 
+/* ---------- dialogs ---------- */
+// Safari keeps a dialog's last answer when Esc closes it, so an old "save" or "replace" would run again. Clear it on every open.
+function openDialog(id){ const d = $(id); if (d.open) return; d.returnValue = ""; d.showModal(); }
+
 /* ---------- undo / redo: snapshots of the whole bank before each change ---------- */
 const undoStack = [], redoStack = [];
 const HISTORY_LIMIT = 100;
 // tasksAdded and mypGridDone travel with Undo too, so undoing can't leave "already added" behind
 function snapshot(){ return JSON.stringify({programmes:lib.programmes, comments:lib.comments, top:lib.top, fileName:lib.fileName, isSample:!!lib.isSample, tasksAdded:lib.tasksAdded || [], mypGridDone:!!lib.mypGridDone}); }
-function restore(snap){ Object.assign(lib, JSON.parse(snap)); lib.dirty = true; save(); render(); }
+function restore(step){ Object.assign(lib, JSON.parse(step.snap)); fileHandle = step.handle || null; lib.dirty = true; fixView(); save(); render(); }
+// The page being shown may be gone after an Undo or a Programmes edit: go back to one that exists
+function fixView(){
+  const p = view.prog && lib.programmes.find(x=>x.name===view.prog);
+  if (view.prog && !p){ view.prog = null; view.crit = null; }
+  else if (p && view.crit && !p.criteria.includes(view.crit)) view.crit = null;
+  if (view.tag && !lib.comments.some(c=>c.tags.includes(view.tag))) view.tag = null;
+}
 // Call this BEFORE changing the bank. `label` is shown in the Undo tooltip.
 function checkpoint(label, extra){
-  undoStack.push(Object.assign({snap:snapshot(), label}, extra));
+  undoStack.push(Object.assign({snap:snapshot(), label, handle:fileHandle}, extra));   // handle: the file Save Over writes to
   if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
   redoStack.length = 0;
   updateHistoryButtons();
@@ -453,15 +465,15 @@ function undo(){
   // undoing a newer MVP Comment Bank brings its offer back
   const extra = "shippedBefore" in step ? {shippedAfter: shippedSeen()} : {};
   if ("shippedBefore" in step) setShippedMark(step.shippedBefore);
-  redoStack.push(Object.assign({snap:snapshot(), label:step.label}, extra));
-  restore(step.snap); toast("Undid: " + step.label);
+  redoStack.push(Object.assign({snap:snapshot(), label:step.label, handle:fileHandle}, extra));
+  restore(step); toast("Undid: " + step.label);
 }
 function redo(){
   const step = redoStack.pop(); if (!step) return;
   const extra = "shippedAfter" in step ? {shippedBefore: shippedSeen()} : {};
   if ("shippedAfter" in step) setShippedMark(step.shippedAfter);
-  undoStack.push(Object.assign({snap:snapshot(), label:step.label}, extra));
-  restore(step.snap); toast("Redid: " + step.label);
+  undoStack.push(Object.assign({snap:snapshot(), label:step.label, handle:fileHandle}, extra));
+  restore(step); toast("Redid: " + step.label);
 }
 function updateHistoryButtons(){
   const u = $("#btnUndo"), r = $("#btnRedo");
@@ -614,6 +626,8 @@ function parseEspanso(text, fileName){
           for (const k of ["levels","years"]) if (k in q){ q[k] = strs(q[k]); if (!q[k].length) delete q[k]; }
           if ("strands" in q){ const st = {}; if (q.strands && typeof q.strands === "object") for (const [k,v] of Object.entries(q.strands)){ const l = strs(v); if (l.length) st[k] = l; }
             if (Object.keys(st).length) q.strands = st; else delete q.strands; }
+          if ("critLevels" in q){ const cl = {}; if (q.critLevels && typeof q.critLevels === "object") for (const [k,v] of Object.entries(q.critLevels)){ const l = strs(v); if (l.length) cl[k] = l; }
+            if (Object.keys(cl).length) q.critLevels = cl; else delete q.critLevels; }
           return q; });
     }
   }
@@ -623,6 +637,7 @@ function parseEspanso(text, fileName){
   const top = {};
   for (const [k,v] of Object.entries(doc)) if (k !== "matches") top[k] = v;
 
+  const nthKey = keyCounter();
   // a blank "- " entry (or a stray value) in the list is skipped, not an error
   const comments = matches.map((m, i) => {
     if (!m || typeof m !== "object" || Array.isArray(m)) return null;
@@ -635,7 +650,8 @@ function parseEspanso(text, fileName){
       heading: headings[i] || ""
     };
     const key0 = triggers[0] || (m.regex != null ? "regex:" + m.regex : "");
-    const mm = meta && meta.items && (meta.items[metaKey(key0, c.replace)] || meta.items[key0]);
+    const k1 = metaKey(key0, c.replace), kn = nthKey(k1);
+    const mm = meta && meta.items && (meta.items[kn] || meta.items[k1] || meta.items[key0]);
     if (mm){ c.programme = mm.p ? String(mm.p) : ""; c.criterion = mm.c ? String(mm.c) : ""; c.tags = Array.isArray(mm.t) ? mm.t.filter(x => typeof x === "string" && x.trim()) : [];
       if (mm.s) c.strand = String(mm.s); if (mm.l) c.level = String(mm.l); if (mm.f) c.fav = true; if (mm.y) c.year = String(mm.y); }
     return c;
@@ -692,6 +708,10 @@ function headingToTag(hd){
   return hd.toLowerCase().replace(/[^a-z0-9 &/+-]+/g," ").replace(/\s+/g," ").trim().slice(0,40);
 }
 
+// Espanso comments that expand to something other than plain text. An empty replace: next to one of these would win in Espanso and expand to nothing.
+const OTHER_CONTENT = {form:"Form", image_path:"Image", markdown:"Markdown", html:"HTML"};
+const otherContent = c => Object.keys(OTHER_CONTENT).find(k => c.extra && c.extra[k] != null) || null;
+
 /* ================================================================== *
  *  EXPORT: comments  ->  Espanso YAML
  * ================================================================== */
@@ -701,18 +721,9 @@ const isMYPStrand = c => { const p = lib.programmes.find(x=>x.name===c.programme
 const exportList = () => exportRubric ? lib.comments : lib.comments.filter(c=>!isMYPStrand(c));
 function toEspansoYaml(){
   const dumpOpts = {lineWidth:-1, noRefs:true, quotingType:'"'};
-  const items = {};
+  const items = {}, nthKey = keyCounter();
   const list = exportList();
-  for (const c of list){
-    const k0 = exportKey(c); if (!k0) continue;
-    items[metaKey(k0, c.replace)] = {p:c.programme||undefined, c:c.criterion||undefined, t:c.tags.length?c.tags:undefined,
-      s:c.strand||undefined, l:c.level||undefined, y:c.year||undefined, f:c.fav?1:undefined};
-  }
-  const meta = {v:1, programmes: lib.programmes, items};
   let out = "";
-  out += "# Espanso comment bank, generated by Espanso Helper (https://mvpoirier.github.io/espanso-helper/).\n";
-  out += "# You can still edit this file by hand. Lines starting with # are notes and are ignored by Espanso.\n";
-  out += META_PREFIX + JSON.stringify(meta) + "\n\n";
   const top = Object.assign({}, lib.top);
   if (Object.keys(top).length) out += jsyaml.dump(top, dumpOpts) + "\n";
   out += "matches:\n";
@@ -738,19 +749,25 @@ function toEspansoYaml(){
     const title = p ? (cr ? `${p} · ${cr}` : `${p} · (no criterion)`) : "Unsorted";
     out += `\n  # ==== ${title} ====\n`;
     for (const c of groups.get(key)){
-      if (!exportKey(c)) continue;
+      const k0 = exportKey(c); if (!k0) continue;
+      items[nthKey(metaKey(k0, c.replace))] = {p:c.programme||undefined, c:c.criterion||undefined, t:c.tags.length?c.tags:undefined,
+        s:c.strand||undefined, l:c.level||undefined, y:c.year||undefined, f:c.fav?1:undefined};
       const m = {};
       if (c.triggers.length === 1) m.trigger = c.triggers[0]; else if (c.triggers.length) m.triggers = c.triggers;
-      // a form match has form: instead of replace:, so an empty replace isn't written next to it
-      if (c.replace || !(c.extra && c.extra.form != null)) m.replace = c.replace;
+      if (c.replace || !otherContent(c)) m.replace = c.replace;
       if (c.label) m.label = c.label;
       Object.assign(m, c.extra || {});
       if (c.tags.length) out += `  # tags: ${c.tags.join(", ")}\n`;
       out += indent(jsyaml.dump([m], dumpOpts), "  ");
     }
   }
-  return out;
+  const meta = {v:1, programmes: lib.programmes, mypGridDone: lib.mypGridDone ? true : undefined, items};
+  return "# Espanso comment bank, generated by Espanso Helper (https://mvpoirier.github.io/espanso-helper/).\n" +
+    "# You can still edit this file by hand. Lines starting with # are notes and are ignored by Espanso.\n" +
+    META_PREFIX + JSON.stringify(meta) + "\n\n" + out;
 }
+// The same trigger and wording can sit in two programmes: the second gets "~2" on its key, in file order, so each keeps its own place.
+function keyCounter(){ const n = new Map(); return k => { const i = (n.get(k) || 0) + 1; n.set(k, i); return i === 1 ? k : k + "~" + i; }; }
 // what identifies a comment in the export: its first trigger, or its regex for a regex match. None: it can't be exported.
 function exportKey(c){ return c.triggers[0] || (c.extra && c.extra.regex != null ? "regex:" + c.extra.regex : ""); }
 function metaKey(trigger, text){
@@ -763,16 +780,16 @@ const indent = (s, pad) => s.replace(/\n$/,"").split("\n").map(l => l ? pad + l 
  *  FILTERING / SEARCH
  * ================================================================== */
 function norm(s){ return (s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""); }
-function matches(c){
-  if (view.unsorted && c.programme) return false;
-  if (view.prog && c.programme !== view.prog) return false;
-  if (view.crit != null && c.criterion !== view.crit) return false;
-  if (view.prog && !FB.yearOK(c, yearFor(lib.programmes.find(p=>p.name===view.prog)))) return false;
-  if (view.fav && !c.fav) return false;
-  if (view.tag && !c.tags.includes(view.tag)) return false;
-  if (view.q){
+function matches(c, v = view){
+  if (v.unsorted && c.programme) return false;
+  if (v.prog && c.programme !== v.prog) return false;
+  if (v.crit != null && c.criterion !== v.crit) return false;
+  if (v.prog && !FB.yearOK(c, yearFor(lib.programmes.find(p=>p.name===v.prog)))) return false;
+  if (v.fav && !c.fav) return false;
+  if (v.tag && !c.tags.includes(v.tag)) return false;
+  if (v.q){
     const hay = norm([c.replace, c.label, c.triggers.join(" "), c.tags.join(" "), c.programme, c.criterion].join(" \u0001 "));
-    return norm(view.q).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
+    return norm(v.q).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
   }
   return true;
 }
@@ -798,7 +815,9 @@ function render(){ renderNav(); renderContent(); renderStatus(); updateHistoryBu
 function renderStatus(){
   const s = $("#status");
   if (!lib.comments.length){ s.textContent = ""; s.className = "status"; return; }
-  s.textContent = lib.dirty ? "Changes not yet exported" : "All changes exported";
+  const left = !lib.dirty && lib.exportLeftOut || 0;
+  s.textContent = lib.dirty ? "Changes not yet exported" : left ? `Exported without ${left} strand comments` : "All changes exported";
+  s.title = left ? "Your last export left out the MYP rubric strand comments, so it isn't a full backup. To include them, tick Include MYP Rubric Strand Comments when you export." : "";
   s.className = "status" + (lib.dirty ? " dirty" : "");
 }
 
@@ -849,7 +868,7 @@ function renderNav(){
   const restore = restoreButton("btn ghost small");
   {
     nav.append(h("div",{class:"nav-foot"},
-      h("button",{class:"btn ghost small", title:"Get MVP Feedback, the comment bank and rubric add-on for Chrome", onclick:()=>$("#dlgPanel").showModal()}, "Get MVP Feedback for Chrome"),
+      h("button",{class:"btn ghost small", title:"Get MVP Feedback, the comment bank and rubric add-on for Chrome", onclick:()=>openDialog("#dlgPanel")}, "Get MVP Feedback for Chrome"),
       restore,
       lib.comments.length ? h("button",{class:"btn ghost small danger", title:"Remove every comment and begin with an empty bank. You can undo this.", onclick:startOver},
         lib.isSample ? "Clear Sample Comments" : "Start Over (Clear All)") : null));
@@ -880,7 +899,7 @@ function renderContent(){
   if (!lib.comments.length){
     el.append(h("div",{class:"empty"},
       h("h2",null,"Your Comment Bank Lives Here"),
-      h("p",null,"Import your existing Espanso .yml file to see all your comments organized by programme and criterion. Everything stays in this browser on your computer. Nothing is uploaded."),
+      h("p",null,"Import your existing Espanso .yml file to see all your comments organised by programme and criterion. Everything stays in this browser on your computer. Nothing is uploaded."),
       h("div",{class:"row"},
         h("button",{class:"btn primary", onclick:()=>pickFile()},"Import My Espanso File"),
         h("button",{class:"btn", onclick:()=>openEdit(null)},"Start from Scratch"),
@@ -890,7 +909,7 @@ function renderContent(){
     return;
   }
   if (view.dupes) return renderDupes(el, sameWording());
-  let list = lib.comments.filter(matches);
+  let list = lib.comments.filter(c=>matches(c));
   const recent = view.recent ? recentComments() : null;
   if (recent){ const ids = new Set(list.map(c=>c.id)); list = recent.map(r=>r.c).filter(c=>ids.has(c.id)); }
   let title = "All Comments";
@@ -913,6 +932,11 @@ function renderContent(){
     view.unsorted ? h("span",{class:"sub"},"Open a comment to give it a programme and criterion.") : null,
     h("div",{class:"tools"}, view.prog ? yearSwitch(lib.programmes.find(p=>p.name===view.prog)) : null, listSwitch())));
   if (view.prog && !view.q && !view.tag){ const box = gridSetup(lib.programmes.find(p=>p.name===view.prog)); if (box) el.append(box); }
+  // a search inside one page says when there is more to find elsewhere
+  const more = view.q ? lib.comments.filter(c=>matches(c, Object.assign({}, VIEW0, {q:view.q}))).length - list.length : 0;
+  if (more > 0) el.append(h("div",{class:"grid-setup"}, h("span",null,`${more} more match${more===1?"":"es"} for “${view.q}” outside this page.`),
+    h("button",{class:"btn small primary", onclick:()=>setView({})},"Search All Comments")));
+  if (!list.length && view.q){ el.append(h("p",{class:"status"}, more > 0 ? "Nothing on this page matches." : "Nothing matches. Try fewer or shorter words.")); return; }
   if (!list.length){ el.append(h("p",{class:"status"}, view.fav ? "No favourites yet. Click the ☆ on any comment to add it here." : "Nothing here yet.")); return; }
   const wrap = h("div",{class:"list" + (listView === "compact" ? " compact" + (view.prog && view.crit != null ? " in-prog" : "") : "")});
   // Order inside a criterion can be changed (it sets the order in the export and the PDF)
@@ -929,19 +953,26 @@ function moveComment(id, dir){
   let i = cs.indexOf(a), j = i + dir;
   while (j >= 0 && j < cs.length && !(sameGroup(cs[j], a) && matches(cs[j]))) j += dir;
   if (j < 0 || j >= cs.length) return;
+  const cardOf = () => [...document.querySelectorAll(".card")].find(x=>x.dataset.id===id);
+  const box = $("#content"), top0 = cardOf()?.getBoundingClientRect().top, scroll0 = box.scrollTop;
   checkpoint("move comment");
   [cs[i], cs[j]] = [cs[j], cs[i]];
   save(); render();
-  // keep keyboard focus on the same comment's arrow so it can be pressed again
-  const card = [...document.querySelectorAll(".card")].find(x=>x.dataset.id===id);
-  (card?.querySelector(`.reorder button[data-dir="${dir}"]`) || card?.querySelector(".reorder button"))?.focus();
+  // keep the comment under the pointer, and keyboard focus on its arrow, so it can be pressed again
+  const card = cardOf();
+  box.scrollTop = scroll0;
+  if (card && top0 != null) box.scrollTop += card.getBoundingClientRect().top - top0;
+  (card?.querySelector(`.reorder button[data-dir="${dir}"]`) || card?.querySelector(".reorder button"))?.focus({preventScroll:true});
 }
 function moveCommentTo(id, targetId, after){
   const cs = lib.comments, a = cs.find(c=>c.id===id), t = cs.find(c=>c.id===targetId);
   if (!a || !t || a === t || !sameGroup(a, t)) return;
+  const next = cs.filter(c=>c!==a);
+  next.splice(next.indexOf(t) + (after ? 1 : 0), 0, a);
+  const shown = l => l.filter(c=>sameGroup(c, a) && matches(c)).map(c=>c.id).join();
+  if (shown(next) === shown(cs)) return;   // dropped where it already was
   checkpoint("move comment");
-  cs.splice(cs.indexOf(a), 1);
-  cs.splice(cs.indexOf(t) + (after ? 1 : 0), 0, a);
+  lib.comments = next;
   save(); render();
 }
 const LISTVIEW_KEY = STORE_KEY + ".listView";
@@ -962,12 +993,13 @@ function renderCard(c, usedAt, mv){
       h("span",{class:"grip", title:"Drag to move this comment", "aria-hidden":"true", draggable:"true", html:"⠿"}),
       mv.i > 0 ? mvBtn(-1,"▲","up") : null, mv.i < mv.last ? mvBtn(1,"▼","down") : null) : null,
     h("button",{class:"star" + (c.fav ? " on" : ""), title:c.fav ? "Remove from favourites" : "Add to favourites", "aria-label":c.fav ? "Remove from favourites" : "Add to favourites", "aria-pressed":String(!!c.fav), onclick:()=>toggleFav(c)}, c.fav ? "★" : "☆"),
-    c.triggers.map(t => h("span",{class:"trigger"}, highlight(t))),
+    c.triggers.length ? c.triggers.map(t => h("span",{class:"trigger"}, highlight(t))) : c.extra && c.extra.regex != null ? h("span",{class:"trigger", title:"A regex: Espanso matches a pattern instead of a fixed trigger"}, "regex: " + c.extra.regex) : null,
     c.programme ? h("span",{class:"pill"}, where) : h("span",{class:"pill none"},"Unsorted"),
     cell ? h("span",{class:"pill cell", title:"Its strand and level in the rubric grid"}, cell) : null,
     c.tags.map(t => h("button",{class:"tag", onclick:()=>setView({prog:view.prog,crit:view.crit,tag:t})}, "#"+t)),
     usedAt ? h("span",{class:"used"}, "used " + agoText(usedAt)) : null));
-  const text = h("div",{class:"text"}, highlight(c.replace));
+  const other = !c.replace ? otherContent(c) : null;
+  const text = h("div",{class:"text"}, other ? h("span",{class:"status"}, `${OTHER_CONTENT[other]}: ${String(c.extra[other]).trim()}`) : highlight(c.replace));
   if (listView === "compact"){ text.title = "Click to show the whole comment. Double-click to edit."; text.setAttribute("tabindex","0"); text.setAttribute("role","button"); text.setAttribute("aria-expanded","false");
     const toggle = ()=>text.setAttribute("aria-expanded", String(card.classList.toggle("open")));
     text.addEventListener("click", toggle);
@@ -976,10 +1008,10 @@ function renderCard(c, usedAt, mv){
   card.append(h("div",{class:"card-actions"},
     c.label ? h("span",{class:"label"}, c.label) : h("span",{class:"label"}),
     c.replace.length > 220 ? h("button",{class:"btn ghost small", onclick:(e)=>{card.classList.toggle("clamp"); e.target.textContent = card.classList.contains("clamp")?"Show All":"Show Less";}},"Show All") : null,
-    h("button",{class:"btn small", onclick:()=>{ copyText(c.replace); noteUsed(c); }},"Copy"),
+    other ? null : h("button",{class:"btn small", onclick:()=>{ copyText(c.replace); noteUsed(c); }},"Copy"),
     h("button",{class:"btn small", onclick:()=>openEdit(c.id)},"Edit"),
     h("button",{class:"btn small icon trash", title:"Delete (you can undo)", "aria-label":"Delete comment", onclick:()=>deleteComment(c.id), html:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>'})));
-  card.addEventListener("dblclick", ()=>openEdit(c.id));
+  card.addEventListener("dblclick", e=>{ if (!e.target.closest("button, .reorder")) openEdit(c.id); });   // a quick second click on a button is not a double-click on the card
   if (mv){
     const grip = card.querySelector(".grip");
     grip.addEventListener("dragstart", e=>{ dragId = c.id; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.id); try { e.dataTransfer.setDragImage(card, 10, 10); } catch(_){} card.classList.add("dragging"); });
@@ -1005,6 +1037,7 @@ function renderCard(c, usedAt, mv){
  *  FAVOURITES, RECENTLY USED, SAME WORDING
  * ================================================================== */
 function toggleFav(c){
+  checkpoint((c.fav ? "remove star from " : "add star to ") + (c.triggers[0] || "comment"));
   if (c.fav) delete c.fav; else c.fav = true;
   save(); render();
 }
@@ -1077,7 +1110,7 @@ function renderDupes(el, pairs){
       h("div",{class:"card-actions"}, h("button",{class:"btn small", onclick:()=>openEdit(c.id)},"Edit"),
         h("button",{class:"btn small danger", onclick:()=>deleteComment(c.id)}, "Delete " + (c.triggers[0] || "This One"))));
     let diff = "";
-    if (kind === "near"){ const x = wa.find((w,k)=>w!==wb[k]) || wa.at(-1); diff = ` (one word different: “${x}”)`; }
+    if (kind === "near"){ const [L, S] = wa.length >= wb.length ? [wa, wb] : [wb, wa], x = L.find((w,k)=>w!==S[k]); diff = ` (one word different: “${x}”)`; }
     wrap.append(h("div",{class:"card dup"},
       h("div",{class:"dup-kind"}, kind === "same" ? "Same wording" : "Nearly the same" + diff),
       side(a), side(b),
@@ -1146,7 +1179,7 @@ function fillCritSelect(prog, value){
 // Strand and Level only show when the programme has a rubric grid
 function fillGridSelects(prog, crit, strand, level){
   const p = lib.programmes.find(x=>x.name===prog);
-  const strands = [...FB.strands(p, crit)], levels = [...FB.levels(p)];
+  const strands = [...FB.strands(p, crit)], levels = [...FB.levels(p, crit)];
   if (strand && !strands.includes(strand)) strands.push(strand);
   if (level && !levels.includes(level)) levels.push(level);
   $("#fStrand").replaceChildren(h("option",{value:""},"None"), ...strands.map(x=>h("option",{value:x},FB.rowLabel(crit, x))));
@@ -1165,7 +1198,14 @@ function openEdit(id, preset){
   editingId = id;
   const c = id ? lib.comments.find(x=>x.id===id) : Object.assign({triggers:[], replace:"", label:"", programme: view.prog||"", criterion: view.crit||"", tags: view.tag?[view.tag]:[], extra:{}}, preset||{});
   $("#editTitle").textContent = id ? "Edit Comment" : "New Comment";
+  editingExtra = c.extra || {};
   $("#fText").value = c.replace;
+  // forms, images, Markdown and HTML have no plain text, and a regex has no trigger: don't ask for them
+  const other = !c.replace ? otherContent(c) : null, isRegex = editingExtra.regex != null;
+  $("#fText").disabled = !!other;
+  $("#fText").placeholder = other ? `This comment uses Espanso's ${OTHER_CONTENT[other]} setting instead of plain text. It's shown below and kept as it is.` : "Type the feedback exactly as you want it to appear";
+  $("#fTrigger").required = !isRegex;
+  $("#fTrigger").placeholder = isRegex ? "Uses a regex instead" : "";
   fillProgSelect($("#fProg"), c.programme);
   fillCritSelect(c.programme, c.criterion);
   fillGridSelects(c.programme, c.criterion, c.strand, c.level);
@@ -1184,8 +1224,8 @@ function openEdit(id, preset){
   }
   if (!id) suggestTrigger();
   validateEdit();
-  $("#dlgEdit").showModal();
-  setTimeout(()=> (id ? $("#fText") : $("#fText")).focus(), 30);
+  openDialog("#dlgEdit");
+  setTimeout(()=> ($("#fText").disabled ? $("#fProg") : $("#fText")).focus(), 30);
 }
 
 function slug(s){ return norm(s).replace(/^[a-e]:\s*/,"").replace(/[^a-z0-9]+/g," ").trim().split(" ").map(w=>w[0]).join("").slice(0,4); }
@@ -1265,7 +1305,7 @@ $("#dlgEdit").addEventListener("close", () => {
   };
   if (!data.strand) delete data.strand; if (!data.level) delete data.level; if (!data.year) delete data.year;
   if (editingId){ checkpoint("edit " + (data.triggers[0]||"comment")); const c = lib.comments.find(c=>c.id===editingId); delete c.strand; delete c.level; delete c.year; Object.assign(c, data); toast("Saved"); }
-  else { checkpoint("add " + (data.triggers[0]||"comment")); lib.comments.unshift(Object.assign({id:uid(), extra:{}}, data)); toast("Comment added"); }
+  else { checkpoint("add " + (data.triggers[0]||"comment")); lib.comments.unshift(Object.assign({id:uid(), extra:editingExtra}, data)); toast("Comment added"); }
   lib.isSample = false;
   save(); render();
 });
@@ -1277,7 +1317,8 @@ $("#btnDelete").addEventListener("click", () => {
 $("#btnDuplicate").addEventListener("click", () => {
   const c = lib.comments.find(x=>x.id===editingId);
   $("#dlgEdit").close("dup");
-  openEdit(null, {replace:c.replace, programme:c.programme, criterion:c.criterion, strand:c.strand, level:c.level, year:c.year, tags:[...c.tags], label:""});
+  const extra = structuredClone(c.extra || {}); delete extra.regex;   // the copy gets a trigger of its own
+  openEdit(null, {extra, replace:c.replace, programme:c.programme, criterion:c.criterion, strand:c.strand, level:c.level, year:c.year, tags:[...c.tags], label:""});
 });
 
 /* ================================================================== *
@@ -1288,7 +1329,7 @@ function openProgs(){
   const st = (p, c) => FB.strands(p, c).length ? " | " + FB.strands(p, c).join(", ") : "";
   $("#progText").value = lib.programmes.map(p => [p.name + lv(p), ...p.criteria.map(c=>"- "+c+st(p, c))].join("\n")).join("\n\n");
   $("#progWarn").replaceChildren();
-  $("#dlgProgs").showModal();
+  openDialog("#dlgProgs");
 }
 // Pairs renamed lines: names kept in both lists are fixed points; in each stretch between them,
 // exactly one old name and one new name means a rename. Returns a Map of old name to new name.
@@ -1327,29 +1368,46 @@ function pairRenames(oldNames, newNames){
   }
   return out;
 }
-$("#dlgProgs").addEventListener("close", () => {
-  if ($("#dlgProgs").returnValue !== "save") return;
-  checkpoint("edit programmes");
-  const progs = []; let cur = null;
-  // "Name | a, b, c": the part after | lists levels (programme) or strands (criterion)
-  // and "| years: MYP 3, MYP 5" after a programme adds the year switch
+// Reads the Programmes box. "Name | a, b, c": the part after | lists levels (programme) or strands (criterion),
+// and "| years: MYP 3, MYP 5" after a programme adds the year switch.
+function parseProgText(text){
+  const progs = [], errors = []; let cur = null;
   const list = t => t.split(",").map(x=>x.trim()).filter(Boolean);
   const split = line => {
     const [head, ...rest] = line.split("|"); let items = [], years = [];
     for (const r of rest){ const m = r.match(/^\s*years?\s*:(.*)$/i); if (m) years = list(m[1]); else items = list(r); }
     return [head.trim(), items, years];
   };
-  for (const raw of $("#progText").value.split("\n")){
-    const line = raw.trim(); if (!line) continue;
+  text.split("\n").forEach((raw, i) => {
+    const line = raw.trim(); if (!line) return;
     if (/^[-•*]\s*/.test(line)){
-      if (!cur) continue;
       const [cr, strands] = split(line.replace(/^[-•*]\s*/,""));
+      if (!cur) return errors.push(`Line ${i+1}: “${line}” is a criterion with no programme above it.`);
+      if (!cr) return errors.push(`Line ${i+1}: this criterion under “${cur.name}” has no name.`);
+      if (cur.criteria.includes(cr)) return errors.push(`Line ${i+1}: “${cr}” is listed twice under “${cur.name}”.`);
       cur.criteria.push(cr);
       if (strands.length) cur.strands[cr] = strands;
+      return;
     }
-    else { const [name, levels, years] = split(line); cur = {name, criteria: [], levels, strands: {}, years}; progs.push(cur); }
-  }
+    const [name, levels, years] = split(line);
+    if (!name) errors.push(`Line ${i+1}: this programme has no name.`);
+    else if (progs.some(p=>p.name===name)) errors.push(`Line ${i+1}: there are two programmes called “${name}”.`);
+    cur = {name, criteria: [], levels, strands: {}, years}; progs.push(cur);
+  });
   for (const p of progs){ if (!p.levels.length) delete p.levels; if (!Object.keys(p.strands).length) delete p.strands; if (!p.years.length) delete p.years; }
+  return {progs, errors};
+}
+function showProgErrors(){
+  const {errors} = parseProgText($("#progText").value);
+  $("#progWarn").replaceChildren(...errors.slice(0,3).map(m=>h("div",{class:"msg", role:"alert", style:"margin-bottom:6px"}, m)));
+  return errors.length;
+}
+$("#dlgProgs form").addEventListener("submit", e => { if (e.submitter && e.submitter.value === "save" && showProgErrors()) e.preventDefault(); });
+$("#progText").addEventListener("input", () => { if ($("#progWarn").childElementCount) showProgErrors(); });
+$("#dlgProgs").addEventListener("close", () => {
+  if ($("#dlgProgs").returnValue !== "save") return;
+  const {progs} = parseProgText($("#progText").value);
+  checkpoint("edit programmes");
   // Renames: match by position so renaming a line carries its comments along
   // Lines are matched by name first. Between two lines that kept their names, one old line and one new line
   // in the same spot count as a rename; anything else that disappeared counts as deleted.
@@ -1361,9 +1419,12 @@ $("#dlgProgs").addEventListener("close", () => {
     const critRenames = pairRenames(o.criteria, p.criteria);
     for (const [oc, nc] of critRenames) for (const c of lib.comments) if (c.programme===p.name && c.criterion===oc) c.criterion = nc;
     const oldCrit = cr => o.criteria.includes(cr) ? cr : [...critRenames].find(([, n]) => n === cr)?.[0];
+    // settings this box doesn't show (a task rubric's marker, a criterion's own levels) stay with the programme
+    for (const k of Object.keys(o)) if (!["name","criteria","levels","strands","years","critLevels"].includes(k)) p[k] = o[k];
+    if (o.critLevels){ const cl = {}; for (const cr of p.criteria){ const own = o.critLevels[oldCrit(cr)]; if (own) cl[cr] = own; } if (Object.keys(cl).length) p.critLevels = cl; }
     // renamed levels and strands carry their comments along too (matched by position)
     const ol = FB.levels(o), nl = FB.levels(p);
-    ol.forEach((x, j) => { const y = nl[j]; if (y && y !== x && !nl.includes(x)) for (const c of lib.comments) if (c.programme===p.name && c.level===x) c.level = y; });
+    ol.forEach((x, j) => { const y = nl[j]; if (y && y !== x && !nl.includes(x)) for (const c of lib.comments) if (c.programme===p.name && c.level===x && !(p.critLevels && p.critLevels[c.criterion])) c.level = y; });
     p.criteria.forEach(cr => {
       const oc = oldCrit(cr); if (oc == null) return;
       const os = FB.strands(o, oc), ns = FB.strands(p, cr);
@@ -1381,9 +1442,8 @@ $("#dlgProgs").addEventListener("close", () => {
     if (c.criterion && !p.criteria.includes(c.criterion) && (!o || o.criteria.includes(c.criterion))){ c.criterion = ""; moved++; }
   }
   lib.programmes = progs;
-  if (view.prog && !progs.some(p=>p.name===view.prog)){ view.prog = null; view.crit = null; }
-  else if (view.prog && view.crit != null && view.crit !== "" && !progs.find(p=>p.name===view.prog).criteria.includes(view.crit)) view.crit = null;
-  save(); render(); toast(moved ? `Programmes updated. ${moved} comment${moved>1?"s":""} from deleted lines moved to Unsorted or No Criterion. Undo brings them back.` : "Programmes updated");
+  fixView();
+  save(); render(); toast(moved ? `Programmes updated. ${moved} comment${moved>1?"s":""} from deleted lines moved to Unsorted or No Criterion. Undo brings them back.` : "Programmes updated", {label:"Undo", run:undo});
 });
 
 /* ================================================================== *
@@ -1427,15 +1487,17 @@ async function handleFiles(files, handle){
   const adv = comments.filter(c=>Object.keys(c.extra).length).length;
   if (adv) body.append(h("p",{class:"status",style:"margin:0"}, `${adv} comment${adv>1?"s use":" uses"} advanced Espanso settings (forms, variables and so on). Those settings are kept exactly as they are.`));
   if (errors.length) body.append(h("div",{class:"msg"}, "Couldn't read: " + errors.join("; ")));
-  if (lib.comments.length){
+  const has = lib.comments.length > 0 && !lib.isSample;   // the sample comments are not a bank to keep
+  if (has){
     body.append(h("p",{style:"margin:0"}, `You already have ${lib.comments.length} comments here. “Add to My Bank” keeps them and skips any duplicates; “Replace My Bank” starts over with this file (your current bank is kept as a backup you can restore).`));
     $("#btnMerge").style.display = "";
   } else $("#btnMerge").style.display = "none";
   // with a bank already here, Add to My Bank is the main button; Replace is a plain one
-  const has = !!lib.comments.length;
   $("#btnMerge").classList.toggle("primary", has);
   $("#btnReplace").classList.toggle("primary", !has);
-  $("#dlgImport").showModal();
+  $("#btnReplace").textContent = has ? "Replace My Bank" : "Import";
+  if (lib.isSample) body.append(h("p",{class:"status",style:"margin:0"}, "The sample comments will be cleared."));
+  openDialog("#dlgImport");
   (has ? $("#btnMerge") : $("#btnReplace")).focus();
 }
 $("#dlgImport").addEventListener("close", () => {
@@ -1455,6 +1517,20 @@ function mergeProgramme(mp){
     if (!(mine.strands[cr] && mine.strands[cr].length)) mine.strands[cr] = [...st];
   }
 }
+// Everything above "matches:" in a file, such as global_vars. Yours wins when both have the same name; returns the names that clashed.
+function mergeTop(mine, theirs){
+  const clash = [];
+  for (const [k, v] of Object.entries(theirs || {})){
+    if (!(k in mine) || mine[k] == null){ mine[k] = structuredClone(v); continue; }
+    if (!Array.isArray(mine[k]) || !Array.isArray(v)) continue;
+    for (const x of v){
+      const named = x && typeof x === "object" && x.name != null;
+      const old = mine[k].find(y => named ? y && y.name === x.name : JSON.stringify(y) === JSON.stringify(x));
+      if (!old) mine[k].push(structuredClone(x)); else if (JSON.stringify(old) !== JSON.stringify(x)) clash.push(x.name);
+    }
+  }
+  return clash;
+}
 function applyImport(p, v, opts = {}){
   if (!p || (v !== "merge" && v !== "replace")) return;
   // the automatic first-visit load leaves no Undo step (Undo would only empty the bank)
@@ -1464,7 +1540,8 @@ function applyImport(p, v, opts = {}){
     lib = emptyLib();
     if (p.meta && Array.isArray(p.meta.programmes) && p.meta.programmes.length) lib.programmes = p.meta.programmes;
     lib.comments = p.comments;
-    lib.top = Object.assign({}, ...p.results.map(r=>r.top));
+    lib.top = {}; for (const r of p.results) mergeTop(lib.top, r.top);
+    if (p.meta && p.meta.mypGridDone === true) lib.mypGridDone = true;   // a grid removed on purpose stays removed
     lib.fileName = p.results[0].fileName;
     fileHandle = p.handle;
     lib.dirty = !p.meta;  // freshly organized files should be exported once
@@ -1474,9 +1551,10 @@ function applyImport(p, v, opts = {}){
     let added = 0;
     for (const c of p.comments){ const k = c.triggers[0] + "\u0000" + c.replace; if (!seen.has(k)){ lib.comments.push(c); seen.add(k); added++; } }
     if (p.meta) for (const mp of p.meta.programmes || []) mergeProgramme(mp);
+    const clash = p.results.flatMap(r=>mergeTop(lib.top, r.top));
     lib.dirty = true; lib.isSample = false;
     const same = p.comments.length - added;
-    toast(`Added ${added} new comment${added===1?"":"s"}` + (same ? ` (${same} ${same===1?"was":"were"} already in your bank)` : ""), {label:"Undo", run:undo});
+    toast(`Added ${added} new comment${added===1?"":"s"}` + (same ? ` (${same} ${same===1?"was":"were"} already in your bank)` : "") + (clash.length ? `. Kept your own version of ${[...new Set(clash)].join(", ")}` : ""), {label:"Undo", run:undo});
   }
   for (const c of lib.comments) delete c.heading;
   ensureMYPGrid();
@@ -1487,6 +1565,8 @@ function applyImport(p, v, opts = {}){
  *  EXPORT FLOW
  * ================================================================== */
 const ESPANSO_DIR = "~/Library/Application Support/espanso/match/";
+// The strand tick box starts off each time Export is opened, so a full backup never carries over into the next Espanso file
+function startExport(){ if (!lib.comments.length) return toast("Nothing to export yet"); exportRubric = false; openExport(); }
 function openExport(){
   const yaml = toEspansoYaml();
   // sanity check: what we export must parse back to the same matches
@@ -1497,7 +1577,8 @@ function openExport(){
   const body = $("#exportBody"), foot = $("#exportFoot");
   body.replaceChildren(); foot.replaceChildren();
   const nameIn = h("input",{value: lib.fileName, class:"mono", spellcheck:"false"});
-  body.append(
+  const canSaveOver = !!(fileHandle && fileHandle.createWritable);
+  body.append(...[
     ok ? h("div",{class:"msg ok"}, `${withTrig} comments ready. The file has been checked and reads back correctly.` +
         (withTrig < list.length ? ` ${list.length-withTrig} comment${list.length-withTrig>1?"s have":" has"} no trigger and ${list.length-withTrig>1?"are":"is"} left out.` : ""))
        : h("div",{class:"msg"}, "Something went wrong building the file. Please don't install it, and let me know."),
@@ -1507,13 +1588,13 @@ function openExport(){
       h("span",null,`Include MYP Rubric Strand Comments (${nStrand}). Off by default: MVP Feedback uses them, Espanso doesn't. Tick it for a full backup.`)) : null,
     h("div",null, h("strong",null,"To use it with Espanso:"),
       h("ol",{class:"steps"},
-        h("li",null,"Click Download below. The file lands in your Downloads folder."),
+        h("li",null, canSaveOver ? `Click Save Over ${fileHandle.name} below to update your file where it is. If that file is already in your Espanso folder, you're done. Or click Download a Copy to put a new copy in your Downloads folder.` : "Click Download below. The file lands in your Downloads folder."),
         h("li",null,"In Finder, press ⌘⇧G and paste ", h("code",null,ESPANSO_DIR), " ", h("button",{type:"button", class:"btn ghost small", onclick:()=>copyText(ESPANSO_DIR, "Folder path copied")},"Copy Path"), " then press Return. That's the folder where Espanso keeps your comments."),
         h("li",null,"Drag the downloaded file into that folder. If a file with the same name is already there, choose Replace. (If your old comments are in a different file, move that old file out so the triggers don't appear twice.)"),
         h("li",null,"That's it. Espanso notices the change and reloads by itself within a few seconds.")
       )),
     h("p",{class:"status",style:"margin:0"}, nStrand > 0 && !exportRubric ? "This file leaves out the MYP rubric strand comments. To use it as a full backup, tick Include MYP Rubric Strand Comments above." : "This same file is also your backup: import it here any time and everything, including programmes and tags, comes back.")
-  );
+  ].filter(Boolean));
   const doDownload = () => {
     lib.fileName = nameIn.value.trim() || "comment-bank.yml";
     if (!/\.ya?ml$/i.test(lib.fileName)) lib.fileName += ".yml";
@@ -1523,7 +1604,7 @@ function openExport(){
   };
   // Return in the File name box downloads, the same as clicking Download
   nameIn.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); if (ok) doDownload(); } });
-  if (fileHandle && fileHandle.createWritable){
+  if (canSaveOver){
     foot.append(h("button",{type:"button", class:"btn", onclick:doDownload},"Download a Copy"),
       h("button",{type:"button", class:"btn primary", disabled:!ok, onclick: async () => {
         try { const w = await fileHandle.createWritable(); await w.write(yaml); await w.close(); markExported(); $("#dlgExport").close(); toast("Saved to " + fileHandle.name); }
@@ -1532,9 +1613,9 @@ function openExport(){
   } else {
     foot.append(h("button",{value:"close", class:"btn"},"Close"), h("button",{type:"button", class:"btn primary", disabled:!ok, onclick:doDownload},"Download"));
   }
-  if (!$("#dlgExport").open) $("#dlgExport").showModal();
+  openDialog("#dlgExport");
 }
-function markExported(){ lib.dirty = false; lib.lastExport = new Date().toISOString(); save(false); }
+function markExported(){ lib.dirty = false; lib.exportLeftOut = lib.comments.length - exportList().length; lib.lastExport = new Date().toISOString(); save(false); }
 
 /* ================================================================== *
  *  SAVE AS PDF: a printable page, grouped by programme and criterion.
@@ -1564,7 +1645,7 @@ function openPdf(){
     h("input",{type:"checkbox", value:g.name, checked:true}),
     g.name || "Unsorted", h("span",{class:"count"}, `(${g.comments.length})`))));
   $("#btnPdfGo").disabled = false;
-  $("#dlgPdf").showModal();
+  openDialog("#dlgPdf");
 }
 function buildPrintView(title, footer, chosen){
   const pv = $("#printView");
@@ -1601,13 +1682,26 @@ function printPdf(){
   if (!chosen.length) return;   // the button is greyed out when nothing is ticked
   try { localStorage.setItem(PDF_KEY, JSON.stringify({title, footer, orient})); } catch(e){}
   buildPrintView(title, footer, chosen);
-  $("#pageStyle").textContent = `@page{size:${orient};margin:12mm 12mm 12mm;@bottom-center{content:counter(page) " of " counter(pages);font:9pt -apple-system,Arial,sans-serif;color:#555}}`;
+  setPageStyle(orient);
+  printReady = true;
   $("#dlgPdf").close();
   const oldTitle = document.title;
   document.title = title;   // becomes the suggested PDF file name
   const done = () => { document.title = oldTitle; window.removeEventListener("afterprint", done); };
   window.addEventListener("afterprint", done);
   setTimeout(() => window.print(), 50);
+}
+// ⌘P (or File → Print) prints the whole bank, with the title, footer and orientation used last time
+let printReady = false;
+window.addEventListener("beforeprint", () => {
+  if (printReady) return;
+  const s = pdfSettings();
+  buildPrintView(s.title || "Comment Bank", s.footer, pdfGroups().map(g=>g.name));
+  setPageStyle(s.orient);
+});
+window.addEventListener("afterprint", () => { printReady = false; });
+function setPageStyle(orient){
+  $("#pageStyle").textContent = `@page{size:${orient};margin:12mm 12mm 12mm;@bottom-center{content:counter(page) " of " counter(pages);font:9pt -apple-system,Arial,sans-serif;color:#555}}`;
 }
 
 /* ================================================================== *
@@ -1623,7 +1717,8 @@ function toast(msg, action){
   const t = $("#toast"); t.replaceChildren(h("span",null,msg));
   if (action) t.append(h("button",{type:"button", onclick:()=>{ t.classList.remove("show"); action.run(); }}, action.label));
   t.classList.add("show"); clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=>t.classList.remove("show"), action ? 6000 : 1800);
+  // long messages stay up long enough to read
+  toastTimer = setTimeout(()=>t.classList.remove("show"), Math.max(action ? 6000 : 1800, Math.min(12000, 1000 + msg.length * 60)));
 }
 function alertBox(msg){ alert(msg); }
 
@@ -1762,14 +1857,14 @@ function loadSample(){
 }
 
 $("#btnAdd").addEventListener("click", () => openEdit(null));
-$("#btnWarnExport").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to export yet"); openExport(); });
+$("#btnWarnExport").addEventListener("click", startExport);
 $("#btnUndo").addEventListener("click", undo);
 $("#btnRedo").addEventListener("click", redo);
 // another tab saved the bank: say so, so this tab doesn't overwrite it unnoticed
 window.addEventListener("storage", e => { if (e.key === STORE_KEY) $("#otherTabWarn").hidden = false; });
 $("#btnReloadTab").addEventListener("click", () => location.reload());
 $("#btnImport").addEventListener("click", pickFile);
-$("#btnExport").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to export yet"); openExport(); });
+$("#btnExport").addEventListener("click", startExport);
 $("#btnGetMVPFeedback").addEventListener("click", downloadMVPFeedback);
 $("#btnPdf").addEventListener("click", () => { if (!lib.comments.length) return toast("Nothing to save yet"); openPdf(); });
 // Return in the Title or Footer box prints, the same as clicking Save as PDF
@@ -1778,7 +1873,7 @@ $("#pdfProgs").addEventListener("change", () => { $("#btnPdfGo").disabled = !$("
 // ✕ and Cancel close without saving. They are plain buttons, so Return in a box uses the dialog's main button (Save) instead
 for (const b of document.querySelectorAll("[data-close]")) b.addEventListener("click", () => b.closest("dialog").close("cancel"));
 let qTimer;
-$("#q").addEventListener("input", e => { clearTimeout(qTimer); qTimer = setTimeout(()=>{ view.q = e.target.value.trim(); renderContent(); }, 80); });
+$("#q").addEventListener("input", e => { clearTimeout(qTimer); qTimer = setTimeout(()=>{ view.q = e.target.value.trim(); if (view.q && view.dupes) setView({}); else renderContent(); }, 80); });
 document.addEventListener("keydown", e => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"){ e.preventDefault(); $("#q").focus(); $("#q").select(); }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "n" && !document.querySelector("dialog[open]")){ e.preventDefault(); openEdit(null); }

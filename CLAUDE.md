@@ -11,13 +11,6 @@ Mike asked, from Workflow HQ, for new reviewer work in this repo. **Builder only
 3. Write the briefs Mike picks to `docs/review/` and add their rows to `QUEUE.md` (briefs need no "go").
 4. **Delete this whole section** in the same commit, so the Workflow HQ page stops showing "Reviewer work asked for". If Mike picks none, still delete it.
 
-## Check Reviews From Workflow HQ (16 Dec 2026)
-
-Mike asked, from Workflow HQ, for the finished reviewer work in this repo to be checked. **Builder only** (reviewers skip this section). On resume, before other work:
-
-1. Check each finished review waiting in `docs/review/QUEUE.md` and any open reviewer PRs (when asked: brief 12 (PR #68), brief 13 (PR #69)): check each finding, merge what's good and plan fixes for what it found. Build after Mike's "go".
-2. **Delete this whole section** in the same commit as the queue update, so the Workflow HQ page stops showing "Review check asked for". If nothing is waiting any more, still delete it.
-
 @AGENTS.md
 
 **Read `AGENTS.md` first** (the project, Mike's hard rules, branches); Claude Code loads it through the line above. This file is for the **builder**: the one session Mike is building with, normally Claude in his claude.ai Project or Claude Code.
@@ -30,7 +23,7 @@ Mike asked, from Workflow HQ, for the finished reviewer work in this repo to be 
 
 ## Build and Check
 
-There is no build step and no test suite yet. To check a change, open `index.html` in a browser (or serve the folder, e.g. `python3 -m http.server`) and try import, search, add, edit, delete, undo/redo, start over and export with the sample file `MVP Espanso Comment Bank 2026-11-05.yaml`. Check the browser console for errors.
+There is no build step. Run `node test/browser.js` after every change to `index.html` (25 or so tests in Chromium, about 5 seconds; add words from a test's name to run just that one), and add a test for each bug fixed. For anything it doesn't cover, open `index.html` in a browser (or serve the folder, e.g. `python3 -m http.server`) and try import, search, add, edit, delete, undo/redo, start over and export with the sample file `MVP Espanso Comment Bank 2026-11-05.yaml`. Check the browser console for errors.
 
 ## Lessons Learned
 
@@ -38,6 +31,8 @@ Add one line each time something goes wrong.
 
 - Cloud sessions can't reach `github.io` or change repo settings (such as turning on Pages). Ask Mike to check the live page and change settings himself.
 - Mike's triggers start with a backslash (`\www`, `\d1m`), and he repeats some on purpose (`\di`, `\dii`) so Espanso shows a pick list. Never block or "fix" duplicate triggers.
+- Safari keeps a dialog's old answer when Esc closes it: always open dialogs with `openDialog()`, never `showModal()` (24 Dec 2026).
+- `body.append(null)` prints the word "null": filter optional parts out first, or use `h()` (24 Dec 2026).
 - Merging needs Mike's explicit "go" for that merge; ask with a pop-up.
 - Never commit anyone's real comment bank into MVP Feedback: the web app adds it to the zip in the browser. The one exception, by Mike's choice (3 Dec 2026): his own bank, `extension/mvp_espanso.yaml` in `mvpoirier/mvp-feedback`. Since 14 Dec 2026 this app no longer reads it: the two apps keep separate banks, and Espanso Helper's own default is `mvp_espanso.yaml` in this repo (Espanso comments only, no rubric comments). To update the default, replace that file with Mike's new one after his go.
 

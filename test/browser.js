@@ -1,0 +1,186 @@
+"use strict";
+/* Browser tests for Espanso Helper. Run from anywhere: node test/browser.js
+ * Needs Playwright with Chromium (npm i -g playwright && npx playwright install chromium; already there in Claude's cloud sessions).
+ * Each test opens the app fresh, on its default bank, in its own private browser window. Takes about 10 seconds. */
+const {chromium} = require("playwright");
+const http = require("http"), fs = require("fs"), path = require("path"), assert = require("assert/strict");
+const ROOT = path.join(__dirname, "..");
+const TYPES = {".html":"text/html", ".js":"text/javascript", ".svg":"image/svg+xml", ".png":"image/png"};
+
+const tests = [];
+const test = (name, run, opts) => tests.push({name, run, opts});
+const Y = (t, r) => `matches:\n  - trigger: "${t}"\n    replace: "${r}"\n`;
+const bank = p => p.evaluate(() => lib.comments.map(c => c.triggers[0]));
+const settle = p => p.waitForTimeout(80);   // dialogs report their answer just after they close
+const offer = (p, yaml, handle) => p.evaluate(([y, hn]) => handleFiles([new File([y], hn || "x.yml")], hn ? {name:hn, createWritable(){}} : null), [yaml, handle]);
+const load = async (p, yaml, button, handle) => { await offer(p, yaml, handle); await p.click(button); await settle(p); };
+const roundTrip = async p => { await load(p, await p.evaluate(() => { exportRubric = true; return toEspansoYaml(); }), "#btnReplace"); };
+
+test("first visit loads the default bank with nothing to undo", async p => {
+  assert.equal((await bank(p)).length, await p.evaluate(() => shipped.n));
+  assert.ok(await p.isDisabled("#btnUndo"));
+});
+test("export and import give back the same bank", async p => {
+  const get = () => p.evaluate(() => JSON.stringify([lib.programmes, lib.comments.map(({id, ...c}) => c)]));
+  await p.evaluate(() => { addMYPStarter(lib.programmes.find(x => x.name === "MYP Sciences")); toggleFav(lib.comments[2]); });
+  const before = JSON.parse(await get()); await roundTrip(p); const after = JSON.parse(await get());
+  const byKey = l => l.map(c => JSON.stringify(Object.entries(c).filter(([, v]) => v !== undefined).sort())).sort();
+  assert.deepEqual(after[0], before[0]); assert.deepEqual(byKey(after[1]), byKey(before[1]));
+});
+// Safari leaves returnValue alone on Esc, which close() with no answer imitates
+test("Esc after an earlier Save cancels (as Safari closes it)", async p => {
+  await p.evaluate(() => openEdit(lib.comments[0].id)); await p.click("#btnSave"); await settle(p);
+  await p.evaluate(() => openEdit(lib.comments[1].id)); await p.fill("#fText", "OOPS");
+  await p.evaluate(() => dlgEdit.close()); await settle(p);
+  assert.notEqual(await p.evaluate(() => lib.comments[1].replace), "OOPS");
+});
+test("Esc after an earlier Replace cancels the import", async p => {
+  await load(p, Y(":one", "one"), "#btnReplace");
+  await offer(p, Y(":two", "two")); await p.evaluate(() => dlgImport.close()); await settle(p);
+  assert.deepEqual(await bank(p), [":one"]);
+});
+const ADV = `global_vars:\n  - {name: g1, type: echo, params: {echo: hi}}\nmatches:\n  - {trigger: ":img", image_path: "/a.png"}\n  - {trigger: ":md", markdown: "**x**"}\n  - {trigger: ":h", html: "<b>x</b>"}\n  - {trigger: ":f", form: "n [[a]]"}\n  - {regex: "a(b)", replace: "R"}\n  - {trigger: ":g", replace: "{{g1}}"}\n  - {trigger: ":e", replace: ""}\n`;
+test("image, Markdown, HTML, form and regex comments export unchanged", async p => {
+  await load(p, ADV, "#btnReplace");
+  const back = await p.evaluate(() => jsyaml.load(toEspansoYaml())), src = await p.evaluate(y => jsyaml.load(y), ADV);
+  const s = l => l.map(m => JSON.stringify(Object.entries(m).sort())).sort();
+  assert.deepEqual(s(back.matches), s(src.matches)); assert.deepEqual(back.global_vars, src.global_vars);
+});
+test("form and regex comments can be filed in a programme", async p => {
+  await load(p, ADV, "#btnReplace");
+  for (const k of ["form", "regex", "image_path"]){
+    await p.evaluate(k => openEdit(lib.comments.find(c => c.extra[k] != null).id), k);
+    await p.selectOption("#fProg", "General"); await p.click("#btnSave"); await settle(p);
+    assert.equal(await p.evaluate(k => lib.comments.find(c => c.extra[k] != null).programme, k), "General");
+  }
+});
+test("Duplicate keeps a comment's variables", async p => {
+  await load(p, 'matches:\n  - trigger: ":d"\n    replace: "Hi {{x}}"\n    vars: [{name: x, type: date}]\n', "#btnReplace");
+  await p.evaluate(() => openEdit(lib.comments[0].id)); await p.click("#btnDuplicate"); await p.click("#btnSave"); await settle(p);
+  assert.equal(await p.evaluate(() => lib.comments.filter(c => c.extra.vars).length), 2);
+});
+test("Add to My Bank brings shared variables, and yours win a clash", async p => {
+  await load(p, ADV, "#btnMerge");
+  assert.equal(await p.evaluate(() => lib.top.global_vars.length), 1);
+  await load(p, 'global_vars:\n  - {name: g1, type: echo, params: {echo: other}}\n  - {name: g2, type: echo, params: {echo: b}}\n' + Y(":n", "n"), "#btnMerge");
+  assert.deepEqual(await p.evaluate(() => lib.top.global_vars.map(v => v.name + v.params.echo)), ["g1hi", "g2b"]);
+  assert.match(await p.textContent("#toast"), /own version of g1/);
+});
+test("Undo after opening another file goes back to the file you had", async p => {
+  await load(p, Y(":a", "a"), "#btnReplace", "A.yml"); await load(p, Y(":b", "b"), "#btnReplace", "B.yml");
+  await p.click("#btnUndo"); await p.click("#btnExport");
+  assert.match(await p.textContent("#exportFoot"), /Save Over A\.yml/); assert.match(await p.textContent("#exportBody"), /Click Save Over A\.yml/);
+  await p.click("#dlgExport [data-close]"); await p.click("#btnRedo"); await p.click("#btnExport");
+  assert.match(await p.textContent("#exportFoot"), /Save Over B\.yml/);
+});
+test("Programmes box keeps a task rubric's settings, through a rename too", async p => {
+  const meta = {v:1, programmes:[{name:"T", criteria:["B: x"], task:true, levels:["1–2"], critLevels:{"B: x":["1","2"]}, strands:{"B: x":["i"]}}], items:{}};
+  await load(p, "# comment-bank-meta: " + JSON.stringify(meta) + "\n" + Y(":z", "z"), "#btnReplace");
+  await p.evaluate(() => openProgs()); await p.fill("#progText", (await p.inputValue("#progText")).replace("B: x", "B: new")); await p.click("#btnProgSave"); await settle(p);
+  const g = await p.evaluate(() => lib.programmes[0]); assert.equal(g.task, true); assert.deepEqual(g.critLevels, {"B: new":["1","2"]});
+});
+test("Programmes box refuses blank and repeated names", async p => {
+  const before = await p.evaluate(() => JSON.stringify(lib.programmes));
+  for (const [bad, msg] of [["General\n\nGeneral", /two programmes/], ["General\n- ", /no name/], ["| 1, 2", /no name/], ["- A", /no programme above/], ["G\n- A\n- A", /listed twice/]]){
+    await p.evaluate(() => openProgs()); await p.fill("#progText", bad); await p.click("#btnProgSave"); await settle(p);
+    assert.match(await p.textContent("#progWarn"), msg); await p.click("#dlgProgs [data-close]"); await settle(p);
+  }
+  assert.equal(await p.evaluate(() => JSON.stringify(lib.programmes)), before);
+});
+test("deleting a programme offers Undo, which brings its comments back", async p => {
+  const n = await p.evaluate(() => lib.comments.filter(c => c.programme === "General").length);
+  await p.evaluate(() => openProgs()); await p.fill("#progText", (await p.inputValue("#progText")).replace(/^General\n(- .*\n)+/, "")); await p.click("#btnProgSave"); await settle(p);
+  assert.equal(await p.evaluate(() => lib.comments.filter(c => !c.programme).length), n);
+  await p.click("#toast button"); assert.equal(await p.evaluate(() => lib.comments.filter(c => c.programme === "General").length), n);
+});
+test("undoing a rename while viewing that programme shows All Comments", async p => {
+  await p.evaluate(() => openProgs()); await p.fill("#progText", (await p.inputValue("#progText")).replace("DP Sciences", "IB Physics")); await p.click("#btnProgSave"); await settle(p);
+  await p.evaluate(() => setView({prog:"IB Physics"})); await p.click("#btnUndo");
+  assert.equal(await p.textContent(".toolbar h2"), "All Comments");
+});
+test("a partial export says so, and the strand box starts off each time", async p => {
+  await p.evaluate(() => addMYPStarter(lib.programmes.find(x => x.name === "MYP Sciences")));
+  await p.click("#btnExport"); await p.click("#exportFoot .primary"); assert.equal(await p.textContent("#status"), "Exported without 127 strand comments");
+  await p.click("#btnExport"); await p.check("#exportBody input[type=checkbox]"); await p.click("#exportFoot .primary"); assert.equal(await p.textContent("#status"), "All changes exported");
+  await p.click("#btnExport"); assert.equal(await p.isChecked("#exportBody input[type=checkbox]"), false);
+});
+test("Export box has no stray text", async p => {
+  await p.click("#btnExport"); assert.doesNotMatch(await p.textContent("#exportBody"), /null|undefined/);
+});
+test("double-clicking a button doesn't open Edit; double-clicking the comment does", async p => {
+  await p.evaluate(() => setView({prog:"DP Internal Assessment", crit:"Research design"}));
+  const open = () => p.evaluate(() => dlgEdit.open), order = () => p.evaluate(() => lib.comments.filter(c => c.criterion === "Research design").map(c => c.triggers[0]));
+  await p.locator(".card").first().getByText("Copy").dblclick(); await p.locator(".star").first().dblclick(); assert.equal(await open(), false);
+  await p.locator(".text").first().dblclick(); assert.equal(await open(), true);
+  await p.click("#dlgEdit [data-close]");
+  await p.evaluate(() => { document.querySelector("#content").scrollTop = 200; });
+  const was = await order(), b = await p.locator('.reorder button[data-dir="1"]').nth(3).boundingBox();
+  await p.mouse.dblclick(b.x + 5, b.y + 5); assert.equal(await open(), false);
+  assert.equal((await order()).indexOf(was[3]), 5);   // moved two places
+});
+test("search inside a programme points to matches elsewhere", async p => {
+  await p.evaluate(() => setView({prog:"General"})); await p.fill("#q", "uncertaint");
+  await p.getByRole("button", {name:"Search All Comments"}).click();
+  assert.match(await p.textContent(".toolbar .sub"), /^4 comments/); assert.equal(await p.locator(".grid-setup").count(), 0);
+});
+test("stars have their own Undo step", async p => {
+  await p.evaluate(() => { toggleFav(lib.comments[3]); toggleFav(lib.comments[4]); }); await p.click("#btnUndo");
+  assert.deepEqual(await p.evaluate(() => [3, 4].map(i => !!lib.comments[i].fav)), [true, false]);
+});
+test("dropping a comment where it was adds no Undo step", async p => {
+  const n = await p.evaluate(() => { setView({prog:"DP Internal Assessment", crit:"Data analysis"}); const g = lib.comments.filter(c => c.criterion === "Data analysis");
+    moveCommentTo(g[0].id, g[1].id, false); moveCommentTo(g[1].id, g[0].id, true); const none = undoStack.length; moveCommentTo(g[0].id, g[2].id, true);
+    return [none, undoStack.length, lib.comments.filter(c => c.criterion === "Data analysis").indexOf(g[0])]; });
+  assert.deepEqual(n, [0, 1, 2]);
+});
+test("importing over the samples doesn't keep them", async p => {
+  await p.evaluate(() => { lib.comments = []; loadSample(); }); await offer(p, Y(":mine", "mine"));
+  assert.equal(await p.isVisible("#btnMerge"), false); await p.click("#btnReplace"); await settle(p); assert.deepEqual(await bank(p), [":mine"]);
+});
+test("⌘P prints the bank as it is now", async p => {
+  const printed = () => p.evaluate(() => { dispatchEvent(new Event("beforeprint")); const t = printView.textContent; dispatchEvent(new Event("afterprint")); return t; });
+  assert.match(await printed(), /what went well/); await p.evaluate(() => { lib.comments[0].replace = "CHANGED"; }); assert.match(await printed(), /CHANGED/);
+});
+test("Save as PDF prints only the ticked programmes", async p => {
+  await p.evaluate(() => { window.print = () => { dispatchEvent(new Event("beforeprint")); window.got = printView.textContent; dispatchEvent(new Event("afterprint")); }; });
+  await p.click("#btnPdf"); for (const c of await p.locator("#pdfProgs input").all()) if (await c.getAttribute("value") !== "General") await c.uncheck();
+  await p.click("#btnPdfGo"); await p.waitForFunction(() => window.got); const t = await p.evaluate(() => got);
+  assert.match(t, /what went well/); assert.doesNotMatch(t, /D1D/);
+});
+test("the same comment in two programmes keeps both places", async p => {
+  await p.evaluate(() => { const c = (programme, criterion) => ({id:uid(), triggers:[":q"], replace:"same", label:"", programme, criterion, tags:[], extra:{}}); lib.comments = [c("Extended Essay", "E: Reflection"), c("General", "Strengths")]; });
+  await roundTrip(p); assert.deepEqual(await p.evaluate(() => lib.comments.map(c => c.programme).sort()), ["Extended Essay", "General"]);
+});
+test("a grid you removed stays removed after export and import", async p => {
+  await p.evaluate(() => { for (const q of lib.programmes){ delete q.levels; delete q.strands; delete q.years; } }); await roundTrip(p);
+  assert.equal(await p.evaluate(() => lib.programmes.filter(q => q.strands).length), 0);
+});
+test("Strand, Level and Year show only for a programme that has them", async p => {
+  const seen = () => p.evaluate(() => ["fGridRow", "fYearRow"].map(i => document.getElementById(i).offsetHeight > 0));
+  await p.evaluate(() => { setView({prog:"DP Sciences"}); openEdit(null); }); assert.deepEqual(await seen(), [false, false]);
+  await p.selectOption("#fProg", "MYP Sciences"); assert.deepEqual(await seen(), [true, true]);
+});
+test("phone width doesn't scroll sideways", async p => {
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+}, {viewport:{width:390, height:844}});
+
+(async () => {
+  const server = http.createServer((q, r) => {
+    const f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html"));
+    if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.writeHead(404).end();
+    r.writeHead(200, {"content-type":TYPES[path.extname(f)] || "text/plain; charset=utf-8"}).end(fs.readFileSync(f));
+  });
+  await new Promise(ok => server.listen(0, "127.0.0.1", ok));
+  const url = `http://127.0.0.1:${server.address().port}/index.html`, browser = await chromium.launch();
+  const only = process.argv[2], todo = tests.filter(t => !only || t.name.includes(only)), queue = [...todo]; let failed = 0;
+  const worker = async () => { for (let t; (t = queue.shift());){
+    const ctx = await browser.newContext({viewport:{width:1470, height:956}, ...t.opts}), p = await ctx.newPage(), errs = [];
+    p.setDefaultTimeout(5000); p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error") errs.push(m.text()); }); p.on("dialog", d => d.accept());
+    try { await p.goto(url); await p.waitForFunction(() => lib.comments.length > 0); await t.run(p); assert.deepEqual(errs, [], "page errors"); console.log("ok    " + t.name); }
+    catch (e){ failed++; console.log("FAIL  " + t.name + "\n      " + String(e.message).split("\n").slice(0, 12).join("\n      ")); }
+    await ctx.close();
+  } };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  await browser.close(); server.close();
+  console.log(`\n${todo.length - failed} of ${todo.length} passed`); process.exit(failed ? 1 : 0);
+})();
