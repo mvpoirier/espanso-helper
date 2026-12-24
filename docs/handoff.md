@@ -8,7 +8,7 @@ The first thing a new chat reads. Keep it current and short.
 - A first visit loads the default bank, `mvp_espanso.yaml` in this repo (64 Espanso comments, no rubric comments; Mike, 14 Dec 2026); a changed file is offered in a banner. MVP Feedback keeps its own separate bank and this app no longer reads it.
 - **Reorder comments** (14 Dec 2026): in a criterion's list each comment has ▲/▼ buttons and a drag handle; the order carries into the export and Save as PDF.
 - The app is `index.html` plus `vendor/js-yaml.min.js`. No build step. Tests: `node test/browser.js`.
-- **Audit of 24 Dec 2026:** batches A (data safety and export), B (everyday bugs) and D (upkeep, tests) are built. Batch C (look and layout) goes to Mike as mock-ups first. Findings and what was done: `docs/review/check-12-13.md`.
+- **Audit of 24 Dec 2026:** batches A (data safety and export), B (everyday bugs) and D (upkeep, tests) are built. Batch C (look): Mike chose A, Tidy Cards, desktop only; built the same day. Changes since the last export are counted in `lib.changes` (below 0 means Undos back past the export). Findings and what was done: `docs/review/check-12-13.md`.
 - Mac only (Windows out of scope, see `docs/plan.md`). Mac app: Safari **File → Add to Dock** (manifest and icon are in place).
 - Reviewer workflow is set up: `AGENTS.md`, `CLAUDE.md`, `REVIEWER.md`, `docs/review/`.
 - **UI and UX review (2026-12-10, Mike's choices of 9 Dec):** the **Feedback Builder is removed** (marking lives in MVP Feedback only). Grids, strands, levels, years and the built-in task rubrics all stay in the bank and the export; the builder's two set-up offers (Add MYP Starter Comments, Use the Codes in Your Comments) now show at the top of that programme's page (`gridSetup`). New **Cards or Compact** switch above the comment list (`listView`, remembered in this browser). Mike also chose to keep the two apps' own looks and names. Left for later from the review: the New Comment dialog's field order, counts with the year switch, the phone sidebar.
@@ -17,5 +17,5 @@ The first thing a new chat reads. Keep it current and short.
 
 ## Open Work (Priority Order)
 
-1. Batch C of the 24 Dec audit: New Comment box order, tighter cards, header at 1280 px, backup reminder, phone layout and bigger phone arrows, Programmes preview. Mock-ups first, then Mike picks.
-2. Reviewer briefs 01 to 13 are all Checked and their fixes are built, except 12's bigger phone arrows (batch C). The 24 Dec release has no fix-check brief yet.
+1. Later (Mike, 24 Dec): phone menu and bigger phone arrows, Programmes preview. Mock-ups are in the Workflow HQ project files, `espanso-polish-mockup/`.
+2. Reviewer briefs 01 to 13 are all Checked and their fixes are built, except 12's bigger phone arrows (Later). The two 24 Dec releases have no fix-check brief yet.

@@ -6,7 +6,7 @@ Checked by Claude (builder, Opus 5.6) on 2026-12-24 against `index.html` on `mai
 |---|---|---|---|
 | 12-1 | Dropping a comment where it was adds an empty Undo step | Confirmed | Built |
 | 12-2 | Include MYP Rubric Strand Comments stays ticked | Confirmed | Built: starts off each time Export opens |
-| 12-3 | Reorder arrows are small on a phone | Confirmed (Idea) | In the polish mock-ups (batch C) |
+| 12-3 | Reorder arrows are small on a phone | Confirmed (Idea) | Later (Mike, 24 Dec: polish is desktop only) |
 | 13-1 | Export step 1 says Download when Save Over is offered | Confirmed | Built |
 | 13-2 | README leaves `mvp_espanso.yaml` out of Files | Confirmed | Built |
 | 13-3 | README default-bank wording | Confirmed | Built |
