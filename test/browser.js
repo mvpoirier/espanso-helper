@@ -188,6 +188,39 @@ test("More Options says what is set, and New Comment fits a small laptop", async
   await p.selectOption("#fProg", "General"); assert.equal(await p.textContent("#fMoreSet"), ": Short Name");
   await p.fill("#fText", "Hello"); await p.click("#btnSave"); await settle(p); assert.equal(await p.evaluate(() => lib.comments[0].replace), "Hello");
 }, {viewport:{width:1280, height:800}});
+test("odd text survives export and import, and the file reads as plain YAML", async p => {
+  const odd = ["ends in a blank line\n\n", "\n", "line\u2028separator", "next\u0085line", "yes", "1e3", "- a: # b", " spaces ", "\t{{x}} \\www", "👩‍🏫"];
+  await p.evaluate(odd => { lib.comments = odd.map((t, i) => ({id:"i"+i, triggers:[":" + i + (t.trim() || "x")], replace:t, label:"", programme:"General", criterion:"Strengths", tags:["a\u2028b"], extra:{}})); }, odd);
+  const yaml = await p.evaluate(() => toEspansoYaml()); assert.doesNotMatch(yaml, /[\u2028\u0085]/);
+  await roundTrip(p); await roundTrip(p);
+  assert.deepEqual((await p.evaluate(() => lib.comments.map(c => c.replace))).sort(), [...odd].sort());
+  assert.ok(await p.evaluate(() => lib.comments.every(c => c.criterion === "Strengths")));
+});
+test("a cancelled edit can be picked up again", async p => {
+  await p.click("#btnAdd"); await p.fill("#fText", "half written"); await p.selectOption("#fProg", "General"); await p.keyboard.press("Escape"); await settle(p);
+  await p.getByRole("button", {name:"Keep Editing"}).click(); assert.equal(await p.inputValue("#fText"), "half written"); assert.equal(await p.inputValue("#fProg"), "General");
+  await p.keyboard.press("ControlOrMeta+Enter"); await settle(p); assert.equal(await p.evaluate(() => lib.comments[0].replace), "half written");
+  await p.evaluate(() => { toast("x"); openEdit(lib.comments[1].id); }); await p.keyboard.press("Escape"); await settle(p); assert.equal(await p.locator("#toast button").count(), 0);
+});
+test("a comment added elsewhere says where, and Show goes there", async p => {
+  await p.evaluate(() => { setView({prog:"General"}); openEdit(null); }); await p.fill("#fText", "new one"); await p.selectOption("#fProg", "Extended Essay"); await p.click("#btnSave"); await settle(p);
+  assert.match(await p.textContent("#toast"), /added to Extended Essay/); await p.click("#toast button"); assert.equal(await p.textContent(".toolbar h2"), "Extended Essay"); assert.equal(await p.locator(".card").count(), 1);
+});
+test("import warns when a trigger comes back with other wording", async p => {
+  await offer(p, Y("\\\\www", "reworded")); assert.match(await p.textContent("#importBody"), /1 trigger in this file already has different wording in your bank: \\www/);
+  await p.click("#dlgImport [data-close]"); await settle(p); await offer(p, await p.evaluate(() => toEspansoYaml())); assert.doesNotMatch(await p.textContent("#importBody"), /different wording/);
+});
+test("the count mentions comments for another year", async p => {
+  await p.evaluate(() => { setView({prog:"MYP Sciences"}); setYear(lib.programmes.find(x => x.name === "MYP Sciences"), "MYP 3"); });
+  assert.equal(await p.textContent(".toolbar .sub"), "23 comments, and 2 for another year");
+});
+test("the app opens offline after one visit, and online always loads the newest page", async p => {
+  await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller);
+  const app = p.url(); await p.goto(new URL("manifest.webmanifest", app).href); await p.goto(app);   // visiting another file mustn't replace the app's copy
+  await p.context().setOffline(true); await p.reload(); assert.equal(await p.evaluate(() => lib.comments.length), 64);
+  await p.context().setOffline(false);
+  await p.context().route("**/index.html", r => r.fulfill({contentType:"text/html", body:"<title>Newer</title><script>var lib={comments:[1]}</script>"})); await p.reload(); assert.equal(await p.title(), "Newer");
+});
 test("phone width doesn't scroll sideways", async p => {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.click("#btnMore"); const m = await p.locator("#moreMenu").boundingBox(); assert.ok(m.x >= 0 && m.x + m.width <= 390);
