@@ -2,15 +2,6 @@
 
 If your prompt says you are the reviewer, follow REVIEWER.md instead and ignore the builder rules below.
 
-## Request From Workflow HQ (15 Dec 2026)
-
-Mike asked, from Workflow HQ, for new reviewer work in this repo. **Builder only** (reviewers skip this section). On resume, before other work:
-
-1. Find what was built, released or changed since the newest brief in `docs/review/QUEUE.md` that no brief covers yet (releases, merged PRs, new features or content), plus any fixes or ideas worth a reviewer's time.
-2. Suggest reviewer briefs for them in **one multi-select pop-up** (recommended first), each with its effort level and Run with setup.
-3. Write the briefs Mike picks to `docs/review/` and add their rows to `QUEUE.md` (briefs need no "go").
-4. **Delete this whole section** in the same commit, so the Workflow HQ page stops showing "Reviewer work asked for". If Mike picks none, still delete it.
-
 @AGENTS.md
 
 **Read `AGENTS.md` first** (the project, Mike's hard rules, branches); Claude Code loads it through the line above. This file is for the **builder**: the one session Mike is building with, normally Claude in his claude.ai Project or Claude Code.
@@ -35,6 +26,8 @@ Add one line each time something goes wrong.
 - `body.append(null)` prints the word "null": filter optional parts out first, or use `h()` (24 Dec 2026).
 - Merging needs Mike's explicit "go" for that merge; ask with a pop-up.
 - Never commit anyone's real comment bank into MVP Feedback: the web app adds it to the zip in the browser. The one exception, by Mike's choice (3 Dec 2026): his own bank, `extension/mvp_espanso.yaml` in `mvpoirier/mvp-feedback`. Since 14 Dec 2026 this app no longer reads it: the two apps keep separate banks, and Espanso Helper's own default is `mvp_espanso.yaml` in this repo (Espanso comments only, no rubric comments). To update the default, replace that file with Mike's new one after his go.
+- Pasted text can hold invisible line separators (U+2028, U+2029, U+0085) that end a YAML `#` line early and break the whole file: anything written on a `#` line goes through `oneLine()` or has them removed (24 Dec 2026).
+- `sw.js` lists the files kept for offline use: add any new file the page loads to `FILES` (24 Dec 2026).
 
 ## Releasing
 

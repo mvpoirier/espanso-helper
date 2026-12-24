@@ -13,7 +13,7 @@ Built for teacher feedback comment banks (IB MYP and DP Sciences, DP Internal As
 - **Import** an existing Espanso `.yml` file (**More → Import .yml**, or drag the file onto the window).
 - **Organise** comments by programme and criterion, and add tags (tags you've used before show as chips under the Tags box: click one to add it). On first import it sorts comments using the headings already in your file.
 - **Search** comments, triggers and tags as you type (⌘K). Inside a programme it searches that programme, and offers **Search All Comments** when there are matches elsewhere.
-- **Add and edit** comments in a simple form. Strand, level, year and short name are under **More Options**, which says what is already set. It warns about triggers that clash or overlap.
+- **Add and edit** comments in a simple form. Strand, level, year and short name are under **More Options**, which says what is already set. It warns about triggers that clash or overlap. ⌘Return saves from any box. If you close the form with unsaved typing, **Keep Editing** brings it back, and if a new comment is filed on another page, **Show** takes you there.
 - **Copy** any comment to the clipboard with one click.
 - **Delete** a comment with its trash button, and **undo or redo** any change (⌘Z / ⇧⌘Z, or the arrows at the top).
 - **Start Over (Clear All)** at the bottom of the sidebar clears every comment (also undoable). If you tried the sample comments, **Clear Sample Comments** removes them.
@@ -67,10 +67,11 @@ To get it, click **Get MVP Feedback for Chrome** (bottom of the sidebar), then *
 - `myp-starter.js`: the original MYP Sciences starter comments.
 - `feedback-core.js`: the rubric grid rules (grids, years, ordering). MVP Feedback has its own copy; keep the two the same.
 - `mvp_espanso.yaml`: the built-in default comment bank (64 everyday comments, loaded on your first visit).
+- `sw.js`: keeps a copy of the app's files so it opens offline. It never handles your comments.
 - `test/browser.js`: automatic browser tests (`node test/browser.js`, needs Playwright).
 - `MVP Espanso Comment Bank 2026-11-05.yaml`: Mike's comment bank, handy for testing.
 
-It also works offline: download the repository and double-click `index.html`.
+After one visit the live page and the Dock app also open without the internet. Online, you always get the newest version. You can also download the repository and double-click `index.html`.
 
 Made by [Mike Poirier](https://mvpoirier.github.io/).
 
