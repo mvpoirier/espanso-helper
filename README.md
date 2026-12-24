@@ -14,6 +14,8 @@ Built for teacher feedback comment banks (IB MYP and DP Sciences, DP Internal As
 - **Organise** comments by programme and criterion, and add tags (tags you've used before show as chips under the Tags box: click one to add it). On first import it sorts comments using the headings already in your file.
 - **Search** comments, triggers and tags as you type (⌘K). Inside a programme it searches that programme, and offers **Search All Comments** when there are matches elsewhere.
 - **Add and edit** comments in a simple form. Strand, level, year and short name are under **More Options**, which says what is already set. It warns about triggers that clash or overlap. ⌘Return saves from any box. If you close the form with unsaved typing, **Keep Editing** brings it back, and if a new comment is filed on another page, **Show** takes you there.
+- **Select** (above the list) puts a tick box on every comment. Tick the ones you want (Shift-click ticks everything in between), then use the bar at the bottom to move them, add or remove a tag, or delete them. Each action is one Undo. Only comments on show can be selected.
+- **Tag list:** **Edit** beside Tags renames a tag on every comment, joins two tags into one, or removes a tag.
 - **Copy** any comment to the clipboard with one click.
 - **Delete** a comment with its trash button, and **undo or redo** any change (⌘Z / ⇧⌘Z, or the arrows at the top).
 - **Start Over (Clear All)** at the bottom of the sidebar clears every comment (also undoable). If you tried the sample comments, **Clear Sample Comments** removes them.

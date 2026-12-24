@@ -218,6 +218,32 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
 .yr-switch button:focus-visible,.seg button:focus-visible,.list.compact button:focus-visible,.list.compact .text:focus-visible{outline-offset:-2px}
 @media (max-width:760px){ .list.compact .card{flex-wrap:wrap;gap:4px 8px} .list.compact .card-top{max-width:none;flex:1;min-width:0;flex-wrap:wrap;overflow:visible} .list.compact .text{order:3;flex-basis:100%} }
 
+/* ---------- selecting several comments ---------- */
+.pick{width:18px;height:18px;margin:0 4px 0 0;flex-shrink:0;accent-color:var(--accent)}
+.picking .card{cursor:pointer}
+.card.picked{border-color:var(--accent);background:var(--accent-soft)}
+.picking .content{padding-bottom:130px}
+.picking .toast{bottom:88px}
+.pick-bar{position:fixed;left:calc(50% + 130px);bottom:20px;transform:translateX(-50%);z-index:4;width:max-content;display:flex;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:0 12px 40px rgba(0,0,0,.28)}
+.pick-bar strong{margin-right:6px;font-variant-numeric:tabular-nums}
+.pick-bar .btn:disabled{opacity:.45;cursor:default}
+.pick-pop{position:absolute;bottom:calc(100% + 8px);left:104px;width:290px;max-width:100%;max-height:50vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.25);padding:12px;display:flex;flex-direction:column;gap:10px}
+.pick-pop .tags-cloud{padding:0}
+.tag-row{display:flex;gap:10px;align-items:center}
+.tag-row input{flex:1;min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.tag-row.gone input{text-decoration:line-through;opacity:.55}
+.tag-row .count{width:92px;color:var(--muted);font-size:13px;white-space:nowrap}
+.tag-row .btn{width:74px}
+.tag-note{font-size:12.5px;color:var(--accent);margin:-6px 0 0 2px}
+.tag-note:empty{display:none}
+@media (max-width:760px){
+  .pick-bar{left:10px;right:10px;transform:none;bottom:10px;width:auto;flex-wrap:wrap}
+  .pick-bar strong{width:100%}
+  .pick-pop{left:0}
+  .picking .content{padding-bottom:180px}
+  .picking .toast{bottom:140px}
+}
+
 /* ---------- printable comment bank (Save as PDF) ---------- */
 #printView{display:none}
 @media print{
@@ -343,6 +369,20 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
   </form>
 </dialog>
 
+<dialog id="dlgTags">
+  <form method="dialog">
+    <div class="dlg-head"><h3>Tags</h3><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+    <div class="dlg-body">
+      <p class="status" style="margin:0">Rename a tag to change it on every comment. Give two tags the same name to join them. Remove takes the tag off its comments; the comments stay.</p>
+      <div id="tagRows" style="display:contents"></div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button class="btn primary" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlgExport">
   <form method="dialog">
     <div class="dlg-head"><h3>Export for Espanso</h3><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
@@ -410,6 +450,7 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
 <div id="printView" aria-hidden="true"></div>
 <style id="pageStyle" media="print"></style>
 
+<div class="pick-bar" id="pickBar" role="group" aria-label="Selected comments" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script src="vendor/js-yaml.min.js"></script>
@@ -879,7 +920,7 @@ function renderStatus(){
   if (left) s.title = "Your last export left out the MYP rubric strand comments, so it isn't a full backup. To include them, tick Include MYP Rubric Strand Comments when you export.";
 }
 
-function setView(v){ view = Object.assign({}, VIEW0, {q:view.q}, v); render(); $("#content").scrollTop = 0; }
+function setView(v){ picked.clear(); view = Object.assign({}, VIEW0, {q:view.q}, v); render(); $("#content").scrollTop = 0; }
 
 function renderNav(){
   const nav = $("#nav"); nav.replaceChildren();
@@ -919,7 +960,7 @@ function renderNav(){
   });
   const tagCounts = allTags();
   if (tagCounts.length){
-    nav.append(h("div",{class:"nav-head"}, h("span",null,"Tags")));
+    nav.append(h("div",{class:"nav-head"}, h("span",null,"Tags"), h("button",{class:"btn ghost small", "aria-label":"Edit tags", onclick:()=>openTags()},"Edit")));
     nav.append(h("div",{class:"tags-cloud"}, tagCounts.map(([t,n]) =>
       h("button",{class:"tag"+(view.tag===t?" active":""), title:`${n} comment${n>1?"s":""}`, onclick:()=>setView({prog:view.prog, crit:view.crit, tag: view.tag===t?null:t})}, t))));
   }
@@ -952,7 +993,8 @@ function allTags(){
   return [...m.entries()].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0]));
 }
 
-function renderContent(){
+function renderContent(){ shownIds = []; renderList(); renderPickBar(); }
+function renderList(){
   const el = $("#content"); el.replaceChildren();
   if (!lib.comments.length){
     el.append(h("div",{class:"empty"},
@@ -970,6 +1012,9 @@ function renderContent(){
   let list = lib.comments.filter(c=>matches(c));
   const recent = view.recent ? recentComments() : null;
   if (recent){ const ids = new Set(list.map(c=>c.id)); list = recent.map(r=>r.c).filter(c=>ids.has(c.id)); }
+  // only comments on show can be selected, so nothing out of sight is ever changed
+  shownIds = list.map(c=>c.id);
+  for (const id of [...picked]) if (!shownIds.includes(id)) picked.delete(id);
   let title = "All Comments";
   if (view.fav) title = "★ Favourites";
   else if (view.recent) title = "🕘 Recently Used";
@@ -990,8 +1035,9 @@ function renderContent(){
     h("button",{class:"btn small primary", onclick:()=>pickFile()},"Import My File")));
   el.append(h("div",{class:"toolbar"},
     h("div",null, h("h2",null,title), h("div",{class:"sub"}, `${list.length} comment${list.length===1?"":"s"}${view.q?` matching “${view.q}”`:""}${otherYears?`, and ${otherYears} for another year`:""}`)),
-    view.unsorted ? h("span",{class:"sub"},"Open a comment to give it a programme and criterion.") : null,
-    h("div",{class:"tools"}, view.prog ? yearSwitch(lib.programmes.find(p=>p.name===view.prog)) : null, listSwitch())));
+    view.unsorted ? h("span",{class:"sub"},"Open a comment to give it a programme and criterion, or use Select to move several.") : null,
+    h("div",{class:"tools"}, view.prog ? yearSwitch(lib.programmes.find(p=>p.name===view.prog)) : null,
+      list.length || picking ? h("button",{type:"button", id:"btnSelect", class:"btn small" + (picking ? " primary" : ""), title:picking ? "" : "Move, tag or delete several comments at once", onclick:()=>setPicking(!picking)}, picking ? "Done Selecting" : "Select") : null, listSwitch())));
   if (view.prog && !view.q && !view.tag){ const box = gridSetup(lib.programmes.find(p=>p.name===view.prog)); if (box) el.append(box); }
   // a search inside one page says when there is more to find elsewhere
   const more = view.q ? lib.comments.filter(c=>matches(c, Object.assign({}, VIEW0, {q:view.q}))).length - list.length : 0;
@@ -1001,9 +1047,92 @@ function renderContent(){
   if (!list.length){ el.append(h("p",{class:"status"}, view.fav ? "No favourites yet. Click the ☆ on any comment to add it here." : "Nothing here yet.")); return; }
   const wrap = h("div",{class:"list" + (listView === "compact" ? " compact" + (view.prog && view.crit != null ? " in-prog" : "") : "")});
   // Order inside a criterion can be changed (it sets the order in the export and the PDF)
-  const canMove = !!(view.prog && view.crit != null && !view.q && !view.tag && list.length > 1);
+  const canMove = !picking && !!(view.prog && view.crit != null && !view.q && !view.tag && list.length > 1);
   list.forEach((c, i) => wrap.append(renderCard(c, recent ? recent.find(r=>r.c===c)?.t : null, canMove ? {i, last: list.length - 1} : null)));
   el.append(wrap);
+}
+
+/* ---------- Select: move, tag or delete several comments at once ---------- */
+let picking = false, picked = new Set(), shownIds = [], lastPicked = null, pickPop = null;
+function setPicking(on){ picking = on; picked.clear(); lastPicked = pickPop = null; renderContent(); $("#btnSelect")?.focus({preventScroll:true}); }
+function pickCard(id, range){
+  const on = !picked.has(id), a = shownIds.indexOf(lastPicked), b = shownIds.indexOf(id);
+  for (const x of range && a >= 0 ? shownIds.slice(Math.min(a, b), Math.max(a, b) + 1) : [id]) on ? picked.add(x) : picked.delete(x);
+  lastPicked = id; showPicked();
+}
+function showPicked(){
+  for (const card of document.querySelectorAll("#content .card")){ const on = picked.has(card.dataset.id); card.classList.toggle("picked", on); card.querySelector(".pick").checked = on; }
+  renderPickBar();
+}
+const pickedComments = () => lib.comments.filter(c=>picked.has(c.id));
+const nComments = n => `${n} comment${n===1?"":"s"}`;
+// one Undo step for the whole change. `change` returns false for a comment it left as it was
+function changePicked(label, done, change){
+  const changed = new Map();
+  for (const c of pickedComments()){ const copy = structuredClone(c); if (change(copy) !== false) changed.set(c.id, copy); }
+  const n = changed.size; pickPop = null;
+  if (!n){ renderPickBar(); return toast("Nothing changed"); }
+  checkpoint(label + " " + nComments(n));
+  lib.comments = lib.comments.map(c=>changed.get(c.id) || c);
+  lib.isSample = false; fixView(); save(); render();
+  toast(done(n), {label:"Undo", run:undo});
+}
+function movePicked(prog, crit){
+  const p = lib.programmes.find(x=>x.name===prog);
+  changePicked("move", n => `Moved ${nComments(n)} to ${prog ? prog + (crit ? " · " + crit : "") : "Unsorted"}`, c => {
+    if (c.programme === prog && c.criterion === crit) return false;
+    c.programme = prog; c.criterion = crit;
+    // a strand, level or year the new place doesn't have would be hidden there, so it is dropped
+    if (c.strand && !(p && FB.strands(p, crit).includes(c.strand))) delete c.strand;
+    if (c.level && !(p && FB.levels(p, crit).includes(c.level))) delete c.level;
+    if (c.year && !(p && FB.years(p).includes(c.year))) delete c.year;
+  });
+}
+function addTagPicked(text){
+  const tags = parseTags(text); if (!tags.length) return;
+  changePicked("tag", n => `Added ${tags.map(t=>"#"+t).join(", ")} to ${nComments(n)}`, c => { const more = tags.filter(t=>!c.tags.includes(t)); if (!more.length) return false; c.tags = [...c.tags, ...more]; });
+}
+function removeTagPicked(tag){
+  changePicked("untag", n => `Removed #${tag} from ${nComments(n)}`, c => { if (!c.tags.includes(tag)) return false; c.tags = c.tags.filter(t=>t!==tag); });
+}
+function deletePicked(){
+  const n = picked.size;
+  checkpoint("delete " + nComments(n));
+  lib.comments = lib.comments.filter(c=>!picked.has(c.id));
+  pickPop = null; fixView(); save(); render();
+  toast(`Deleted ${nComments(n)}`, {label:"Undo", run:undo});
+}
+function renderPickBar(){
+  if (!lib.comments.length || view.dupes) picking = false;
+  const bar = $("#pickBar"), n = picked.size, had = bar.contains(document.activeElement) && document.activeElement.dataset.k;
+  bar.hidden = !picking; document.body.classList.toggle("picking", picking); bar.replaceChildren();
+  if (!picking) return;
+  if (!n) pickPop = null;
+  const pop = (k, label) => h("button",{type:"button", "data-k":k, class:"btn small" + (pickPop === k ? " primary" : ""), disabled:!n, "aria-expanded":String(pickPop === k), onclick:()=>{ pickPop = pickPop === k ? null : k; renderPickBar(); bar.querySelector(".pick-pop :is(select,input,button)")?.focus(); }}, label);
+  const all = n > 0 && n === shownIds.length;
+  bar.append(h("strong",{role:"status"}, `${n} selected`),
+    h("button",{type:"button", "data-k":"all", class:"btn small", disabled:!shownIds.length, onclick:()=>{ picked = new Set(all ? [] : shownIds); showPicked(); }}, all ? "Select None" : `Select All ${shownIds.length}`),
+    pop("move","Move To ▾"), pop("add","Add Tag"), pop("remove","Remove Tag"),
+    h("button",{type:"button", "data-k":"delete", class:"btn small danger", disabled:!n, title:"Delete the selected comments (you can undo)", onclick:deletePicked}, "Delete"));
+  if (pickPop === "move"){
+    const prog = h("select",null, h("option",{value:""},"Unsorted"), lib.programmes.map(p=>h("option",{value:p.name},p.name))), crit = h("select");
+    const fill = () => { const p = lib.programmes.find(x=>x.name===prog.value); crit.replaceChildren(h("option",{value:""},"None"), ...(p ? p.criteria : []).map(x=>h("option",{value:x},x))); crit.disabled = !p; };
+    const first = pickedComments()[0]; prog.value = first.programme; fill(); crit.value = first.criterion;
+    // off until a place has been chosen, so a stray click can't take criteria off
+    const go = h("button",{type:"button", class:"btn small primary", disabled:true, onclick:()=>movePicked(prog.value, crit.value)}, `Move ${n === 1 ? "1 Comment" : n + " Comments"}`);
+    prog.addEventListener("change", ()=>{ fill(); go.disabled = false; }); crit.addEventListener("change", ()=>{ go.disabled = false; });
+    bar.append(h("div",{class:"pick-pop"}, h("label",{class:"f"},"Programme",prog), h("label",{class:"f"},"Criterion",crit), go));
+  } else if (pickPop === "add"){
+    const box = h("input",{placeholder:"Type a tag", spellcheck:"false"}), tags = allTags();
+    box.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing){ e.preventDefault(); addTagPicked(box.value); } });
+    bar.append(h("div",{class:"pick-pop"}, h("label",{class:"f"},"Tag", box), tags.length ? h("div",{class:"tags-cloud"}, tags.map(([t])=>h("button",{type:"button", class:"tag", onclick:()=>addTagPicked(t)}, "#"+t))) : null,
+      h("button",{type:"button", class:"btn small primary", onclick:()=>addTagPicked(box.value)}, "Add Tag")));
+  } else if (pickPop === "remove"){
+    const m = new Map(); for (const c of pickedComments()) for (const t of c.tags) m.set(t, (m.get(t)||0)+1);
+    bar.append(h("div",{class:"pick-pop"}, h("span",{class:"status"}, m.size ? "Click a tag to take it off the selected comments." : "The selected comments have no tags."),
+      m.size ? h("div",{class:"tags-cloud"}, [...m].map(([t,k])=>h("button",{type:"button", class:"tag", onclick:()=>removeTagPicked(t)}, `#${t} (${k})`))) : null));
+  }
+  if (had) bar.querySelector(`[data-k="${had}"]`)?.focus();
 }
 
 // Comments keep the order of lib.comments, which the export and the PDF follow inside each criterion.
@@ -1045,13 +1174,14 @@ function listSwitch(){
       onclick:()=>{ listView = v; try { localStorage.setItem(LISTVIEW_KEY, v); } catch(e){} renderContent(); }}, t)));
 }
 function renderCard(c, usedAt, mv){
-  const card = h("div",{class:"card clamp", "data-id":c.id});
+  const card = h("div",{class:"card clamp" + (picking && picked.has(c.id) ? " picked" : ""), "data-id":c.id});
   const where = [c.programme, c.year, c.criterion].filter(Boolean).join(" · ");
   const cell = c.strand || c.level ? [c.strand ? FB.rowLabel(c.criterion, c.strand) : "", c.level].filter(Boolean).join(" ") : "";
   const mvBtn = (dir, sym, label) => h("button",{type:"button", title:`Move ${label}`, "aria-label":`Move comment ${label}`, "data-dir":dir,
     // clicking fast: another comment may be under the pointer by now, so keep moving the one that was clicked first
     onclick:e=>{ const id = e.detail > 1 && lastMoved && lastMoved.dir === dir ? lastMoved.id : c.id; lastMoved = {id, dir}; moveComment(id, dir); }}, sym);
   card.append(h("div",{class:"card-top"},
+    picking ? h("input",{type:"checkbox", class:"pick", checked:picked.has(c.id), "aria-label":"Select " + (c.triggers[0] || "comment")}) : null,
     mv ? h("span",{class:"reorder"},
       h("span",{class:"grip", title:"Drag to move this comment", "aria-hidden":"true", draggable:"true", html:"⠿"}),
       mv.i > 0 ? mvBtn(-1,"▲","up") : null, mv.i < mv.last ? mvBtn(1,"▼","down") : null) : null,
@@ -1064,13 +1194,15 @@ function renderCard(c, usedAt, mv){
     usedAt ? h("span",{class:"used"}, "used " + agoText(usedAt)) : null));
   const other = !c.replace ? otherContent(c) : null;
   const text = h("div",{class:"text"}, other ? h("span",{class:"status"}, `${OTHER_CONTENT[other]}: ${String(c.extra[other]).trim()}`) : highlight(c.replace));
-  if (listView === "compact"){ text.title = "Click to show the whole comment. Double-click to edit."; text.setAttribute("tabindex","0"); text.setAttribute("role","button"); text.setAttribute("aria-expanded","false");
+  if (listView === "compact" && !picking){ text.title = "Click to show the whole comment. Double-click to edit."; text.setAttribute("tabindex","0"); text.setAttribute("role","button"); text.setAttribute("aria-expanded","false");
     const toggle = ()=>text.setAttribute("aria-expanded", String(card.classList.toggle("open")));
     text.addEventListener("click", toggle);
     text.addEventListener("keydown", e=>{ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); toggle(); } }); }
   card.append(text);
   const compact = listView === "compact";
   if (!compact && c.replace.length > 220) card.append(h("button",{class:"btn ghost small show-all", onclick:e=>{ card.classList.toggle("clamp"); e.target.textContent = card.classList.contains("clamp") ? "Show All" : "Show Less"; }},"Show All"));
+  // while selecting, a click anywhere on the card ticks it (Shift-click ticks everything in between)
+  if (picking){ card.addEventListener("mousedown", e=>{ if (e.shiftKey) e.preventDefault(); }); card.addEventListener("click", e=>{ if (!e.target.closest("button")) pickCard(c.id, e.shiftKey); }); return card; }
   // Cards keep their buttons on the top row; Compact has everything on one line
   (compact ? card : card.querySelector(".card-top")).append(h("div",{class:"card-actions"},
     other ? null : h("button",{class:"btn small", onclick:()=>{ copyText(c.replace); noteUsed(c); }},"Copy"),
@@ -1564,6 +1696,46 @@ $("#dlgProgs").addEventListener("close", () => {
 });
 
 /* ================================================================== *
+ *  TAGS DIALOG: rename, join or remove a tag on every comment
+ * ================================================================== */
+let tagRows = [];
+const tagName = r => r.gone ? null : r.box.value === r.tag ? r.tag : parseTags(r.box.value.replace(/,/g, " "))[0] || r.tag;   // an emptied box keeps the old name
+function openTags(was){
+  tagRows = allTags().map(([tag, n]) => {
+    const r = {tag, n, gone:!!was?.get(tag)?.gone, box:h("input",{value:was?.get(tag)?.text ?? tag, spellcheck:"false", autocomplete:"off", "aria-label":"Name for " + tag, oninput:()=>showTagRows()}), note:h("div",{class:"tag-note", role:"status"})};
+    r.btn = h("button",{type:"button", class:"btn small", onclick:()=>{ r.gone = !r.gone; showTagRows(); }});
+    r.row = h("div",{class:"tag-row"}, r.box, h("span",{class:"count"}, nComments(n)), r.btn);
+    return r;
+  });
+  $("#tagRows").replaceChildren(...tagRows.flatMap(r=>[r.row, r.note]));
+  showTagRows(); openDialog("#dlgTags");
+}
+function showTagRows(){
+  for (const r of tagRows){
+    const to = tagName(r), others = to ? tagRows.filter(x=>x !== r && tagName(x) === to) : [];
+    r.row.classList.toggle("gone", r.gone); r.box.disabled = r.gone;
+    r.btn.textContent = r.gone ? "Keep" : "Remove"; r.btn.classList.toggle("danger", !r.gone); r.btn.setAttribute("aria-label", (r.gone ? "Keep " : "Remove ") + r.tag);
+    const from = new Set([r, ...others].map(x=>x.tag));
+    r.note.textContent = r.gone ? `Comes off ${nComments(r.n)} when you save` : !r.box.value.trim() ? `Left empty, so it stays “${r.tag}”`
+      : to === r.tag ? "" : others.length ? `Joins with “${to}”: ${nComments(lib.comments.filter(c=>c.tags.some(t=>from.has(t))).length)} in all` : `“${r.tag}” becomes “${to}”`;
+  }
+}
+$("#dlgTags").addEventListener("close", () => {
+  const map = new Map(tagRows.map(r=>[r.tag, tagName(r)])), changed = [...map].filter(([a, b]) => a !== b);
+  if ($("#dlgTags").returnValue !== "save"){
+    if (changed.length){ const was = new Map(tagRows.map(r=>[r.tag, {text:r.box.value, gone:r.gone}])); toast("Tags not saved", {label:"Keep Editing", run:()=>openTags(was)}); }
+    return;
+  }
+  if (!changed.length) return toast("Nothing changed");
+  checkpoint("edit tags");
+  let n = 0;
+  for (const c of lib.comments) if (c.tags.some(t=>map.has(t) && map.get(t) !== t)){ c.tags = [...new Set(c.tags.map(t=>map.has(t) ? map.get(t) : t).filter(Boolean))]; n++; }
+  if (view.tag && map.has(view.tag)) view.tag = map.get(view.tag);
+  lib.isSample = false; fixView(); save(); render();
+  toast(`Tags updated on ${nComments(n)}`, {label:"Undo", run:undo});
+});
+
+/* ================================================================== *
  *  IMPORT FLOW
  * ================================================================== */
 async function pickFile(){
@@ -2022,7 +2194,11 @@ document.addEventListener("keydown", e => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"){ e.preventDefault(); $("#q").focus(); $("#q").select(); }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "n" && !document.querySelector("dialog[open]")){ e.preventDefault(); openEdit(null); }
   // ⌘Z / ⇧⌘Z (and Ctrl+Y) undo the bank, except while typing in a box, where they undo the typing
-  const typing = e.target.closest && e.target.closest("input, textarea, select, dialog[open]");
+  const typing = e.target.closest && e.target.closest("input:not(.pick), textarea, select, dialog[open]");
+  // Esc closes the bar's box first, then ends selecting (in the search box it is left alone)
+  if (e.key === "Escape" && picking && !document.querySelector("dialog[open]") && $("#moreMenu").hidden && e.target.id !== "q"){
+    if (pickPop){ const k = pickPop; pickPop = null; renderPickBar(); $("#pickBar").querySelector(`[data-k="${k}"]`).focus(); } else setPicking(false);
+  }
   if ((e.metaKey || e.ctrlKey) && !typing){
     const k = e.key.toLowerCase();
     if (k === "z" && !e.shiftKey){ e.preventDefault(); undo(); }
