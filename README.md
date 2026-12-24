@@ -8,22 +8,22 @@ Built for teacher feedback comment banks (IB MYP and DP Sciences, DP Internal As
 
 ## What It Does
 
-- **Starts with the MVP Comment Bank:** on your first visit it loads [Mike Poirier](https://mvpoirier.github.io/)'s own Espanso comment bank (64 everyday comments, kept in this app). The rubric comments and task rubrics belong to MVP Feedback, which keeps its own separate bank, so they are left out here. If the bank file changes, a banner offers **Add to My Bank** (adds new comments and any new criteria, and keeps a backup), **Replace My Bank** (your old one is kept as a backup) or **Ignore**. Undo straight after brings the offer back. After Start Over, **Load the MVP Comment Bank** brings it back.
+- **Starts with the MVP Comment Bank:** on your first visit it loads [Mike Poirier](https://mvpoirier.github.io/)'s own Espanso comment bank (64 everyday comments, kept in this app). The rubric comments and task rubrics belong to MVP Feedback, which keeps its own separate bank, so they are left out here. If the bank file changes, a banner offers **Add to My Bank** (adds new comments and any missing programmes or criteria, and keeps a backup), **Replace My Bank** (your old one is kept as a backup) or **Ignore**. Pressing Undo straight after **Add to My Bank** or **Replace My Bank** brings the offer back. After Start Over, **Load the MVP Comment Bank** brings it back.
 - **Reorder comments:** open a criterion and use the ▲/▼ buttons, or drag the ⠿ handle, to move a comment within its group. The order is kept in the exported file and in Save as PDF. Undo works.
 - **Import** an existing Espanso `.yml` file (button, or drag the file onto the window).
 - **Organise** comments by programme and criterion, and add tags (tags you've used before show as chips under the Tags box: click one to add it). On first import it sorts comments using the headings already in your file.
-- **Search** every comment, trigger and tag as you type (⌘K).
+- **Search** comments, triggers and tags as you type (⌘K). Inside a programme it searches that programme, and offers **Search All Comments** when there are matches elsewhere.
 - **Add and edit** comments in a simple form. It warns about triggers that clash or overlap.
 - **Copy** any comment to the clipboard with one click.
 - **Delete** a comment with its trash button, and **undo or redo** any change (⌘Z / ⇧⌘Z, or the arrows at the top).
 - **Start Over (Clear All)** at the bottom of the sidebar clears every comment (also undoable). If you tried the sample comments, **Clear Sample Comments** removes them.
 - **Restore Previous Bank** brings back the comments you had before your last Start Over or Replace My Bank, even after closing the page.
-- **Export for Espanso** to get a clean `.yml` file to put in your Espanso match folder. MYP rubric strand comments (used only by MVP Feedback) are left out unless you tick **Include MYP Rubric Strand Comments**; tick it for a full backup.
+- **Export for Espanso** to get a clean `.yml` file to put in your Espanso match folder. MYP rubric strand comments (used only by MVP Feedback) are left out unless you tick **Include MYP Rubric Strand Comments**; tick it for a full backup. The box starts off each time, and the line at the top right says when your last export left some out.
 - **Cards or Compact:** the switch above the list shows a card for each comment, or one line each (about three times as many per screen; click a line to read the whole comment). Your choice is remembered.
 - **Favourites:** click the ☆ on any comment. Your favourites have their own list in the sidebar, and go into MVP Feedback with your bank when you download it.
 - **Recently Used** lists the last 10 comments you copied (kept in this browser only).
 - **Same Wording** appears in the sidebar when two comments say exactly the same thing, or differ by just one word. Only the wording is checked, so triggers you repeat on purpose (like `\di`) are never flagged. Click **Keep Both** to stop flagging a pair.
-- **Save as PDF** to get a readable copy of your bank, grouped by programme and criterion, with each shortcut beside its comment. Choose a title, an optional footer, portrait or landscape, and which programmes to include, then pick **PDF → Save as PDF** in the print window.
+- **Save as PDF** to get a readable copy of your bank, grouped by programme and criterion, with each shortcut beside its comment. Choose a title, an optional footer, portrait or landscape, and which programmes to include, then pick **PDF → Save as PDF** in the print window. ⌘P prints the whole bank with the same settings.
 
 ## Rubric Grids
 
@@ -41,13 +41,13 @@ Everything runs in your browser. Your comments are never uploaded anywhere (the 
 
 ## Installing the Exported File
 
-1. Click **Export for Espanso**, then **Download**.
+1. Click **Export for Espanso**, then **Download** (or **Download a Copy**).
 2. In Finder press ⌘⇧G, paste `~/Library/Application Support/espanso/match/` and press Return.
 3. Drag the downloaded file in, replacing the old one. Espanso reloads by itself.
 
-In Chrome or Edge, if you opened the file with **Import .yml**, you can instead choose **Save Over** to write straight back to it.
+In Chrome or Edge, if you opened the file with **Import .yml**, you can instead choose **Save Over (file name)** to write straight back to it.
 
-The exported file keeps your programmes, criteria and tags on a single comment line (`# comment-bank-meta: ...`) that Espanso ignores, so importing it again restores everything. Advanced Espanso settings such as forms, regex matches and variables are kept exactly as they are. If you open Espanso Helper in two tabs and change the bank in one, the other shows a banner asking you to reload.
+The exported file keeps your programmes, criteria and tags on a single comment line (`# comment-bank-meta: ...`) that Espanso ignores, so importing it again restores everything. Advanced Espanso settings such as forms, images, Markdown, HTML, regex matches and variables are kept exactly as they are. **Add to My Bank** also brings in a file's shared variables (`global_vars`); if you both have one with the same name, yours is kept. If you open Espanso Helper in two tabs and change the bank in one, the other shows a banner asking you to reload.
 
 ## Use It Like a Mac App
 
@@ -62,9 +62,11 @@ To get it, click **Get MVP Feedback for Chrome** (bottom of the sidebar), then *
 ## Files
 
 - `index.html`: the whole app (HTML, CSS and JavaScript in one file).
-- `vendor/js-yaml.min.js`: [js-yaml](https://github.com/nodeca/js-yaml) 4.1.0 (MIT), used to read and write YAML.
+- `vendor/js-yaml.min.js`: [js-yaml](https://github.com/nodeca/js-yaml) 4.1.1 (MIT), used to read and write YAML.
 - `myp-starter.js`: the original MYP Sciences starter comments.
 - `feedback-core.js`: the rubric grid rules (grids, years, ordering). MVP Feedback has its own copy; keep the two the same.
+- `mvp_espanso.yaml`: the built-in default comment bank (64 everyday comments, loaded on your first visit).
+- `test/browser.js`: automatic browser tests (`node test/browser.js`, needs Playwright).
 - `MVP Espanso Comment Bank 2026-11-05.yaml`: Mike's comment bank, handy for testing.
 
 It also works offline: download the repository and double-click `index.html`.

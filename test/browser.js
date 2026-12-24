@@ -155,6 +155,11 @@ test("a grid you removed stays removed after export and import", async p => {
   await p.evaluate(() => { for (const q of lib.programmes){ delete q.levels; delete q.strands; delete q.years; } }); await roundTrip(p);
   assert.equal(await p.evaluate(() => lib.programmes.filter(q => q.strands).length), 0);
 });
+test("Strand, Level and Year show only for a programme that has them", async p => {
+  const seen = () => p.evaluate(() => ["fGridRow", "fYearRow"].map(i => document.getElementById(i).offsetHeight > 0));
+  await p.evaluate(() => { setView({prog:"DP Sciences"}); openEdit(null); }); assert.deepEqual(await seen(), [false, false]);
+  await p.selectOption("#fProg", "MYP Sciences"); assert.deepEqual(await seen(), [true, true]);
+});
 test("phone width doesn't scroll sideways", async p => {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
 }, {viewport:{width:390, height:844}});

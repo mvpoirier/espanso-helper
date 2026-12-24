@@ -19,7 +19,7 @@ The **prompt decides the role, not the model**.
 
 ## Checks
 
-There is no build step and no test suite yet. To check a change, open `index.html` in a browser (or serve the folder, e.g. `python3 -m http.server`) and try import, search, add, edit, delete, undo/redo, start over and export with the sample file `MVP Espanso Comment Bank 2026-11-05.yaml`. Check the browser console for errors.
+There is no build step. Run `node test/browser.js` after every change to `index.html` (25 or so tests in Chromium, about 5 seconds; add words from a test's name to run just that one), and add a test for each bug fixed. For anything it doesn't cover, open `index.html` in a browser (or serve the folder, e.g. `python3 -m http.server`) and try import, search, add, edit, delete, undo/redo, start over and export with the sample file `MVP Espanso Comment Bank 2026-11-05.yaml`. Check the browser console for errors.
 
 ## Mike's Hard Rules
 
