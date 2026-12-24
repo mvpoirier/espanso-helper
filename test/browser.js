@@ -221,6 +221,50 @@ test("the app opens offline after one visit, and online always loads the newest 
   await p.context().setOffline(false);
   await p.context().route("**/index.html", r => r.fulfill({contentType:"text/html", body:"<title>Newer</title><script>var lib={comments:[1]}</script>"})); await p.reload(); assert.equal(await p.title(), "Newer");
 });
+test("several files imported at once all bring their programmes", async p => {
+  const file = (name, trig) => p.evaluate(([name, trig]) => { const was = lib; lib = Object.assign(emptyLib(), {programmes:[{name, criteria:["C"]}], comments:[{id:"x", triggers:[trig], replace:trig, label:"", programme:name, criterion:"C", tags:[], extra:{}}]}); const y = toEspansoYaml(); lib = was; return y; }, [name, trig]);
+  const a = await file("Alpha", ":a"), b = await file("Beta", ":b"), plain = "matches:\n  # General\n" + Y(":c", "c").split("\n").slice(1).join("\n");
+  const both = async (list, button) => { await p.evaluate(l => handleFiles(l.map((y, i) => new File([y], i + ".yml")), null), list); await p.click(button); await settle(p); };
+  await both([a, b], "#btnMerge"); assert.deepEqual(await p.evaluate(() => lib.programmes.map(x => x.name).slice(-2)), ["Alpha", "Beta"]);
+  await both([a, b, plain], "#btnReplace"); assert.deepEqual(await p.evaluate(() => lib.programmes.map(x => x.name)), ["Alpha", "Beta", "General"]);
+  assert.equal(await p.evaluate(() => lib.comments.find(c => c.triggers[0] === ":c").programme), "General");
+  assert.match(await p.textContent("#status"), /1 change to export/);
+});
+test("Save Over keeps strand comments in a file that has them", async p => {
+  await p.evaluate(() => addMYPStarter(lib.programmes.find(x => x.name === "MYP Sciences")));
+  const full = await p.evaluate(() => { exportRubric = true; return toEspansoYaml(); });
+  await p.evaluate(y => handleFiles([new File([y], "full.yml")], {name:"full.yml", createWritable: async () => ({write: async t => { window.written = t; }, close: async () => {}})}), full);
+  await p.click("#btnReplace"); await settle(p);
+  const box = "#exportBody input[type=checkbox]", n = () => p.evaluate(() => jsyaml.load(written).matches.length);
+  await p.click("#btnExport"); assert.ok(await p.isChecked(box)); assert.match(await p.textContent("#exportBody"), /full\.yml already has them/);
+  await p.click("#exportFoot .primary"); await settle(p); const all = await n(); assert.equal(all, 191);
+  await p.click("#btnExport"); await p.uncheck(box); assert.match(await p.textContent("#exportBody"), /Save Over would take them out/); await p.click("#exportFoot .primary"); await settle(p); assert.equal(await n(), all - 127);
+  await p.click("#btnExport"); assert.equal(await p.isChecked(box), false);
+});
+test("Duplicate takes unsaved typing into the copy", async p => {
+  const was = await p.evaluate(() => { openEdit(lib.comments[0].id); return lib.comments[0].replace; });
+  await p.fill("#fText", "typed first"); await p.click("#btnDuplicate"); assert.equal(await p.inputValue("#fText"), "typed first");
+  await p.click("#btnSave"); await settle(p); assert.deepEqual(await p.evaluate(() => lib.comments.slice(0, 2).map(c => c.replace)), ["typed first", was]);
+});
+test("control characters in tags and headings stay out of the notes", async p => {
+  await p.evaluate(() => { lib.programmes[0].criteria.push("odd\u0007name"); Object.assign(lib.comments[0], {tags:["a\u0007b"], programme:lib.programmes[0].name, criterion:"odd\u0007name"}); });
+  const y = await p.evaluate(() => toEspansoYaml()); assert.doesNotMatch(y, /\u0007/);
+  await roundTrip(p); assert.ok(await p.evaluate(() => lib.comments.some(c => c.tags[0] === "a\u0007b" && c.criterion === "odd\u0007name")));
+});
+test("saving with nothing changed isn't a change; a closed Programmes box can be picked up again", async p => {
+  for (const open of ["openEdit(lib.comments[0].id)", "openProgs()"]){ await p.evaluate(open); await p.click("dialog[open] [value=save]"); await settle(p); assert.ok(await p.isDisabled("#btnUndo")); }
+  await p.evaluate(() => openProgs()); await p.fill("#progText", "Only\n- One"); await p.keyboard.press("Escape"); await settle(p);
+  await p.click("#toast button"); assert.equal(await p.inputValue("#progText"), "Only\n- One");
+});
+test("a connection that hangs opens the saved copy", async p => {
+  await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller);
+  await p.context().route("**/*", () => {}); await p.reload({timeout:8000}); assert.equal(await p.evaluate(() => lib.comments.length), 64);
+});
+test("the grid box fits a phone", async p => {
+  await p.setViewportSize({width:390, height:800});
+  await p.evaluate(() => setView({prog:"DP Internal Assessment"}));
+  const right = await p.locator(".grid-setup .btn").evaluateAll(l => l.map(b => b.getBoundingClientRect().right)); assert.ok(right.length && Math.max(...right) <= 390, String(right));
+});
 test("phone width doesn't scroll sideways", async p => {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.click("#btnMore"); const m = await p.locator("#moreMenu").boundingBox(); assert.ok(m.x >= 0 && m.x + m.width <= 390);

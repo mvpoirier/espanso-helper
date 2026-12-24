@@ -107,11 +107,13 @@ Chromium through Playwright, on a local copy of the site. `node test/browser.js`
 
 | # | Verdict | Reason |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
-| 7 | | |
-| 8 | | |
+| 1 | Confirmed | Every file's programmes come in, plain files are still sorted by their headings, and joining files counts as a change to export. |
+| 2 | Confirmed | The box starts ticked only when the open file already holds strand comments, and says why. |
+| 3 | Confirmed | The copy starts from what is in the boxes; the first comment stays as saved. |
+| 4 | Confirmed | Both lines are cleaned, and the Export check now compares every trigger and text. |
+| 5 | Confirmed | Built. |
+| 6 | Partly built | the Programmes box and an existing comment's drop-downs are covered. Moving keyboard focus to the button is not, because it would take focus away from the list. |
+| 7 | Confirmed | Built. |
+| 8 | Partly built | the saved copy opens after 4 seconds, and its other files then come from the saved copy too. Versioned file addresses are not built. |
+
+**YAML reader:** Espanso 2.3.0 uses `serde_yaml` 0.8.17 and its development version uses `serde_norway` 0.9 (from their `Cargo.toml` files), so finding 4 matters for the next Espanso. Both libraries read 40 of 40 stress-test exports with matching triggers and text.

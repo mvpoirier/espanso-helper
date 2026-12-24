@@ -193,6 +193,7 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
 .yr-switch.in-nav button{padding:3px 10px;font-size:12px}
 
 /* ---------- rubric grid set-up box, switches ---------- */
+.grid-setup .btn{white-space:normal;max-width:100%;text-align:left}
 .grid-setup{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--accent-soft);color:var(--ink);border-radius:var(--radius);padding:10px 14px;margin-bottom:14px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-shrink:0}
 .seg button{border:0;border-right:1px solid var(--line);background:var(--panel);padding:4px 10px;font-size:12.5px}
@@ -440,6 +441,7 @@ let lib = emptyLib();
 const VIEW0 = {prog:null, crit:null, tag:null, unsorted:false, fav:false, recent:false, dupes:false};
 let view = Object.assign({}, VIEW0, {q:""});
 let editingId = null, editingExtra = {};
+let strandFiles = new WeakSet();   // opened files that hold MYP strand comments, so Save Over never quietly takes them out
 let fileHandle = null;      // Chrome/Edge only: the file the user opened, so we can save back to it
 let pendingImport = null;
 
@@ -792,7 +794,7 @@ function toEspansoYaml(){
   for (const key of keys){
     const [p,cr] = key.split("\u0000");
     const title = p ? (cr ? `${p} · ${cr}` : `${p} · (no criterion)`) : "Unsorted";
-    out += `\n  # ==== ${title.replace(/[\u0085\u2028\u2029]/g, " ")} ====\n`;
+    out += `\n  # ==== ${noteText(title)} ====\n`;
     for (const c of groups.get(key)){
       const k0 = exportKey(c); if (!k0) continue;
       items[nthKey(metaKey(k0, c.replace))] = {p:c.programme||undefined, c:c.criterion||undefined, t:c.tags.length?c.tags:undefined,
@@ -802,7 +804,7 @@ function toEspansoYaml(){
       if (c.replace || !otherContent(c)) m.replace = c.replace;
       if (c.label) m.label = c.label;
       Object.assign(m, c.extra || {});
-      if (c.tags.length) out += `  # tags: ${c.tags.join(", ").replace(/[\u0085\u2028\u2029]/g, " ")}\n`;
+      if (c.tags.length) out += `  # tags: ${noteText(c.tags.join(", "))}\n`;
       // text ending in blank lines is written in quotes: as a block, the empty line before the next heading would join it
       const blankEnd = /(\\n\\n|"\\n)"/.test(JSON.stringify(m));
       out += indent(jsyaml.dump([m], blankEnd ? Object.assign({forceQuotes:true}, dumpOpts) : dumpOpts), "  ");
@@ -814,7 +816,9 @@ function toEspansoYaml(){
     META_PREFIX + oneLine(JSON.stringify(meta)) + "\n\n" + out;
 }
 // Some invisible characters (from pasted text) end a line in YAML and would cut the # line short, so Espanso couldn't read the file
-const oneLine = json => json.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\ufeff\ufffe\uffff]/g, ch => "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0"));
+const LINE_BREAKERS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029\ufeff\ufffe\uffff]/g;
+const noteText = t => t.replace(LINE_BREAKERS, " ");   // for headings and tags, which only people read
+const oneLine = json => json.replace(LINE_BREAKERS, ch => "\\u" + ch.charCodeAt(0).toString(16).padStart(4, "0"));
 // The same trigger and wording can sit in two programmes: the second gets "~2" on its key, in file order, so each keeps its own place.
 function keyCounter(){ const n = new Map(); return k => { const i = (n.get(k) || 0) + 1; n.set(k, i); return i === 1 ? k : k + "~" + i; }; }
 // what identifies a comment in the export: its first trigger, or its regex for a regex match. None: it can't be exported.
@@ -1386,7 +1390,7 @@ $("#dlgEdit").addEventListener("close", () => {
   if (how !== "save"){
     // Esc or Cancel with typing in the boxes: offer it back
     const vals = editValues(), id = editingId, extra = editingExtra;
-    if (how !== "deleted" && how !== "dup" && !$("#dlgEdit").open && ["fText","fTags","fTrigger","fLabel"].some(b => { const n = EDIT_BOXES.indexOf(b); return vals[n] !== editStart[n] && (b !== "fTrigger" || !$("#fTrigger").dataset.auto); }))
+    if (how !== "deleted" && how !== "dup" && !$("#dlgEdit").open && (id ? EDIT_BOXES : ["fText","fTags","fTrigger","fLabel"]).some(b => { const n = EDIT_BOXES.indexOf(b); return vals[n] !== editStart[n] && (b !== "fTrigger" || !$("#fTrigger").dataset.auto); }))
       toast(id ? "Changes not saved" : "Comment not saved", {label:"Keep Editing", run:()=>keepEditing(id, extra, vals)});
     return;
   }
@@ -1399,6 +1403,8 @@ $("#dlgEdit").addEventListener("close", () => {
   };
   if (!data.strand) delete data.strand; if (!data.level) delete data.level; if (!data.year) delete data.year;
   let added = null;
+  const was = editingId && lib.comments.find(c=>c.id===editingId);
+  if (was && [...new Set([...Object.keys(data), "strand", "level", "year"])].every(k => JSON.stringify(was[k] || "") === JSON.stringify(data[k] || ""))) return toast("Nothing changed");
   if (editingId){ checkpoint("edit " + (data.triggers[0]||"comment")); const c = lib.comments.find(c=>c.id===editingId); delete c.strand; delete c.level; delete c.year; Object.assign(c, data); toast("Saved"); }
   else { checkpoint("add " + (data.triggers[0]||"comment")); lib.comments.unshift(Object.assign({id:uid(), extra:editingExtra}, data)); added = lib.comments[0]; }
   lib.isSample = false;
@@ -1417,19 +1423,24 @@ $("#btnDelete").addEventListener("click", () => {
 });
 $("#btnDuplicate").addEventListener("click", () => {
   const c = lib.comments.find(x=>x.id===editingId);
+  const now = Object.fromEntries(EDIT_BOXES.map(i => [i, $("#" + i).value])), before = i => editStart[EDIT_BOXES.indexOf(i)];
   $("#dlgEdit").close("dup");
   const extra = structuredClone(c.extra || {}); delete extra.regex;   // the copy gets a trigger of its own
-  openEdit(null, {extra, replace:c.replace, programme:c.programme, criterion:c.criterion, strand:c.strand, level:c.level, year:c.year, tags:[...c.tags], label:""});
+  // the copy starts from what is in the boxes, so typing just before Duplicate goes into it; the first comment stays as it was
+  openEdit(null, {extra, replace:now.fText, programme:now.fProg, criterion:now.fCrit, strand:now.fStrand, level:now.fLevel, year:now.fYear, tags:parseTags(now.fTags), label:now.fLabel !== before("fLabel") ? now.fLabel : ""});
+  if (now.fTrigger !== before("fTrigger")){ $("#fTrigger").value = now.fTrigger; $("#fTrigger").dataset.auto = ""; validateEdit(); }
 });
 
 /* ================================================================== *
  *  PROGRAMMES DIALOG
  * ================================================================== */
+let progStart = "";
 function openProgs(){
   const lv = p => (FB.levels(p).length ? " | " + FB.levels(p).join(", ") : "") + (FB.years(p).length ? " | years: " + FB.years(p).join(", ") : "");
   const st = (p, c) => FB.strands(p, c).length ? " | " + FB.strands(p, c).join(", ") : "";
   $("#progText").value = lib.programmes.map(p => [p.name + lv(p), ...p.criteria.map(c=>"- "+c+st(p, c))].join("\n")).join("\n\n");
   $("#progWarn").replaceChildren();
+  progStart = $("#progText").value;
   openDialog("#dlgProgs");
 }
 // Pairs renamed lines: names kept in both lists are fixed points; in each stretch between them,
@@ -1506,7 +1517,12 @@ function showProgErrors(){
 $("#dlgProgs form").addEventListener("submit", e => { if (e.submitter && e.submitter.value === "save" && showProgErrors()) e.preventDefault(); });
 $("#progText").addEventListener("input", () => { if ($("#progWarn").childElementCount) showProgErrors(); });
 $("#dlgProgs").addEventListener("close", () => {
-  if ($("#dlgProgs").returnValue !== "save") return;
+  const typed = $("#progText").value;
+  if ($("#dlgProgs").returnValue !== "save"){
+    if (typed !== progStart) toast("Programmes not saved", {label:"Keep Editing", run:()=>{ openProgs(); $("#progText").value = typed; }});
+    return;
+  }
+  if (typed === progStart) return toast("Nothing changed");
   const {progs} = parseProgText($("#progText").value);
   checkpoint("edit programmes");
   // Renames: match by position so renaming a line carries its comments along
@@ -1570,19 +1586,19 @@ async function handleFiles(files, handle){
   }
   if (!results.length){ alertBox(errors.join("\n") || "Nothing to import."); return; }
   const comments = results.flatMap(r=>r.comments);
-  const meta = results.find(r=>r.meta)?.meta;
-  pendingImport = {results, comments, meta, handle};
+  const metas = results.filter(r=>r.meta).map(r=>r.meta), plain = results.filter(r=>!r.meta).flatMap(r=>r.comments);
+  pendingImport = {results, comments, metas, handle};
   const body = $("#importBody"); body.replaceChildren();
-  const fromTool = !!meta;
   body.append(h("p",{style:"margin:0"}, `Found ${comments.length} comment${comments.length===1?"":"s"} in ${results.map(r=>r.fileName).join(", ")}.`));
-  if (!fromTool){
+  if (metas.length) body.append(h("div",{class:"msg ok"}, results.length === 1 ? "This file was saved by Espanso Helper, so your programmes, criteria and tags come back exactly as you left them."
+    : `Espanso Helper saved ${metas.length === results.length ? "these files" : metas.length === 1 ? "one of these files" : metas.length + " of these files"}, so the programmes, criteria and tags in ${metas.length === 1 ? "it" : "them"} come back too.`));
+  if (plain.length){
     // first time: guess placement + turn section headings into tags
     const progs = lib.comments.length ? lib.programmes : structuredClone(DEFAULT_PROGRAMMES);
-    for (const c of comments){ guessPlacement(c, progs); const t = headingToTag(c.heading); if (t && !c.criterion && !c.tags.includes(t)) c.tags.push(t); }
-    const placed = comments.filter(c=>c.programme).length;
-    body.append(h("div",{class:"msg ok"}, placed === comments.length ? `I sorted all ${placed} into a programme and criterion using the headings in your file.` : (placed ? `I sorted ${placed} of them into a programme using the headings in your file. The other ${comments.length-placed}` : comments.length === 1 ? "It" : `All ${comments.length}`) + ` will go in “Unsorted” for you to file.`));
-  } else {
-    body.append(h("div",{class:"msg ok"},"This file was saved by Espanso Helper, so your programmes, criteria and tags come back exactly as you left them."));
+    for (const c of plain){ guessPlacement(c, progs); const t = headingToTag(c.heading); if (t && !c.criterion && !c.tags.includes(t)) c.tags.push(t); }
+    const placed = plain.filter(c=>c.programme).length, from = metas.length ? "the other comments" : "them";
+    body.append(h("div",{class:"msg ok"}, placed === plain.length ? `I sorted all ${placed} ${metas.length ? "of the other comments " : ""}into a programme and criterion using the headings in your file.`
+      : (placed ? `I sorted ${placed} of ${from} into a programme using the headings in your file. The other ${plain.length-placed}` : metas.length ? `The other ${plain.length}` : plain.length === 1 ? "It" : `All ${plain.length}`) + ` will go in “Unsorted” for you to file.`));
   }
   const adv = comments.filter(c=>Object.keys(c.extra).length).length;
   if (adv) body.append(h("p",{class:"status",style:"margin:0"}, `${adv} comment${adv>1?"s use":" uses"} advanced Espanso settings (forms, variables and so on). Those settings are kept exactly as they are.`));
@@ -1635,6 +1651,13 @@ function mergeTop(mine, theirs){
   }
   return clash;
 }
+// makes sure the place a comment was sorted into has a page of its own
+function addPlace(c){
+  if (!c.programme) return;
+  const p = lib.programmes.find(x => x.name === c.programme);
+  if (!p) lib.programmes.push({name:c.programme, criteria:c.criterion ? [c.criterion] : []});
+  else if (c.criterion && !p.criteria.includes(c.criterion)) p.criteria.push(c.criterion);
+}
 function applyImport(p, v, opts = {}){
   if (!p || (v !== "merge" && v !== "replace")) return;
   // the automatic first-visit load leaves no Undo step (Undo would only empty the bank)
@@ -1642,20 +1665,25 @@ function applyImport(p, v, opts = {}){
   if (v === "replace"){
     backupBank();
     lib = emptyLib();
-    if (p.meta && Array.isArray(p.meta.programmes) && p.meta.programmes.length) lib.programmes = p.meta.programmes;
+    // the first Espanso Helper file sets the programmes; any others add theirs
+    const metas = p.metas.filter(m => Array.isArray(m.programmes) && m.programmes.length);
+    if (metas.length) lib.programmes = metas[0].programmes;
+    for (const m of metas.slice(1)) for (const mp of m.programmes) mergeProgramme(mp);
+    if (metas.length && p.results.length > metas.length) for (const c of p.comments) addPlace(c);
     lib.comments = p.comments;
     lib.top = {}; for (const r of p.results) mergeTop(lib.top, r.top);
-    if (p.meta && p.meta.mypGridDone === true) lib.mypGridDone = true;   // a grid removed on purpose stays removed
+    if (p.metas.some(m => m.mypGridDone === true)) lib.mypGridDone = true;   // a grid removed on purpose stays removed
     lib.fileName = p.results[0].fileName;
     fileHandle = p.handle;
-    lib.dirty = !p.meta;  // freshly organized files should be exported once
+    if (p.handle && lib.comments.some(isMYPStrand)) strandFiles.add(p.handle);
+    lib.dirty = p.results.length > 1 || !p.metas.length;  // freshly organized files, and several joined together, should be exported once
     lib.changes = lib.dirty ? 1 : 0;
   } else {
     backupBank();
     const seen = new Set(lib.comments.map(c=>c.triggers[0] + "\u0000" + c.replace));
     let added = 0;
     for (const c of p.comments){ const k = c.triggers[0] + "\u0000" + c.replace; if (!seen.has(k)){ lib.comments.push(c); seen.add(k); added++; } }
-    if (p.meta) for (const mp of p.meta.programmes || []) mergeProgramme(mp);
+    for (const m of p.metas) for (const mp of m.programmes || []) mergeProgramme(mp);
     const clash = p.results.flatMap(r=>mergeTop(lib.top, r.top));
     lib.dirty = true; lib.isSample = false;
     const same = p.comments.length - added;
@@ -1670,15 +1698,18 @@ function applyImport(p, v, opts = {}){
  *  EXPORT FLOW
  * ================================================================== */
 const ESPANSO_DIR = "~/Library/Application Support/espanso/match/";
-// The strand tick box starts off each time Export is opened, so a full backup never carries over into the next Espanso file
-function startExport(){ if (!lib.comments.length) return toast("Nothing to export yet"); exportRubric = false; openExport(); }
+// The strand tick box starts off each time Export is opened, so a full backup never carries over into the next Espanso file.
+// The one exception: the open file already holds them, and Save Over would take them out
+function startExport(){ if (!lib.comments.length) return toast("Nothing to export yet"); exportRubric = !!fileHandle && strandFiles.has(fileHandle); openExport(); }
 function openExport(){
   const yaml = toEspansoYaml();
   // sanity check: what we export must parse back to the same matches
   let ok = true;
   const list = exportList(), nStrand = lib.comments.filter(isMYPStrand).length;
   const withTrig = list.filter(c=>exportKey(c)).length;
-  try { const back = jsyaml.load(yaml); ok = Array.isArray(back.matches) && back.matches.length === withTrig; } catch(e){ ok = false; }
+  try { const back = jsyaml.load(yaml); const key = (t, x) => JSON.stringify([t, x || ""]), want = list.filter(c=>exportKey(c)).map(c=>key(c.triggers, c.replace)).sort();
+    const got = (back.matches || []).map(m=>key(m.triggers || (m.trigger != null ? [m.trigger] : []), m.replace)).sort();
+    ok = got.length === want.length && got.every((x, i) => x === want[i]); } catch(e){ ok = false; }
   const body = $("#exportBody"), foot = $("#exportFoot");
   body.replaceChildren(); foot.replaceChildren();
   const nameIn = h("input",{value: lib.fileName, class:"mono", spellcheck:"false"});
@@ -1690,7 +1721,7 @@ function openExport(){
     h("label",{class:"f"},"File name", nameIn),
     nStrand ? h("label",{style:"display:flex;gap:8px;align-items:center;margin:8px 0"},
       h("input",{type:"checkbox", checked:exportRubric, onchange:e=>{ exportRubric = e.target.checked; openExport(); }}),
-      h("span",null,`Include MYP Rubric Strand Comments (${nStrand}). Off by default: MVP Feedback uses them, Espanso doesn't. Tick it for a full backup.`)) : null,
+      h("span",null,`Include MYP Rubric Strand Comments (${nStrand}). Off by default: MVP Feedback uses them, Espanso doesn't. Tick it for a full backup.` + (canSaveOver && strandFiles.has(fileHandle) ? (exportRubric ? ` Ticked now because ${fileHandle.name} already has them.` : ` ${fileHandle.name} has them now, so Save Over would take them out of it.`) : ""))) : null,
     h("div",null, h("strong",null,"To use it with Espanso:"),
       h("ol",{class:"steps"},
         h("li",null, canSaveOver ? `Click Save Over ${fileHandle.name} below to update your file where it is. If that file is already in your Espanso folder, you're done. Or click Download a Copy to put a new copy in your Downloads folder.` : "Click Download below. The file lands in your Downloads folder."),
@@ -1712,7 +1743,7 @@ function openExport(){
   if (canSaveOver){
     foot.append(h("button",{type:"button", class:"btn", onclick:doDownload},"Download a Copy"),
       h("button",{type:"button", class:"btn primary", disabled:!ok, onclick: async () => {
-        try { const w = await fileHandle.createWritable(); await w.write(yaml); await w.close(); markExported(); $("#dlgExport").close(); toast("Saved to " + fileHandle.name); }
+        try { const w = await fileHandle.createWritable(); await w.write(yaml); await w.close(); if (exportList().some(isMYPStrand)) strandFiles.add(fileHandle); else strandFiles.delete(fileHandle); markExported(); $("#dlgExport").close(); toast("Saved to " + fileHandle.name); }
         catch(e){ alertBox("Couldn't save to the original file: " + e.message + "\nUse Download instead."); }
       }}, `Save Over ${fileHandle.name}`));
   } else {
@@ -1891,7 +1922,7 @@ function useShipped(how, quiet){
   const r = withoutTasks(parseEspanso(shipped.text, "mvp_espanso.yaml"));
   const before = shippedSeen();
   markShipped();
-  applyImport({results:[r], comments:r.comments, meta:r.meta, handle:null}, how, quiet ? {noUndo: true} : {step: {shippedBefore: before}});
+  applyImport({results:[r], comments:r.comments, metas:r.meta ? [r.meta] : [], handle:null}, how, quiet ? {noUndo: true} : {step: {shippedBefore: before}});
   if (how === "replace") toast(quiet ? `Loaded the MVP Comment Bank (${shipped.n} comments)` : `Loaded the MVP Comment Bank. Your old bank is kept as a backup.`, quiet ? null : {label:"Undo", run:undo});
 }
 function ignoreShipped(){ markShipped(); render(); }
