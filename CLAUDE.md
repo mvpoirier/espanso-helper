@@ -27,6 +27,7 @@ Add one line each time something goes wrong.
 - Merging needs Mike's explicit "go" for that merge; ask with a pop-up.
 - Never commit anyone's real comment bank into MVP Feedback: the web app adds it to the zip in the browser. The one exception, by Mike's choice (3 Dec 2026): his own bank, `extension/mvp_espanso.yaml` in `mvpoirier/mvp-feedback`. Since 14 Dec 2026 this app no longer reads it: the two apps keep separate banks, and Espanso Helper's own default is `mvp_espanso.yaml` in this repo (Espanso comments only, no rubric comments). To update the default, replace that file with Mike's new one after his go.
 - Pasted text can hold invisible line separators (U+2028, U+2029, U+0085) that end a YAML `#` line early and break the whole file: anything written on a `#` line goes through `oneLine()` or has them removed (24 Dec 2026).
+- Espanso reads files with `serde_yaml` 0.8 (2.3.0) and `serde_norway` 0.9 (next version), and the newer one is stricter: check export changes with both (24 Dec 2026).
 - `sw.js` lists the files kept for offline use: add any new file the page loads to `FILES` (24 Dec 2026).
 
 ## Releasing

@@ -19,7 +19,7 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 11 | [Fix Check of the 10 December Changes](brief-11-fix-check-10-dec.md) | Checked (PR #58) | needs a browser | High | Neon High · Opus 5.5 High | Gemini. 6 Should fix (grid check for non-MYP programmes, Compact keyboard focus and expand, phone badge clip, export footer, no-op starter Undo), 1 Idea. See `check-11.md`. |
 | 12 | [Fix Check of the 11 to 14 December Changes](brief-12-fix-check-11-14-dec.md) | Checked (PR #68) | needs a browser | High | Neon High · Opus Medium | Gemini. All 6 tasks pass; 2 Should fix (empty Undo step on a same-place drop, strand tick box stays on), 1 Idea (phone arrows). See `check-12-13.md`. |
 | 13 | [README and In-App Help Proofread](brief-13-proofread-14-dec.md) | Checked (PR #69) | any (browser helps) | Medium | Neon Medium · Sonnet Medium | Gemini. 3 Should fix (Export step 1, two README points), 2 Ideas, all built. See `check-12-13.md`. |
-| 14 | [Fix Check of the 24 December Releases](brief-14-fix-check-24-dec.md) | Done (PR #78) | needs a browser | High | Neon High · Opus Medium | Claude may do this one (Mike, 24 Dec). Export, import, Undo and offline first. |
+| 14 | [Fix Check of the 24 December Releases](brief-14-fix-check-24-dec.md) | Checked (PR #78) | needs a browser | High | Neon High · Opus Medium | Claude. No Must fix. 5 Should fix, all built; 3 Ideas, one built and two partly. See the end of the report. |
 
 Unbriefed: **Focused Bug Hunt** (`report-04-bug-hunt.md`, PR #9, Gemini) is Checked: 1 Must fix (deleting a programme moves its comments), 2 Should fix. See `check-04-06.md`.
 
