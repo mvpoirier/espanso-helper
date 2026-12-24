@@ -46,7 +46,16 @@ header h1{font-size:16px;margin:0 8px 0 0;font-weight:700;letter-spacing:-.01em}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .search svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
 .status{font-size:12px;color:var(--muted)}
-.status.dirty{color:var(--warn)}
+#status{display:flex;flex-direction:column;line-height:1.3;white-space:nowrap}
+#status:empty{display:none}
+#status.dirty strong{color:var(--warn);font-weight:600}
+#status:not(.dirty) strong{font-weight:400}
+#status.nudge{background:var(--warn-soft);color:var(--warn);padding:5px 10px;border-radius:8px}
+.menu{position:relative}
+.menu-list{position:absolute;right:0;top:calc(100% + 6px);z-index:5;min-width:170px;display:flex;flex-direction:column;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.menu-list button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:7px}
+.menu-list button:hover{background:var(--chip)}
+.menu-list button:focus-visible{outline-offset:-2px}
 
 main{flex:1;display:flex;min-height:0}
 aside{width:260px;flex-shrink:0;border-right:1px solid var(--line);overflow:auto;padding:14px 10px;background:var(--panel)}
@@ -77,14 +86,14 @@ aside{width:260px;flex-shrink:0;border-right:1px solid var(--line);overflow:auto
 .toolbar{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;gap:10px;flex-wrap:wrap}
 .toolbar h2{font-size:18px;margin:0}
 .toolbar .sub{color:var(--muted);font-size:13px}
-.list{display:flex;flex-direction:column;gap:10px;max-width:900px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow)}
+.list{display:flex;flex-direction:column;gap:10px;max-width:1200px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;box-shadow:var(--shadow)}
 .card-top{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 .trigger{font-family:var(--mono);font-size:12.5px;background:var(--chip);padding:2px 7px;border-radius:5px}
 .pill{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
 .pill.none{background:var(--warn-soft);color:var(--warn)}
 .tag-suggest{display:flex;flex-wrap:wrap;gap:6px;margin-top:-6px}
-.tag-suggest:empty{display:none}
+.tag-suggest:empty,#fWarn:empty,#fAdv:empty{display:none}
 .tag-suggest .tag{cursor:pointer}
 .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--chip);color:var(--muted);border:0}
 button.tag:hover{color:var(--ink)}
@@ -93,6 +102,11 @@ button.tag.active{background:var(--accent);color:var(--accent-ink)}
 .card.clamp .text{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .card-actions{display:flex;gap:6px;margin-top:8px;justify-content:flex-end;align-items:center}
 .card-actions .label{margin-right:auto;font-size:12px;color:var(--muted)}
+.card-top .card-actions{margin:0 0 0 auto;gap:4px}
+.card-top .card-actions .btn{padding:3px 9px}
+.card-top .label{font-size:12px;color:var(--muted)}
+.used + .card-actions{margin-left:0 !important}
+.show-all{margin:4px 0 0 -9px}
 mark{background:#ffe58a;color:inherit;border-radius:2px}
 @media (prefers-color-scheme: dark){mark{background:#7a6418}}
 
@@ -119,6 +133,10 @@ label.f input.mono{font-family:var(--mono)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .msg{font-size:12.5px;padding:8px 10px;border-radius:8px;background:var(--warn-soft);color:var(--warn)}
 .msg.ok{background:var(--accent-soft);color:var(--accent)}
+.more-opts{border-top:1px solid var(--line);padding-top:10px}
+.more-opts summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent)}
+.more-opts summary span{font-weight:400;color:var(--muted)}
+.more-opts .in{display:flex;flex-direction:column;gap:12px;margin-top:12px}
 pre.adv{font-family:var(--mono);font-size:12px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;overflow:auto;margin:0;max-height:160px}
 code{font-family:var(--mono);font-size:12.5px;background:var(--chip);padding:1px 5px;border-radius:4px}
 ol.steps{padding-left:20px;margin:0}
@@ -136,7 +154,7 @@ ol.steps li{margin:6px 0}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.icon.trash{padding:4px 7px;color:var(--muted)}
 .btn.icon.trash:hover{color:var(--danger);border-color:var(--danger)}
-.banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--warn-soft);color:var(--warn);padding:10px 14px;border-radius:var(--radius);margin-bottom:14px;max-width:900px}
+.banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--warn-soft);color:var(--warn);padding:10px 14px;border-radius:var(--radius);margin-bottom:14px;max-width:1200px}
 .banner span{flex:1;min-width:200px}
 .storage-warn{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--danger);color:var(--bg);padding:10px 16px;font-weight:600}
 .storage-warn[hidden]{display:none}
@@ -190,7 +208,7 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
 .list.compact .card-top .pill{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:190px}
 .list.compact.in-prog .card-top .pill:not(.cell):not(.none){display:none}   /* the page heading already names the programme */
 .list.compact .card-top .pill.cell{flex-shrink:0}
-.list.compact .tag,.list.compact .used,.list.compact .card-actions .label,.list.compact .card-actions .btn.ghost{display:none}
+.list.compact .tag,.list.compact .used,.list.compact .label{display:none}
 .list.compact .text{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;cursor:pointer;font-size:13.5px}
 .list.compact .card.open{align-items:flex-start}
 .list.compact .card.open .text{white-space:pre-wrap;overflow:visible}
@@ -225,6 +243,7 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
   aside{width:auto;border-right:0;border-bottom:1px solid var(--line);max-height:38vh}
   .content{padding:14px 16px 60px}
   .row2{grid-template-columns:1fr}
+  .menu-list{right:auto;left:0}
 }
 </style>
 </head>
@@ -240,9 +259,14 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
     <button class="btn icon" id="btnRedo" title="Redo (⇧⌘Z)" aria-label="Redo" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
   </div>
   <button class="btn primary" id="btnAdd">+ New Comment</button>
-  <button class="btn" id="btnImport">Import .yml</button>
   <button class="btn" id="btnExport">Export for Espanso</button>
-  <button class="btn" id="btnPdf">Save as PDF</button>
+  <div class="menu">
+    <button class="btn" id="btnMore" aria-expanded="false" aria-controls="moreMenu">More ▾</button>
+    <div class="menu-list" id="moreMenu" hidden>
+      <button type="button" id="btnImport">Import .yml</button>
+      <button type="button" id="btnPdf">Save as PDF</button>
+    </div>
+  </div>
   <span class="status" id="status"></span>
   <input type="file" id="fileInput" accept=".yml,.yaml,text/yaml" multiple hidden>
 </header>
@@ -266,28 +290,31 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
       <label class="f">Comment text
         <textarea id="fText" required placeholder="Type the feedback exactly as you want it to appear"></textarea>
       </label>
+      <label class="f">Trigger <span class="hint">What you type to expand it</span>
+        <input id="fTrigger" class="mono" required autocomplete="off" spellcheck="false">
+      </label>
+      <div id="fWarn"></div>
       <div class="row2">
         <label class="f">Programme<select id="fProg"></select></label>
         <label class="f">Criterion<select id="fCrit"></select></label>
       </div>
-      <div class="row2" id="fGridRow" hidden>
-        <label class="f">Strand <span class="hint">Its row in the rubric grid</span><select id="fStrand"></select></label>
-        <label class="f">Level <span class="hint">Its column in the grid</span><select id="fLevel"></select></label>
-      </div>
-      <label class="f" id="fYearRow" hidden>Year <span class="hint">Which year this comment is for. “Both” shows it in every year.</span><select id="fYear"></select></label>
       <label class="f">Tags <span class="hint">Separate with commas, for example: graphs, uncertainty, strong</span>
         <input id="fTags" autocomplete="off">
       </label>
       <div class="tag-suggest" id="tagSuggest" aria-label="Tags you've used before"></div>
-      <div class="row2">
-        <label class="f">Trigger <span class="hint">What you type to expand it</span>
-          <input id="fTrigger" class="mono" required autocomplete="off" spellcheck="false">
-        </label>
-        <label class="f">Short name <span class="hint">Optional, shown in Espanso's search bar</span>
-          <input id="fLabel" autocomplete="off">
-        </label>
-      </div>
-      <div id="fWarn"></div>
+      <details class="more-opts" id="fMore">
+        <summary>More Options<span id="fMoreSet"></span></summary>
+        <div class="in">
+          <div class="row2" id="fGridRow" hidden>
+            <label class="f">Strand <span class="hint">Its row in the rubric grid</span><select id="fStrand"></select></label>
+            <label class="f">Level <span class="hint">Its column in the grid</span><select id="fLevel"></select></label>
+          </div>
+          <label class="f" id="fYearRow" hidden>Year <span class="hint">Which year this comment is for. “Both” shows it in every year.</span><select id="fYear"></select></label>
+          <label class="f">Short name <span class="hint">Optional, shown in Espanso's search bar</span>
+            <input id="fLabel" autocomplete="off">
+          </label>
+        </div>
+      </details>
       <div id="fAdv"></div>
     </div>
     <div class="dlg-foot">
@@ -445,7 +472,17 @@ const undoStack = [], redoStack = [];
 const HISTORY_LIMIT = 100;
 // tasksAdded and mypGridDone travel with Undo too, so undoing can't leave "already added" behind
 function snapshot(){ return JSON.stringify({programmes:lib.programmes, comments:lib.comments, top:lib.top, fileName:lib.fileName, isSample:!!lib.isSample, tasksAdded:lib.tasksAdded || [], mypGridDone:!!lib.mypGridDone}); }
-function restore(step){ Object.assign(lib, JSON.parse(step.snap)); fileHandle = step.handle || null; lib.dirty = true; fixView(); save(); render(); }
+function restore(step, dir){
+  Object.assign(lib, JSON.parse(step.snap)); fileHandle = step.handle || null;
+  // no export since that step: its own count is right. Otherwise the bank has moved one step away from the exported file.
+  if (step.export.exports === exportsMade) Object.assign(lib, step.export.state); else lib.changes = changeCount() + dir;
+  lib.dirty = lib.changes !== 0; fixView(); save(lib.dirty); render();
+}
+/* How many changes since the last export, shown at the top right. Below 0: that many Undos back past the export.
+ * Not a number: an unexported bank from before changes were counted. */
+let exportsMade = 0;
+function changeCount(){ return lib.changes == null ? (lib.dirty ? NaN : 0) : lib.changes; }
+function exportState(){ return {exports:exportsMade, state:{changes:changeCount(), lastExport:lib.lastExport, exportLeftOut:lib.exportLeftOut}}; }
 // The page being shown may be gone after an Undo or a Programmes edit: go back to one that exists
 function fixView(){
   const p = view.prog && lib.programmes.find(x=>x.name===view.prog);
@@ -455,9 +492,10 @@ function fixView(){
 }
 // Call this BEFORE changing the bank. `label` is shown in the Undo tooltip.
 function checkpoint(label, extra){
-  undoStack.push(Object.assign({snap:snapshot(), label, handle:fileHandle}, extra));   // handle: the file Save Over writes to
+  undoStack.push(Object.assign({snap:snapshot(), label, handle:fileHandle, export:exportState()}, extra));   // handle: the file Save Over writes to
   if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
   redoStack.length = 0;
+  const n = changeCount(); lib.changes = n < 0 ? 1 - n : n + 1;
   updateHistoryButtons();
 }
 function undo(){
@@ -465,15 +503,15 @@ function undo(){
   // undoing a newer MVP Comment Bank brings its offer back
   const extra = "shippedBefore" in step ? {shippedAfter: shippedSeen()} : {};
   if ("shippedBefore" in step) setShippedMark(step.shippedBefore);
-  redoStack.push(Object.assign({snap:snapshot(), label:step.label, handle:fileHandle}, extra));
-  restore(step); toast("Undid: " + step.label);
+  redoStack.push(Object.assign({snap:snapshot(), label:step.label, handle:fileHandle, export:exportState()}, extra));
+  restore(step, -1); toast("Undid: " + step.label);
 }
 function redo(){
   const step = redoStack.pop(); if (!step) return;
   const extra = "shippedAfter" in step ? {shippedBefore: shippedSeen()} : {};
   if ("shippedAfter" in step) setShippedMark(step.shippedAfter);
-  undoStack.push(Object.assign({snap:snapshot(), label:step.label, handle:fileHandle}, extra));
-  restore(step); toast("Redid: " + step.label);
+  undoStack.push(Object.assign({snap:snapshot(), label:step.label, handle:fileHandle, export:exportState()}, extra));
+  restore(step, 1); toast("Redid: " + step.label);
 }
 function updateHistoryButtons(){
   const u = $("#btnUndo"), r = $("#btnRedo");
@@ -530,7 +568,7 @@ function restoreBackup(){
   const b = getBackup(); if (!b) return;
   checkpoint("restore previous bank");
   const current = lib;
-  lib = Object.assign(emptyLib(), b.lib, {dirty:true, isSample:false});
+  lib = Object.assign(emptyLib(), b.lib, {dirty:true, isSample:false, changes:Math.abs(b.lib.changes) || 1});
   // Swap: the bank you had becomes the new backup, so restoring can be reversed too
   if (current.comments.length && !current.isSample){
     try { localStorage.setItem(BACKUP_KEY, JSON.stringify({savedAt: new Date().toISOString(), lib: current})); } catch(e){}
@@ -813,12 +851,17 @@ function highlight(text){
 function render(){ renderNav(); renderContent(); renderStatus(); updateHistoryButtons(); }
 
 function renderStatus(){
-  const s = $("#status");
-  if (!lib.comments.length){ s.textContent = ""; s.className = "status"; return; }
-  const left = !lib.dirty && lib.exportLeftOut || 0;
-  s.textContent = lib.dirty ? "Changes not yet exported" : left ? `Exported without ${left} strand comments` : "All changes exported";
-  s.title = left ? "Your last export left out the MYP rubric strand comments, so it isn't a full backup. To include them, tick Include MYP Rubric Strand Comments when you export." : "";
-  s.className = "status" + (lib.dirty ? " dirty" : "");
+  const s = $("#status"); s.replaceChildren(); s.className = "status"; s.title = "";
+  if (!lib.comments.length) return;
+  const n = Math.abs(changeCount()), left = !lib.dirty && lib.exportLeftOut || 0;
+  const days = lib.lastExport ? (Date.now() - new Date(lib.lastExport)) / 864e5 : 0;
+  s.append(h("strong",null, lib.dirty ? (n ? `${n} change${n===1?"":"s"} to export` : "Changes to export") : left ? `Exported without ${left} strand comments` : "All changes exported"));
+  const when = lib.lastExport ? "Last exported " + agoText(new Date(lib.lastExport)) : lib.dirty ? "Not exported yet" : "";
+  if (when) s.append(h("span",null,when));
+  if (lib.dirty) s.classList.add("dirty");
+  // the exported file is the only real backup, so speak up when a lot is waiting
+  if (lib.dirty && (n >= 20 || days >= 14)){ s.classList.add("nudge"); s.title = "Your exported file is your backup. It's worth exporting soon."; }
+  if (left) s.title = "Your last export left out the MYP rubric strand comments, so it isn't a full backup. To include them, tick Include MYP Rubric Strand Comments when you export.";
 }
 
 function setView(v){ view = Object.assign({}, VIEW0, {q:view.q}, v); render(); $("#content").scrollTop = 0; }
@@ -946,7 +989,7 @@ function renderContent(){
 }
 
 // Comments keep the order of lib.comments, which the export and the PDF follow inside each criterion.
-let dragId = null;
+let dragId = null, lastMoved = null;
 const sameGroup = (a, b) => a.programme === b.programme && a.criterion === b.criterion;
 function moveComment(id, dir){
   const cs = lib.comments, a = cs.find(c=>c.id===id); if (!a) return;
@@ -987,7 +1030,9 @@ function renderCard(c, usedAt, mv){
   const card = h("div",{class:"card clamp", "data-id":c.id});
   const where = [c.programme, c.year, c.criterion].filter(Boolean).join(" · ");
   const cell = c.strand || c.level ? [c.strand ? FB.rowLabel(c.criterion, c.strand) : "", c.level].filter(Boolean).join(" ") : "";
-  const mvBtn = (dir, sym, label) => h("button",{type:"button", title:`Move ${label}`, "aria-label":`Move comment ${label}`, "data-dir":dir, onclick:()=>moveComment(c.id, dir)}, sym);
+  const mvBtn = (dir, sym, label) => h("button",{type:"button", title:`Move ${label}`, "aria-label":`Move comment ${label}`, "data-dir":dir,
+    // clicking fast: another comment may be under the pointer by now, so keep moving the one that was clicked first
+    onclick:e=>{ const id = e.detail > 1 && lastMoved && lastMoved.dir === dir ? lastMoved.id : c.id; lastMoved = {id, dir}; moveComment(id, dir); }}, sym);
   card.append(h("div",{class:"card-top"},
     mv ? h("span",{class:"reorder"},
       h("span",{class:"grip", title:"Drag to move this comment", "aria-hidden":"true", draggable:"true", html:"⠿"}),
@@ -997,6 +1042,7 @@ function renderCard(c, usedAt, mv){
     c.programme ? h("span",{class:"pill"}, where) : h("span",{class:"pill none"},"Unsorted"),
     cell ? h("span",{class:"pill cell", title:"Its strand and level in the rubric grid"}, cell) : null,
     c.tags.map(t => h("button",{class:"tag", onclick:()=>setView({prog:view.prog,crit:view.crit,tag:t})}, "#"+t)),
+    c.label ? h("span",{class:"label", title:"Its short name in Espanso's search bar"}, c.label) : null,
     usedAt ? h("span",{class:"used"}, "used " + agoText(usedAt)) : null));
   const other = !c.replace ? otherContent(c) : null;
   const text = h("div",{class:"text"}, other ? h("span",{class:"status"}, `${OTHER_CONTENT[other]}: ${String(c.extra[other]).trim()}`) : highlight(c.replace));
@@ -1005,9 +1051,10 @@ function renderCard(c, usedAt, mv){
     text.addEventListener("click", toggle);
     text.addEventListener("keydown", e=>{ if (e.key === "Enter" || e.key === " "){ e.preventDefault(); toggle(); } }); }
   card.append(text);
-  card.append(h("div",{class:"card-actions"},
-    c.label ? h("span",{class:"label"}, c.label) : h("span",{class:"label"}),
-    c.replace.length > 220 ? h("button",{class:"btn ghost small", onclick:(e)=>{card.classList.toggle("clamp"); e.target.textContent = card.classList.contains("clamp")?"Show All":"Show Less";}},"Show All") : null,
+  const compact = listView === "compact";
+  if (!compact && c.replace.length > 220) card.append(h("button",{class:"btn ghost small show-all", onclick:e=>{ card.classList.toggle("clamp"); e.target.textContent = card.classList.contains("clamp") ? "Show All" : "Show Less"; }},"Show All"));
+  // Cards keep their buttons on the top row; Compact has everything on one line
+  (compact ? card : card.querySelector(".card-top")).append(h("div",{class:"card-actions"},
     other ? null : h("button",{class:"btn small", onclick:()=>{ copyText(c.replace); noteUsed(c); }},"Copy"),
     h("button",{class:"btn small", onclick:()=>openEdit(c.id)},"Edit"),
     h("button",{class:"btn small icon trash", title:"Delete (you can undo)", "aria-label":"Delete comment", onclick:()=>deleteComment(c.id), html:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>'})));
@@ -1194,6 +1241,14 @@ function fillYearSelect(prog, year){
   $("#fYear").value = year || "";
   $("#fYearRow").hidden = !ys.length;
 }
+// The More Options line says what is set inside it, so a year or strand is never hidden, or else what it holds
+function showMoreSet(){
+  const cell = [$("#fStrand").value && FB.rowLabel($("#fCrit").value, $("#fStrand").value), $("#fLevel").value].filter(Boolean).join(" ");
+  const set = [cell, $("#fYear").value, $("#fLabel").value.trim()].filter(Boolean);
+  const has = [$("#fGridRow").hidden ? "" : "Strand, Level", $("#fYearRow").hidden ? "" : "Year", "Short Name"].filter(Boolean);
+  $("#fMoreSet").textContent = ": " + (set.length ? set.join(" · ") : has.join(", "));
+}
+$("#dlgEdit").addEventListener("input", showMoreSet);
 function openEdit(id, preset){
   editingId = id;
   const c = id ? lib.comments.find(x=>x.id===id) : Object.assign({triggers:[], replace:"", label:"", programme: view.prog||"", criterion: view.crit||"", tags: view.tag?[view.tag]:[], extra:{}}, preset||{});
@@ -1222,6 +1277,8 @@ function openEdit(id, preset){
     adv.append(h("label",{class:"f"}, "Advanced Espanso settings", h("span",{class:"hint"},"Kept exactly as they were in your file."),
       h("pre",{class:"adv"}, jsyaml.dump(c.extra,{lineWidth:-1}))));
   }
+  $("#fMore").open = !!(c.strand || c.level || c.label);
+  showMoreSet();
   if (!id) suggestTrigger();
   validateEdit();
   openDialog("#dlgEdit");
@@ -1288,8 +1345,10 @@ function validateEdit(){
   $("#btnSave").disabled = errors.length > 0;
 }
 
-$("#fProg").addEventListener("change", e => { fillCritSelect(e.target.value, ""); fillGridSelects(e.target.value, "", "", $("#fLevel").value); fillYearSelect(e.target.value, $("#fYear").value); suggestTrigger(); validateEdit(); });
-$("#fCrit").addEventListener("change", () => { fillGridSelects($("#fProg").value, $("#fCrit").value, "", $("#fLevel").value); suggestTrigger(); validateEdit(); });
+$("#fProg").addEventListener("change", e => { const p = lib.programmes.find(x=>x.name===e.target.value), lv = $("#fLevel").value, yr = $("#fYear").value;
+  // a level or year goes along only if the new programme has it
+  fillCritSelect(e.target.value, ""); fillGridSelects(e.target.value, "", "", FB.levels(p).includes(lv) ? lv : ""); fillYearSelect(e.target.value, FB.years(p).includes(yr) ? yr : ""); suggestTrigger(); validateEdit(); showMoreSet(); });
+$("#fCrit").addEventListener("change", () => { fillGridSelects($("#fProg").value, $("#fCrit").value, "", $("#fLevel").value); suggestTrigger(); validateEdit(); showMoreSet(); });
 $("#fText").addEventListener("input", () => validateEdit());
 $("#fTags").addEventListener("input", showTagSuggestions);
 $("#fTrigger").addEventListener("input", e => { e.target.dataset.auto = ""; validateEdit(); });
@@ -1545,6 +1604,7 @@ function applyImport(p, v, opts = {}){
     lib.fileName = p.results[0].fileName;
     fileHandle = p.handle;
     lib.dirty = !p.meta;  // freshly organized files should be exported once
+    lib.changes = lib.dirty ? 1 : 0;
   } else {
     backupBank();
     const seen = new Set(lib.comments.map(c=>c.triggers[0] + "\u0000" + c.replace));
@@ -1615,7 +1675,7 @@ function openExport(){
   }
   openDialog("#dlgExport");
 }
-function markExported(){ lib.dirty = false; lib.exportLeftOut = lib.comments.length - exportList().length; lib.lastExport = new Date().toISOString(); save(false); }
+function markExported(){ lib.dirty = false; lib.changes = 0; exportsMade++; lib.exportLeftOut = lib.comments.length - exportList().length; lib.lastExport = new Date().toISOString(); save(false); }
 
 /* ================================================================== *
  *  SAVE AS PDF: a printable page, grouped by programme and criterion.
@@ -1863,6 +1923,13 @@ $("#btnRedo").addEventListener("click", redo);
 // another tab saved the bank: say so, so this tab doesn't overwrite it unnoticed
 window.addEventListener("storage", e => { if (e.key === STORE_KEY) $("#otherTabWarn").hidden = false; });
 $("#btnReloadTab").addEventListener("click", () => location.reload());
+// the More menu: closes on a choice, a click elsewhere, or Esc
+function moreMenu(open){ $("#moreMenu").hidden = !open; $("#btnMore").setAttribute("aria-expanded", String(open)); }
+$("#btnMore").addEventListener("click", () => { moreMenu($("#moreMenu").hidden); if (!$("#moreMenu").hidden) $("#btnImport").focus(); });
+$("#moreMenu").addEventListener("click", () => moreMenu(false));
+document.addEventListener("click", e => { if (!e.target.closest(".menu")) moreMenu(false); });
+$(".menu").addEventListener("keydown", e => { if (e.key === "Escape" && !$("#moreMenu").hidden){ moreMenu(false); $("#btnMore").focus(); } });
+$(".menu").addEventListener("focusout", e => { if (e.relatedTarget && !e.relatedTarget.closest(".menu")) moreMenu(false); });
 $("#btnImport").addEventListener("click", pickFile);
 $("#btnExport").addEventListener("click", startExport);
 $("#btnGetMVPFeedback").addEventListener("click", downloadMVPFeedback);

@@ -100,8 +100,8 @@ test("undoing a rename while viewing that programme shows All Comments", async p
 });
 test("a partial export says so, and the strand box starts off each time", async p => {
   await p.evaluate(() => addMYPStarter(lib.programmes.find(x => x.name === "MYP Sciences")));
-  await p.click("#btnExport"); await p.click("#exportFoot .primary"); assert.equal(await p.textContent("#status"), "Exported without 127 strand comments");
-  await p.click("#btnExport"); await p.check("#exportBody input[type=checkbox]"); await p.click("#exportFoot .primary"); assert.equal(await p.textContent("#status"), "All changes exported");
+  await p.click("#btnExport"); await p.click("#exportFoot .primary"); assert.equal(await p.textContent("#status strong"), "Exported without 127 strand comments");
+  await p.click("#btnExport"); await p.check("#exportBody input[type=checkbox]"); await p.click("#exportFoot .primary"); assert.equal(await p.textContent("#status strong"), "All changes exported");
   await p.click("#btnExport"); assert.equal(await p.isChecked("#exportBody input[type=checkbox]"), false);
 });
 test("Export box has no stray text", async p => {
@@ -143,7 +143,7 @@ test("⌘P prints the bank as it is now", async p => {
 });
 test("Save as PDF prints only the ticked programmes", async p => {
   await p.evaluate(() => { window.print = () => { dispatchEvent(new Event("beforeprint")); window.got = printView.textContent; dispatchEvent(new Event("afterprint")); }; });
-  await p.click("#btnPdf"); for (const c of await p.locator("#pdfProgs input").all()) if (await c.getAttribute("value") !== "General") await c.uncheck();
+  await p.click("#btnMore"); await p.click("#btnPdf"); for (const c of await p.locator("#pdfProgs input").all()) if (await c.getAttribute("value") !== "General") await c.uncheck();
   await p.click("#btnPdfGo"); await p.waitForFunction(() => window.got); const t = await p.evaluate(() => got);
   assert.match(t, /what went well/); assert.doesNotMatch(t, /D1D/);
 });
@@ -157,11 +157,40 @@ test("a grid you removed stays removed after export and import", async p => {
 });
 test("Strand, Level and Year show only for a programme that has them", async p => {
   const seen = () => p.evaluate(() => ["fGridRow", "fYearRow"].map(i => document.getElementById(i).offsetHeight > 0));
-  await p.evaluate(() => { setView({prog:"DP Sciences"}); openEdit(null); }); assert.deepEqual(await seen(), [false, false]);
+  await p.evaluate(() => { setView({prog:"DP Sciences"}); openEdit(null); }); await p.evaluate(() => { fMore.open = true; }); assert.deepEqual(await seen(), [false, false]);
   await p.selectOption("#fProg", "MYP Sciences"); assert.deepEqual(await seen(), [true, true]);
 });
+test("the top right counts changes since the last export, through Undo and Redo", async p => {
+  const st = () => p.textContent("#status strong"), all = () => p.textContent("#status"), dl = async () => { await p.click("#btnExport"); await p.click("#exportFoot .primary"); };
+  const star = i => p.evaluate(i => toggleFav(lib.comments[i]), i);
+  assert.equal(await st(), "All changes exported");
+  await star(0); await star(1); assert.equal(await all(), "2 changes to exportNot exported yet");
+  await p.click("#btnUndo"); assert.equal(await st(), "1 change to export"); await p.click("#btnRedo");
+  await dl(); assert.equal(await all(), "All changes exportedLast exported just now");
+  await p.click("#btnUndo"); assert.equal(await st(), "1 change to export"); await p.click("#btnRedo"); assert.equal(await st(), "All changes exported");
+  await p.click("#btnUndo"); await star(5); assert.equal(await st(), "2 changes to export");
+  await load(p, Y(":z", "z"), "#btnReplace"); await p.click("#btnUndo"); assert.equal(await all(), "2 changes to exportLast exported just now");
+  await p.reload(); await p.waitForFunction(() => lib.comments.length > 0); assert.equal(await st(), "2 changes to export");
+  await p.evaluate(() => { lib.lastExport = new Date(Date.now() - 15 * 864e5).toISOString(); renderStatus(); });
+  assert.match(await all(), /15 days ago/); assert.ok(await p.evaluate(() => document.querySelector("#status").classList.contains("nudge")));
+  await p.evaluate(() => { delete lib.changes; renderStatus(); }); assert.equal(await st(), "Changes to export");
+});
+test("the More menu opens, closes on Esc and on a click elsewhere", async p => {
+  const open = () => p.isVisible("#btnImport");
+  assert.equal(await open(), false); await p.click("#btnMore"); assert.equal(await open(), true);
+  await p.keyboard.press("Escape"); assert.equal(await open(), false);
+  await p.click("#btnMore"); await p.click(".toolbar h2"); assert.equal(await open(), false);
+});
+test("More Options says what is set, and New Comment fits a small laptop", async p => {
+  await p.evaluate(() => { setView({prog:"MYP Sciences"}); openEdit(null); });
+  assert.equal(await p.textContent("#fMoreSet"), ": MYP 5"); assert.equal(await p.evaluate(() => fMore.open), false);
+  assert.ok(await p.evaluate(() => fMore.getBoundingClientRect().bottom <= document.querySelector("#dlgEdit .dlg-foot").getBoundingClientRect().top));
+  await p.selectOption("#fProg", "General"); assert.equal(await p.textContent("#fMoreSet"), ": Short Name");
+  await p.fill("#fText", "Hello"); await p.click("#btnSave"); await settle(p); assert.equal(await p.evaluate(() => lib.comments[0].replace), "Hello");
+}, {viewport:{width:1280, height:800}});
 test("phone width doesn't scroll sideways", async p => {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+  await p.click("#btnMore"); const m = await p.locator("#moreMenu").boundingBox(); assert.ok(m.x >= 0 && m.x + m.width <= 390);
 }, {viewport:{width:390, height:844}});
 
 (async () => {
