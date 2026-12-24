@@ -265,6 +265,41 @@ test("the grid box fits a phone", async p => {
   await p.evaluate(() => setView({prog:"DP Internal Assessment"}));
   const right = await p.locator(".grid-setup .btn").evaluateAll(l => l.map(b => b.getBoundingClientRect().right)); assert.ok(right.length && Math.max(...right) <= 390, String(right));
 });
+const pickN = async (p, n) => { await p.click("#btnSelect"); for (let i = 0; i < n; i++) await p.locator("#content .card .text").nth(i).click(); };
+const barBtn = (p, name) => p.locator("#pickBar").getByRole("button", {name, exact:true});
+test("Select moves several comments at once, in one Undo step", async p => {
+  await p.evaluate(() => { const c = lib.comments.find(c => c.programme === "MYP Sciences"); Object.assign(c, {year:"MYP 5", strand:"i", level:"1–2"}); setView({prog:"MYP Sciences"}); setYear(lib.programmes.find(x => x.name === "MYP Sciences"), "MYP 5"); });
+  const before = await p.evaluate(() => JSON.stringify(lib.comments)); await pickN(p, 3);
+  assert.equal(await p.textContent("#pickBar strong"), "3 selected"); const ids = await p.evaluate(() => [...picked]);
+  await barBtn(p, "Move To ▾").click(); assert.ok(await barBtn(p, "Move 3 Comments").isDisabled()); await p.selectOption(".pick-pop select >> nth=0", "Extended Essay"); await p.selectOption(".pick-pop select >> nth=1", {index:1}); await barBtn(p, "Move 3 Comments").click();
+  assert.ok(await p.evaluate(ids => ids.every(id => { const c = lib.comments.find(c => c.id === id); return c.programme === "Extended Essay" && c.criterion && !c.year && !c.strand && !c.level; }), ids));
+  assert.equal(await p.textContent("#pickBar strong"), "0 selected"); assert.ok(await barBtn(p, "Delete").isDisabled());
+  await p.click("#btnUndo"); assert.equal(await p.evaluate(() => JSON.stringify(lib.comments)), before); assert.ok(await p.isDisabled("#btnUndo"));
+});
+test("Select adds and removes tags, and deletes", async p => {
+  await pickN(p, 2); await p.locator("#content .card .text").nth(5).click({modifiers:["Shift"]}); assert.equal(await p.textContent("#pickBar strong"), "6 selected");
+  await barBtn(p, "Add Tag").click(); await p.keyboard.type("#Draft"); await p.keyboard.press("Enter"); assert.equal(await p.evaluate(() => lib.comments.filter(c => c.tags.includes("draft")).length), 6);
+  await barBtn(p, "Add Tag").click(); await p.locator(".pick-pop .tag", {hasText:"#draft"}).click(); assert.match(await p.textContent("#toast"), /Nothing changed/);
+  assert.equal(await p.evaluate(() => undoStack.length), 1); assert.match(await p.textContent("#status"), /1 change to export/);
+  await barBtn(p, "Remove Tag").click(); await p.locator(".pick-pop .tag", {hasText:"#draft (6)"}).click(); assert.equal(await p.evaluate(() => lib.comments.filter(c => c.tags.includes("draft")).length), 0);
+  await barBtn(p, "Delete").click(); assert.equal((await bank(p)).length, 58); await p.click("#toast button"); assert.equal((await bank(p)).length, 64);
+});
+test("only comments on show stay selected, and Esc ends selecting", async p => {
+  await p.click("#btnSelect"); await barBtn(p, "Select All 64").click(); await p.fill("#q", "hypothesis"); await p.waitForTimeout(150);
+  const n = await p.locator("#content .card").count(); assert.ok(n > 0 && n < 64); assert.equal(await p.textContent("#pickBar strong"), n + " selected");
+  await p.evaluate(() => { $("#q").value = view.q = ""; setView({}); }); assert.equal(await p.textContent("#pickBar strong"), "0 selected");
+  await p.locator("#content .card .pick").first().click(); assert.equal(await p.textContent("#pickBar strong"), "1 selected"); await barBtn(p, "Add Tag").click();
+  await p.keyboard.press("Escape"); assert.ok(await p.isVisible("#pickBar")); await p.keyboard.press("Escape"); assert.ok(await p.isHidden("#pickBar")); assert.equal(await p.locator(".pick").count(), 0);
+});
+test("the Tag List renames, joins and removes tags everywhere", async p => {
+  await p.evaluate(() => { lib.comments.forEach(c => c.tags = []); [["method"],["methods","method"],["methods","Keep Me"],["old"]].forEach((t, i) => lib.comments[i].tags = t); setView({tag:"methods"}); });
+  const box = t => p.getByRole("textbox", {name:"Name for " + t, exact:true}), tags = () => p.evaluate(() => lib.comments.slice(0, 4).map(c => c.tags.join("+")));
+  const open = () => p.getByRole("button", {name:"Edit tags"}).click();
+  await open(); await box("methods").fill("Method"); assert.match(await p.textContent("#tagRows"), /Joins with “method”: 3 comments in all/);
+  await p.getByRole("button", {name:"Remove old"}).click(); await box("Keep Me").fill(" "); await p.keyboard.press("Escape"); await settle(p); await p.click("#toast button"); assert.equal(await box("methods").inputValue(), "Method");
+  await p.click("#dlgTags [value=save]"); await settle(p); assert.deepEqual(await tags(), ["method", "method", "method+Keep Me", ""]); assert.equal(await p.evaluate(() => view.tag), "method");
+  await p.click("#btnUndo"); assert.deepEqual(await tags(), ["method", "methods+method", "methods+Keep Me", "old"]);
+});
 test("phone width doesn't scroll sideways", async p => {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.click("#btnMore"); const m = await p.locator("#moreMenu").boundingBox(); assert.ok(m.x >= 0 && m.x + m.width <= 390);
