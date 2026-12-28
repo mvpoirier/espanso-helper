@@ -690,12 +690,16 @@ function addMYPStarter(p){
 /* ================================================================== *
  *  IMPORT: Espanso YAML  ->  comments
  * ================================================================== */
+// Espanso reads dates as plain text, so they must not turn into JavaScript dates on the way in
+const YAML_SCHEMA = jsyaml.CORE_SCHEMA.extend({implicit:[jsyaml.types.merge], explicit:[jsyaml.types.binary, jsyaml.types.timestamp, jsyaml.types.omap, jsyaml.types.pairs, jsyaml.types.set]});
 function parseEspanso(text, fileName){
-  const doc = jsyaml.load(text) || {};
+  const doc = jsyaml.load(text, {schema:YAML_SCHEMA}) || {};
   if (typeof doc !== "object" || Array.isArray(doc)) throw new Error("This doesn't look like an Espanso match file (no 'matches:' section).");
   if (!Array.isArray(doc.matches)) throw new Error("This file has no comments in it (no 'matches:' list). Your bank was left as it was.");
   if (!doc.matches.length) throw new Error("This file's 'matches:' list is empty, so there's nothing to import. Your bank was left as it was.");
   const matches = doc.matches;
+  // The same file with every value left as typed: an unquoted 8.50 or 007 is text to Espanso, not a number to tidy up
+  let typed = []; try { typed = jsyaml.load(text, {schema:jsyaml.FAILSAFE_SCHEMA}).matches || []; } catch(e){}
   // Our own metadata line, if the file was exported by this tool before
   let meta = null;
   for (const line of text.split(/\r?\n/)){
@@ -729,12 +733,13 @@ function parseEspanso(text, fileName){
   // a blank "- " entry (or a stray value) in the list is skipped, not an error
   const comments = matches.map((m, i) => {
     if (!m || typeof m !== "object" || Array.isArray(m)) return null;
-    const triggers = Array.isArray(m.triggers) ? m.triggers.map(String) : (m.trigger != null ? [String(m.trigger)] : []);
+    const asTyped = (k, v) => typeof v !== "string" && typeof typed[i]?.[k] === "string" ? typed[i][k] : String(v);
+    const triggers = Array.isArray(m.triggers) ? m.triggers.map((t, n) => typeof t !== "string" && typeof typed[i]?.triggers?.[n] === "string" ? typed[i].triggers[n] : String(t)) : (m.trigger != null ? [asTyped("trigger", m.trigger)] : []);
     const extra = {};
     for (const [k,v] of Object.entries(m)) if (!["trigger","triggers","replace","label"].includes(k)) extra[k] = v;
     const c = {
-      id: uid(), triggers, replace: m.replace != null ? String(m.replace) : "",
-      label: m.label != null ? String(m.label) : "", programme: UNSORTED, criterion: "", tags: [], extra,
+      id: uid(), triggers, replace: m.replace != null ? asTyped("replace", m.replace) : "",
+      label: m.label != null ? asTyped("label", m.label) : "", programme: UNSORTED, criterion: "", tags: [], extra,
       heading: headings[i] || ""
     };
     const key0 = triggers[0] || (m.regex != null ? "regex:" + m.regex : "");
@@ -750,10 +755,13 @@ function parseEspanso(text, fileName){
 
 // Map each "- trigger:" list item (in order) to the closest comment heading above it.
 function findHeadings(text){
-  const out = []; let last = ""; let depth = null; let inMatches = false;
+  const out = []; let last = ""; let depth = null; let inMatches = false, block = null;
   const lines = text.split(/\r?\n/);
   for (const line of lines){
     if (line.startsWith(META_PREFIX)) continue;
+    // lines of a comment's own text (after "replace: |") are never headings, even when they start with #
+    if (block !== null){ if (!line.trim() || line.search(/\S/) > block) continue; block = null; }
+    if (/^\s*(- +)?[\w-]+\s*:\s*[|>][-+\d]*\s*(#.*)?$/.test(line)) block = line.search(/\S/);
     if (/^matches\s*:/.test(line)){ inMatches = true; continue; }
     if (/^[^\s#-]/.test(line)){ inMatches = false; continue; }
     if (!inMatches) continue;
@@ -798,6 +806,7 @@ function headingToTag(hd){
 
 // Espanso comments that expand to something other than plain text. An empty replace: next to one of these would win in Espanso and expand to nothing.
 const OTHER_CONTENT = {form:"Form", image_path:"Image", markdown:"Markdown", html:"HTML"};
+const otherText = c => { const k = otherContent(c); return k ? `${OTHER_CONTENT[k]}: ${String(c.extra[k]).trim()}` : ""; };
 const otherContent = c => Object.keys(OTHER_CONTENT).find(k => c.extra && c.extra[k] != null) || null;
 
 /* ================================================================== *
@@ -882,7 +891,7 @@ function matches(c, v = view){
   if (v.fav && !c.fav) return false;
   if (v.tag && !c.tags.includes(v.tag)) return false;
   if (v.q){
-    const hay = norm([c.replace, c.label, c.triggers.join(" "), c.tags.join(" "), c.programme, c.criterion].join(" \u0001 "));
+    const hay = norm([c.replace, c.label, c.triggers.join(" "), c.tags.map(t=>"#"+t).join(" "), c.programme, c.criterion, otherText(c), c.extra && c.extra.regex].join(" \u0001 "));
     return norm(v.q).split(/\s+/).filter(Boolean).every(w => hay.includes(w));
   }
   return true;
@@ -891,9 +900,11 @@ function highlight(text){
   const frag = document.createDocumentFragment();
   const words = norm(view.q).split(/\s+/).filter(w=>w.length>1);
   if (!words.length){ frag.append(text); return frag; }
-  const n = norm(text);
+  let n = norm(text), at = null;
+  // some accents are typed as a character of their own, which norm() drops: keep track of where each letter came from
+  if (n.length !== text.length){ n = ""; at = []; let pos = 0; for (const ch of text){ const x = norm(ch); for (let k = 0; k < x.length; k++) at.push(pos); n += x; pos += ch.length; } at.push(text.length); }
   const marks = [];
-  for (const w of words){ let i = 0; while ((i = n.indexOf(w, i)) !== -1){ marks.push([i, i+w.length]); i += w.length; } }
+  for (const w of words){ let i = 0; while ((i = n.indexOf(w, i)) !== -1){ marks.push(at ? [at[i], at[i+w.length]] : [i, i+w.length]); i += w.length; } }
   marks.sort((a,b)=>a[0]-b[0]);
   let pos = 0;
   for (const [s,e] of marks){ if (s < pos) continue; frag.append(text.slice(pos,s), h("mark",null,text.slice(s,e))); pos = e; }
@@ -1193,7 +1204,7 @@ function renderCard(c, usedAt, mv){
     c.label ? h("span",{class:"label", title:"Its short name in Espanso's search bar"}, c.label) : null,
     usedAt ? h("span",{class:"used"}, "used " + agoText(usedAt)) : null));
   const other = !c.replace ? otherContent(c) : null;
-  const text = h("div",{class:"text"}, other ? h("span",{class:"status"}, `${OTHER_CONTENT[other]}: ${String(c.extra[other]).trim()}`) : highlight(c.replace));
+  const text = h("div",{class:"text"}, other ? h("span",{class:"status"}, highlight(otherText(c))) : highlight(c.replace));
   if (listView === "compact" && !picking){ text.title = "Click to show the whole comment. Double-click to edit."; text.setAttribute("tabindex","0"); text.setAttribute("role","button"); text.setAttribute("aria-expanded","false");
     const toggle = ()=>text.setAttribute("aria-expanded", String(card.classList.toggle("open")));
     text.addEventListener("click", toggle);
@@ -1463,9 +1474,14 @@ function suggestTrigger(){
 }
 function triggerPrefix(){
   const counts = {};
-  for (const c of lib.comments) for (const t of c.triggers){ const ch = t[0]; if (ch && !/[a-z0-9]/i.test(ch)) counts[ch] = (counts[ch]||0)+1; }
+  for (const c of lib.comments) for (const t of c.triggers){ const ch = t[0]; if (ch && !/[a-z0-9,\s]/i.test(ch)) counts[ch] = (counts[ch]||0)+1; }
   const best = Object.entries(counts).sort((a,b)=>b[1]-a[1])[0];
   return best ? best[0] : ":";
+}
+// The Trigger box, left alone, keeps the comment's own triggers: one from a hand-written file can hold a comma or a space
+function boxTriggers(){
+  const v = $("#fTrigger").value, c = editingId && lib.comments.find(x=>x.id===editingId);
+  return c && v === c.triggers.join(", ") ? c.triggers : parseTriggers(v);
 }
 function parseTriggers(s){ return s.split(",").map(x=>x.trim()).filter(Boolean); }
 // Tags you've used before, as chips under the Tags box. They follow the word you're typing after the last comma.
@@ -1473,7 +1489,7 @@ function showTagSuggestions(){
   const v = $("#fTags").value, parts = v.split(","), typing = parts[parts.length-1].trim().replace(/^#/,"").toLowerCase();
   const have = new Set(parseTags(parts.slice(0,-1).join(",")));
   if (!typing) for (const t of parseTags(v)) have.add(t);
-  const list = allTags().map(([t])=>t).filter(t => !have.has(t) && (!typing || t.includes(typing))).slice(0, 10);
+  const list = allTags().map(([t])=>t).filter(t => !have.has(t) && t !== typing && (!typing || t.includes(typing))).slice(0, 10);
   $("#tagSuggest").replaceChildren(...list.map(t => h("button",{type:"button", class:"tag", title:"Add this tag", onclick:() => {
     const keep = parseTags(typing ? parts.slice(0,-1).join(",") : v).filter(x => x !== t);
     $("#fTags").value = [...keep, t].join(", ") + ", ";
@@ -1484,7 +1500,7 @@ function parseTags(s){ return [...new Set(s.split(",").map(x=>x.trim().replace(/
 
 function validateEdit(){
   const w = $("#fWarn"); w.replaceChildren();
-  const trig = parseTriggers($("#fTrigger").value);
+  const trig = boxTriggers(), kept = !!editingId && trig === lib.comments.find(c=>c.id===editingId)?.triggers;
   const msgs = [];
   const txt = $("#fText").value;
   if (txt && !txt.trim()) msgs.push("The comment text can't be only spaces.");
@@ -1492,7 +1508,7 @@ function validateEdit(){
     const clash = lib.comments.find(c => c.id !== editingId && c.triggers.includes(t));
     const n = lib.comments.filter(c => c.id !== editingId && c.triggers.includes(t)).length;
     if (clash) msgs.push(`Heads up: ${t} is shared with ${n} other comment${n>1?"s":""}, so typing it in Espanso pops up a list to choose from. That's fine if it's what you want.`);
-    if (/\s/.test(t)) msgs.push(`Triggers can't contain spaces: “${t}”.`);
+    if (!kept && /\s/.test(t)) msgs.push(`Triggers can't contain spaces: “${t}”.`);
   }
   for (const t of trig){
     for (const c of lib.comments){
@@ -1529,7 +1545,7 @@ $("#dlgEdit").addEventListener("close", () => {
   const data = {
     replace: $("#fText").value.replace(/\r\n/g,"\n"),
     programme: $("#fProg").value, criterion: $("#fProg").value ? $("#fCrit").value : "",
-    tags: parseTags($("#fTags").value), triggers: parseTriggers($("#fTrigger").value), label: $("#fLabel").value.trim(),
+    tags: parseTags($("#fTags").value), triggers: boxTriggers(), label: $("#fLabel").value.trim(),
     strand: $("#fProg").value && $("#fCrit").value ? $("#fStrand").value : "", level: $("#fProg").value ? $("#fLevel").value : "",
     year: $("#fProg").value ? $("#fYear").value : ""
   };
@@ -1841,7 +1857,7 @@ function applyImport(p, v, opts = {}){
     const metas = p.metas.filter(m => Array.isArray(m.programmes) && m.programmes.length);
     if (metas.length) lib.programmes = metas[0].programmes;
     for (const m of metas.slice(1)) for (const mp of m.programmes) mergeProgramme(mp);
-    if (metas.length && p.results.length > metas.length) for (const c of p.comments) addPlace(c);
+    for (const c of p.comments) addPlace(c);
     lib.comments = p.comments;
     lib.top = {}; for (const r of p.results) mergeTop(lib.top, r.top);
     if (p.metas.some(m => m.mypGridDone === true)) lib.mypGridDone = true;   // a grid removed on purpose stays removed
@@ -1852,10 +1868,13 @@ function applyImport(p, v, opts = {}){
     lib.changes = lib.dirty ? 1 : 0;
   } else {
     backupBank();
-    const seen = new Set(lib.comments.map(c=>c.triggers[0] + "\u0000" + c.replace));
+    // forms, images and regexes have no text or trigger to compare, so what they hold instead counts too
+    const same1 = c => [exportKey(c), c.replace, c.replace ? "" : otherText(c)].join("\u0000");
+    const seen = new Set(lib.comments.map(same1));
     let added = 0;
-    for (const c of p.comments){ const k = c.triggers[0] + "\u0000" + c.replace; if (!seen.has(k)){ lib.comments.push(c); seen.add(k); added++; } }
+    for (const c of p.comments){ const k = same1(c); if (!seen.has(k)){ lib.comments.push(c); seen.add(k); added++; } }
     for (const m of p.metas) for (const mp of m.programmes || []) mergeProgramme(mp);
+    for (const c of p.comments) addPlace(c);
     const clash = p.results.flatMap(r=>mergeTop(lib.top, r.top));
     lib.dirty = true; lib.isSample = false;
     const same = p.comments.length - added;
@@ -1960,7 +1979,7 @@ function buildPrintView(title, footer, chosen){
   const made = new Date().toLocaleDateString(undefined, {year:"numeric", month:"long", day:"numeric"});
   const body = h("div");
   body.append(h("h1",{class:"pv-title"}, title), h("p",{class:"pv-date"}, "Made " + made));
-  const row = c => h("tr",null, h("td",{class:"pv-trig"}, c.triggers.join("\n") || (c.extra && c.extra.regex != null ? "regex: " + c.extra.regex : "(no shortcut)")), h("td",{class:"pv-text"}, c.replace));
+  const row = c => h("tr",null, h("td",{class:"pv-trig"}, c.triggers.join("\n") || (c.extra && c.extra.regex != null ? "regex: " + c.extra.regex : "(no shortcut)")), h("td",{class:"pv-text"}, c.replace || otherText(c)));
   const table = (band, list) => h("table",{class:"pv-tbl"},
     h("thead",null, band ? h("tr",null, h("th",{class:"pv-band", colspan:"2"}, band)) : null,
       h("tr",null, h("th",{class:"pv-col"},"Shortcut"), h("th",{class:"pv-col"},"Comment"))),
@@ -2114,7 +2133,7 @@ async function downloadMVPFeedback(){
         tags:c.tags||[], strand:c.strand, level:c.level, year:c.year, fav:c.fav||undefined, extra:c.extra && Object.keys(c.extra).length ? c.extra : undefined}))};
     const blob = zipAddFile(await r.arrayBuffer(), "MVP Feedback/seed-bank.json", new TextEncoder().encode(JSON.stringify(seed)));
     const url = URL.createObjectURL(blob);
-    const a = h("a",{href:url, download:`MVP Feedback ${new Date().toISOString().slice(0,10)}.zip`}); document.body.append(a); a.click(); a.remove();
+    const a = h("a",{href:url, download:`MVP Feedback ${new Date().toLocaleDateString("en-CA")}.zip`}); document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
     const left = lib.comments.length - real.length;
     toast(`Downloaded MVP Feedback with your ${real.length} comments inside` + (left ? ` (${left} Espanso form${left>1?"s":""} left out: MVP Feedback can't fill them in)` : ""));
@@ -2207,7 +2226,10 @@ document.addEventListener("keydown", e => {
 });
 // drag a .yml file anywhere onto the window to import it
 document.addEventListener("dragover", e => e.preventDefault());
-document.addEventListener("drop", e => { e.preventDefault(); const f = [...e.dataTransfer.files].filter(f=>/\.ya?ml$/i.test(f.name)); if (f.length) handleFiles(f, null); });
+document.addEventListener("drop", e => { e.preventDefault(); const f = [...e.dataTransfer.files].filter(f=>/\.ya?ml$/i.test(f.name)); if (!f.length) return;
+  // a new bank arriving under an open Edit or Programmes box would leave that box pointing at comments that are gone
+  if (document.querySelector("dialog[open]:not(#dlgImport)")) return toast("Close this box first, then drop the file again");
+  handleFiles(f, null); });
 
 load(); render(); loadShipped();
 // Keeps a copy of the app so it opens offline; online, the newest version always loads (sw.js)
