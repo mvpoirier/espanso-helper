@@ -448,6 +448,21 @@ test("when storage is nearly full the oldest backups go first, and the box says 
   await load(p, Y(":c", "c"), "#btnReplace"); assert.deepEqual((await backups(p)).map(b => b[0]), [":b"]); assert.doesNotMatch(await p.textContent("#toast") || "", /couldn't be kept/);
   await p.evaluate(() => openBackups()); assert.match(await p.textContent("#backupNote"), /Older backups were dropped/);
 });
+test("a bank that differs only in its shared variables is its own backup", async p => {
+  const g = "global_vars:\n  - {name: x, type: echo, params: {echo: hi}}\n", y = 'matches:\n  - trigger: ":a"\n    replace: "{{x}}"\n';
+  await load(p, y, "#btnReplace"); await load(p, g + y, "#btnMerge"); await p.evaluate(() => restoreBackup(0)); await p.evaluate(() => startOver());
+  assert.deepEqual(await p.evaluate(() => backupList().map(b => [b.lib.comments.length, !!(b.lib.top && b.lib.top.global_vars)])), [[1, false], [1, true], [64, false]]);
+});
+test("old backups make room when the bank itself can't be saved, and a restore that keeps no backup says so", async p => {
+  for (const t of [":a", ":b"]) await load(p, Y(t, t), "#btnReplace");
+  await p.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){
+    if (k === STORE_KEY && backupList().length > 1) throw new Error("full"); if (k === BACKUP_KEY && window.noBackup) throw new Error("full"); return set.call(this, k, v); }; });
+  await p.evaluate(() => { checkpoint("t"); lib.comments[0].replace = "edited"; save(); render(); }); await settle(p);
+  assert.ok(await p.evaluate(() => storageWarn.hidden)); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem(STORE_KEY)).comments[0].replace), "edited");
+  assert.deepEqual((await backups(p)).map(b => b[0]), [":a"]); assert.match(await p.textContent("#toast"), /Older backups were removed/);
+  await p.evaluate(() => { window.noBackup = true; restoreBackup(0); }); assert.match(await p.textContent("#toast"), /couldn't be kept as a backup/);
+  await p.click("#toast button"); assert.equal(await p.evaluate(() => lib.comments[0].replace), "edited");
+});
 test("the Backups box fits a phone", async p => {
   for (const t of [":a", ":b"]) await load(p, Y(t, t), "#btnReplace");
   await p.evaluate(() => openBackups()); const b = await p.locator("#dlgBackups").boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= 390);

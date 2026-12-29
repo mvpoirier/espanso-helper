@@ -613,8 +613,14 @@ function startOver(){
 function save(markDirty=true){
   openStep = null;
   if (markDirty) lib.dirty = true;
-  let ok = true;
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(lib)); } catch(e){ ok = false; }
+  const put = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(lib)); return true; } catch(e){ return false; } };
+  let ok = put();
+  // no room: the bank you are working on matters more than old backups, so the oldest go until it fits
+  for (let l = ok ? [] : backupList(); !ok && l.length;){
+    l.pop(); if (!putRawBackup(l.length ? JSON.stringify({list:l}) : null)) break;
+    backupsDropped = true; ok = put();
+    if (ok) setTimeout(() => toast("Older backups were removed to make room for your bank: this browser's storage is nearly full. Export soon."), 0);
+  }
   setStorageWarning(!ok);
   if (markDirty) keepStorage();
   renderStatus();
@@ -658,7 +664,7 @@ function writeBackups(list){
   if (openStep && !("backupBefore" in openStep)) openStep.backupBefore = before;
   return true;
 }
-const sameBank = (a, b) => JSON.stringify([a.programmes, a.comments]) === JSON.stringify([b.programmes, b.comments]);
+const sameBank = (a, b) => JSON.stringify([a.programmes, a.comments, a.top || {}]) === JSON.stringify([b.programmes, b.comments, b.top || {}]);
 // `why` is what is about to happen, shown in the Backups box as "Before Start Over"
 function backupBank(why){
   if (!lib.comments.length || lib.isSample) return true;
@@ -673,11 +679,11 @@ function restoreBackup(i = 0){
   // Swap: the bank you had becomes the newest backup, so restoring can be reversed too
   list.splice(i, 1);
   const keep = current.comments.length && !current.isSample;
-  writeBackups(keep ? [{savedAt: new Date().toISOString(), why:"Restore", lib: current}, ...list.filter(x => !sameBank(x.lib, current))] : list);
+  const kept = writeBackups(keep ? [{savedAt: new Date().toISOString(), why:"Restore", lib: current}, ...list.filter(x => !sameBank(x.lib, current))] : list);
   fileHandle = null;
   view = Object.assign({}, VIEW0, {q:""}); $("#q").value = "";
   save(); render();
-  toast(`Restored ${nComments(lib.comments.length)}`, {label:"Undo", run:undo});
+  toast(kept ? `Restored ${nComments(lib.comments.length)}` : NO_BACKUP, {label:"Undo", run:undo});
 }
 function restoreButton(cls){
   const n = backupList().length; if (!n) return null;
