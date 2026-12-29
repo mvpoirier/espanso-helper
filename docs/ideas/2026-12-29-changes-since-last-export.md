@@ -1,5 +1,5 @@
 # Idea: Changes Since Last Export
-Status: Accepted (second of four)
+Status: Built (29 Dec 2026)
 From: Claude · Date: 2026-12-29
 Area: Data safety
 
