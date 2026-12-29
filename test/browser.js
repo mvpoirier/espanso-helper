@@ -469,6 +469,50 @@ test("the Backups box fits a phone", async p => {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   for (const r of await p.locator("#backupRows .btn").all()){ const x = await r.boundingBox(); assert.ok(x.x >= b.x && x.x + x.width <= b.x + b.width); }
 }, {viewport:{width:390, height:844}});
+const exportNow = async p => { await p.click("#btnExport"); await p.click("#exportFoot .primary"); await settle(p); };
+test("the count opens the list of what changed since the last export", async p => {
+  await p.click("#status"); assert.match(await p.textContent("#changesBody"), /Nothing has changed since then/); assert.match(await p.textContent("#changesBody"), /as you imported it/);
+  await p.click("#dlgChanges [data-close]"); await exportNow(p);
+  await p.evaluate(() => {
+    const [a, b, c, d] = lib.comments; checkpoint("t");
+    a.replace = a.replace + "and more"; b.triggers = ["\\\\new"]; c.programme = "Extended Essay"; c.criterion = "E: Reflection"; d.tags = [...d.tags, "fresh"];
+    lib.comments.splice(5, 1); lib.comments.push({id:"zz", triggers:["\\\\di"], replace:"A new one", label:"", programme:"", criterion:"", tags:[], extra:{}}, {id:"zy", triggers:["\\\\di"], replace:"Another", label:"", programme:"", criterion:"", tags:[], extra:{}});
+    save(); render();
+  });
+  await p.click("#status"); const t = await p.textContent("#changesBody");
+  assert.match(t, /exported on/); assert.match(t, /Added \(2\)/); assert.match(t, /Reworded \(2\)/); assert.match(t, /Moved or Retagged \(2\)/); assert.match(t, /Deleted \(1\)/);
+  assert.match((await p.locator("#changesBody ins").allTextContents()).join("|"), /and more/); assert.match(t, /Trigger changed: \\ebi \\\\new/); assert.match(t, /→ Extended Essay · E: Reflection/); assert.match(t, /Tags: .* → .*fresh/);
+  await p.getByRole("button", {name:/^Put back/}).click(); await settle(p);
+  assert.equal((await bank(p)).length, 66); assert.doesNotMatch(await p.textContent("#changesBody"), /Deleted/); assert.equal(await p.evaluate(() => lib.comments[5].triggers[0]), "\\par");
+  await p.getByRole("button", {name:"Show \\\\di"}).first().click(); await settle(p); assert.equal(await p.textContent(".toolbar h2"), "Unsorted");
+  await p.click("#status"); await p.click("#btnChangesExport"); assert.ok(await p.evaluate(() => dlgExport.open && !dlgChanges.open));
+  await p.click("#exportFoot .primary"); await settle(p); await p.click("#status"); assert.match(await p.textContent("#changesBody"), /Nothing has changed since then/);
+});
+test("a bank put together from a plain file has nothing to compare with until it is exported, and Undo keeps the copy right", async p => {
+  await exportNow(p); await load(p, Y(":x", "x"), "#btnReplace");
+  await p.click("#status"); assert.match(await p.textContent("#changesBody"), /hasn't been exported from this browser/); await p.click("#dlgChanges [data-close]");
+  await p.click("#btnUndo"); await p.evaluate(() => deleteComment(lib.comments[0].id)); await p.click("#status"); assert.match(await p.textContent("#changesBody"), /Deleted \(1\)/);
+});
+test("the same file imported again is not listed as everything deleted and added", async p => {
+  await load(p, 'matches:\n  - trigger: ":a"\n    replace: "one"\n  - trigger: ":a"\n    replace: "one"\n  - trigger: ":b"\n    replace: "two"\n', "#btnReplace"); await exportNow(p);
+  await load(p, await p.evaluate(() => toEspansoYaml()), "#btnReplace"); await p.evaluate(() => restoreBackup(0)); await settle(p);
+  const count = () => p.evaluate(() => Object.values(changesSince(exportCopy())).map(l => l.length));
+  assert.deepEqual(await count(), [0, 0, 0, 0]);
+  await p.evaluate(() => deleteComment(lib.comments[0].id)); assert.deepEqual(await count(), [0, 0, 0, 1]);
+});
+test("the last export is in the Backups box, and restoring it leaves nothing to export", async p => {
+  await exportNow(p); assert.equal(await p.locator("#nav").getByText("Restore Previous Bank").count(), 0);
+  await p.evaluate(() => { deleteComment(lib.comments[0].id); deleteComment(lib.comments[0].id); });
+  await p.locator("#nav").getByText("Restore Previous Bank (1)").click(); assert.match(await p.textContent("#backupRows"), /64 commentsLast Export/);
+  await p.locator("#backupRows").getByText("Restore", {exact:true}).click(); await settle(p);
+  assert.equal((await bank(p)).length, 64); assert.equal(await p.textContent("#status strong"), "All changes exported"); assert.deepEqual((await backups(p)).map(b => [b[1], b[2]]), [[62, "Restore"]]);
+  await p.click("#btnUndo"); assert.equal((await bank(p)).length, 62); assert.equal(await p.textContent("#status strong"), "2 changes to export");
+});
+test("the changes box fits a phone", async p => {
+  await exportNow(p); await p.evaluate(() => { deleteComment(lib.comments[0].id); lib.comments[0].replace += " " + "long ".repeat(40); save(); render(); openChanges(); });
+  const b = await p.locator("#dlgChanges").boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= 390); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+  for (const r of await p.locator("#changesBody .btn").all()){ const x = await r.boundingBox(); assert.ok(x.x + x.width <= b.x + b.width); }
+}, {viewport:{width:390, height:844}});
 test("phone width doesn't scroll sideways", async p => {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.click("#btnMore"); const m = await p.locator("#moreMenu").boundingBox(); assert.ok(m.x >= 0 && m.x + m.width <= 390);
