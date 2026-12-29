@@ -366,6 +366,21 @@ test("a saved bank with damaged parts still opens", async p => {
   await p.evaluate(() => openEdit(lib.comments[0].id)); await p.fill("#fText", "edited"); await p.click("#btnSave"); await settle(p);
   assert.equal(await p.evaluate(() => jsyaml.load(toEspansoYaml()).matches.length), 3);
 });
+test("Save Over warns when the file was changed after it was opened", async p => {
+  await p.evaluate(async y => { window.disk = y; const hn = {name:"A.yml", getFile:async () => new File([disk], "A.yml"), createWritable:async () => ({write:async t => { disk = t; }, close:async () => {}})}; await handleFiles([await hn.getFile()], hn); }, Y(":a", "one"));
+  await p.click("#btnReplace"); await settle(p); const save = async () => { await p.click("#btnExport"); await p.click("#exportFoot .primary"); await settle(p); };
+  await save(); assert.match(await p.textContent("#toast"), /Saved to A\.yml/); await save(); assert.match(await p.textContent("#toast"), /Saved to A\.yml/);
+  await p.evaluate(() => { disk += "# edited elsewhere\n"; }); await save();
+  assert.match(await p.textContent("#exportBody"), /changed somewhere else/); assert.match(await p.evaluate(() => disk), /edited elsewhere/);
+  await p.getByRole("button", {name:"Save Over Anyway"}).click(); await settle(p); assert.ok(!/edited elsewhere/.test(await p.evaluate(() => disk)));
+});
+test("deleting a programme clears its strands and says what joins the export", async p => {
+  await p.evaluate(() => { addMYPStarter(lib.programmes.find(x => x.name === "MYP Sciences")); openProgs(); $("#progText").value = $("#progText").value.split("\n\n").filter(x => !x.startsWith("MYP Sciences")).join("\n\n"); });
+  await p.click("#btnProgSave"); await settle(p);
+  assert.equal(await p.evaluate(() => lib.comments.filter(c => !c.programme && (c.strand || c.level || c.year)).length), 0); assert.match(await p.textContent("#toast"), /127 comments that used to be left out/);
+  await p.click("#toast button"); assert.equal(await p.evaluate(() => lib.comments.filter(isMYPStrand).length), 127);
+});
+test("the search box has a name for screen readers", async p => { assert.equal(await p.getByRole("searchbox", {name:"Search comments, triggers and tags", exact:true}).count(), 1); });
 test("phone width doesn't scroll sideways", async p => {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.click("#btnMore"); const m = await p.locator("#moreMenu").boundingBox(); assert.ok(m.x >= 0 && m.x + m.width <= 390);
