@@ -279,7 +279,7 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
   <div class="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="var(--accent)"/><path d="M128 132h256a40 40 0 0 1 40 40v148a40 40 0 0 1-40 40H252l-84 64v-64h-40a40 40 0 0 1-40-40V172a40 40 0 0 1 40-40z" fill="var(--panel)"/><path d="M150 186l58 120" stroke="var(--accent)" stroke-width="30" stroke-linecap="round"/><rect x="236" y="194" width="140" height="26" rx="13" fill="var(--accent)"/><rect x="236" y="240" width="104" height="26" rx="13" fill="var(--accent)" opacity=".5"/><rect x="236" y="286" width="124" height="26" rx="13" fill="var(--accent)" opacity=".5"/></svg><h1>Espanso Helper</h1></div>
   <div class="search">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="search" placeholder="Search comments, triggers and tags  (⌘K)" autocomplete="off">
+    <input id="q" type="search" aria-label="Search comments, triggers and tags" placeholder="Search comments, triggers and tags  (⌘K)" autocomplete="off">
   </div>
   <div class="iconbar">
     <button class="btn icon" id="btnUndo" title="Undo (⌘Z)" aria-label="Undo" disabled><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
@@ -484,6 +484,7 @@ let view = Object.assign({}, VIEW0, {q:""});
 let editingId = null, editingExtra = {};
 let strandFiles = new WeakSet();   // opened files that hold MYP strand comments, so Save Over never quietly takes them out
 let fileHandle = null;      // Chrome/Edge only: the file the user opened, so we can save back to it
+const fileSeen = new WeakMap();   // opened file -> what was in it when it was last read or saved here, so Save Over can tell if it has changed since
 let pendingImport = null;
 
 function emptyLib(){
@@ -1676,7 +1677,7 @@ $("#dlgProgs").addEventListener("close", () => {
   // Renames: match by position so renaming a line carries its comments along
   // Lines are matched by name first. Between two lines that kept their names, one old line and one new line
   // in the same spot count as a rename; anything else that disappeared counts as deleted.
-  const old = lib.programmes;
+  const old = lib.programmes, leftOut = lib.comments.filter(isMYPStrand);
   const progRenames = pairRenames(old.map(o => o.name), progs.map(p => p.name));
   progs.forEach(p => {
     const o = old.find(x => x.name === p.name) || old.find(x => progRenames.get(x.name) === p.name); if (!o) return;
@@ -1702,13 +1703,16 @@ $("#dlgProgs").addEventListener("close", () => {
   for (const c of lib.comments){
     if (!c.programme) continue;
     const p = progs.find(x => x.name === c.programme);
-    if (!p){ if (oldNames.has(c.programme)){ c.programme = ""; c.criterion = ""; moved++; } continue; }
+    if (!p){ if (oldNames.has(c.programme)){ c.programme = ""; c.criterion = ""; delete c.strand; delete c.level; delete c.year; moved++; } continue; }   // a strand, level or year means nothing without its programme
     const o = old.find(x => x.name === c.programme);
     if (c.criterion && !p.criteria.includes(c.criterion) && (!o || o.criteria.includes(c.criterion))){ c.criterion = ""; moved++; }
   }
   lib.programmes = progs;
+  // strand comments stay out of the Espanso file only while they belong to an MYP Sciences grid: say so when that ends
+  const joined = leftOut.filter(c=>!isMYPStrand(c)).length;
+  const alsoOut = joined ? ` ${nComments(joined)} that used to be left out of your Espanso export will now be in it.` : "";
   fixView();
-  save(); render(); toast(moved ? `Programmes updated. ${moved} comment${moved>1?"s":""} from deleted lines moved to Unsorted or No Criterion. Undo brings them back.` : "Programmes updated", {label:"Undo", run:undo});
+  save(); render(); toast(moved ? `Programmes updated. ${moved} comment${moved>1?"s":""} from deleted lines moved to Unsorted or No Criterion.${alsoOut} Undo brings them back.` : "Programmes updated." + alsoOut, {label:"Undo", run:undo});
 });
 
 /* ================================================================== *
@@ -1769,7 +1773,7 @@ $("#fileInput").addEventListener("change", e => handleFiles([...e.target.files],
 async function handleFiles(files, handle){
   const results = []; const errors = [];
   for (const f of files){
-    try { results.push(parseEspanso(await f.text(), f.name)); }
+    try { const text = await f.text(); results.push(parseEspanso(text, f.name)); if (handle) fileSeen.set(handle, hashText(text)); }
     catch(e){ errors.push(`${f.name}: ${e.message}`); }
   }
   if (!results.length){ alertBox(errors.join("\n") || "Nothing to import."); return; }
@@ -1932,9 +1936,19 @@ function openExport(){
   // Return in the File name box downloads, the same as clicking Download
   nameIn.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); if (ok) doDownload(); } });
   if (canSaveOver){
+    let sure = false;   // Save Over was clicked again after the warning
     foot.append(h("button",{type:"button", class:"btn", onclick:doDownload},"Download a Copy"),
-      h("button",{type:"button", class:"btn primary", disabled:!ok, onclick: async () => {
-        try { const w = await fileHandle.createWritable(); await w.write(yaml); await w.close(); if (exportList().some(isMYPStrand)) strandFiles.add(fileHandle); else strandFiles.delete(fileHandle); markExported(); $("#dlgExport").close(); toast("Saved to " + fileHandle.name); }
+      h("button",{type:"button", class:"btn primary", disabled:!ok, onclick: async e => {
+        const btn = e.currentTarget;
+        try {
+          if (!sure && fileHandle.getFile && fileSeen.has(fileHandle) && hashText(await (await fileHandle.getFile()).text()) !== fileSeen.get(fileHandle)){
+            sure = true; btn.textContent = "Save Over Anyway";
+            const warn = h("div",{class:"msg", role:"alert"}, `${fileHandle.name} was changed somewhere else after you opened it here. Saving over it would lose those changes. To keep them, close this box and import the file again with Add to My Bank, or click Download a Copy.`);
+            body.prepend(warn); warn.scrollIntoView({block:"nearest"});
+            return;
+          }
+          const w = await fileHandle.createWritable(); await w.write(yaml); await w.close(); fileSeen.set(fileHandle, hashText(yaml));
+          if (exportList().some(isMYPStrand)) strandFiles.add(fileHandle); else strandFiles.delete(fileHandle); markExported(); $("#dlgExport").close(); toast("Saved to " + fileHandle.name); }
         catch(e){ alertBox("Couldn't save to the original file: " + e.message + "\nUse Download instead."); }
       }}, `Save Over ${fileHandle.name}`));
   } else {
