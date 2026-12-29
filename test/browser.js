@@ -341,6 +341,31 @@ test("a file dropped while a box is open waits", async p => {
   await p.evaluate(() => { const d = new DataTransfer(); d.items.add(new File(["matches:\n  - trigger: x\n    replace: y\n"], "x.yml")); document.dispatchEvent(new DragEvent("drop", {dataTransfer:d, bubbles:true, cancelable:true})); });
   await settle(p); assert.ok(!await p.evaluate(() => dlgImport.open)); assert.match(await p.textContent("#toast"), /Close this box first/);
 });
+const backup = p => p.evaluate(() => { const b = getBackup(); return b ? b.lib.comments.map(c => c.triggers[0]) : null; });
+test("Undo puts the older backup back, and Redo the newer one", async p => {
+  await load(p, Y(":x", "x"), "#btnReplace"); assert.equal((await backup(p)).length, 64);
+  await p.evaluate(() => restoreBackup()); assert.deepEqual(await backup(p), [":x"]);
+  await p.click("#btnUndo"); assert.deepEqual(await bank(p), [":x"]); assert.equal((await backup(p)).length, 64);
+  await p.reload(); await p.waitForFunction(() => lib.comments.length > 0); assert.equal((await backup(p)).length, 64);
+  await load(p, Y(":y", "y"), "#btnReplace"); assert.deepEqual(await backup(p), [":x"]);
+  await p.click("#btnUndo"); assert.equal((await backup(p)).length, 64); await p.click("#btnRedo"); assert.deepEqual(await backup(p), [":x"]);
+  await p.click("#btnUndo"); await p.evaluate(() => startOver()); assert.deepEqual(await backup(p), [":x"]); await p.click("#btnUndo"); assert.equal((await backup(p)).length, 64);
+});
+test("a backup that can't be saved is said, not hidden", async p => {
+  await p.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){ if (k === BACKUP_KEY) throw new Error("full"); return set.call(this, k, v); }; });
+  await load(p, Y(":x", "x"), "#btnReplace"); assert.match(await p.textContent("#toast"), /couldn't be kept as a backup/);
+  await p.click("#toast button"); assert.equal((await bank(p)).length, 64);
+  await p.evaluate(() => startOver()); assert.match(await p.textContent("#toast"), /couldn't be kept as a backup/);
+});
+test("a saved bank with damaged parts still opens", async p => {
+  await p.evaluate(() => localStorage.setItem(STORE_KEY, JSON.stringify({programmes:[{name:"P"}, "x", null], top:null,
+    comments:[null, "x", {triggers:[":a"], replace:"A"}, {trigger:":b", replace:7, tags:"t", extra:[]}, {id:"c", triggers:[":c", 5], tags:["ok", 3], extra:{word:true}, programme:"P"}]})));
+  await p.reload(); await p.waitForFunction(() => lib.comments.length > 0);
+  assert.deepEqual(await p.evaluate(() => lib.comments.map(c => [c.triggers, c.replace, c.tags, c.extra, c.programme])), [[[":a"], "A", [], {}, ""], [[":b"], "7", [], {}, ""], [[":c"], "", ["ok"], {word:true}, "P"]]);
+  assert.equal(await p.locator("#content .card").count(), 3); assert.equal(await p.evaluate(() => new Set(lib.comments.map(c => c.id)).size), 3);
+  await p.evaluate(() => openEdit(lib.comments[0].id)); await p.fill("#fText", "edited"); await p.click("#btnSave"); await settle(p);
+  assert.equal(await p.evaluate(() => jsyaml.load(toEspansoYaml()).matches.length), 3);
+});
 test("phone width doesn't scroll sideways", async p => {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.click("#btnMore"); const m = await p.locator("#moreMenu").boundingBox(); assert.ok(m.x >= 0 && m.x + m.width <= 390);

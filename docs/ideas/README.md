@@ -52,3 +52,4 @@ Evidence or reasoning.
 | [Compact Phone Header and Sticky Copy Bar](2026-12-05-phone-compact-toolbar.md) | Editing | Gemini (Antigravity) · 2026-12-05 | Later |
 | [Fill-In Blanks](2026-12-28-fill-in-blanks.md) | Creating comments | Claude · 2026-12-28 | Checked |
 | [Find and Replace](2026-12-28-find-and-replace.md) | Editing | Claude · 2026-12-28 | Checked |
+| [Backup History](2026-12-29-backup-history.md) | Data safety | Claude · 2026-12-29 | Checked |

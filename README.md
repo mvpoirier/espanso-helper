@@ -19,7 +19,7 @@ Built for teacher feedback comment banks (IB MYP and DP Sciences, DP Internal As
 - **Copy** any comment to the clipboard with one click.
 - **Delete** a comment with its trash button, and **undo or redo** any change (⌘Z / ⇧⌘Z, or the arrows at the top).
 - **Start Over (Clear All)** at the bottom of the sidebar clears every comment (also undoable). If you tried the sample comments, **Clear Sample Comments** removes them.
-- **Restore Previous Bank** brings back the comments you had before your last Start Over or Replace My Bank, even after closing the page.
+- **Restore Previous Bank** brings back the comments you had before your last Start Over or Replace My Bank, even after closing the page. Undo puts the backup back as it was too, and the app says so if a backup couldn't be kept.
 - **Export for Espanso** to get a clean `.yml` file to put in your Espanso match folder. MYP rubric strand comments (used only by MVP Feedback) are left out unless you tick **Include MYP Rubric Strand Comments**; tick it for a full backup. The box starts off each time, unless the file you opened already has those comments (so **Save Over** never removes them without telling you), and the line at the top right says when your last export left some out.
 - **Export reminder:** the top right shows how many changes are waiting and when you last exported. It is highlighted after 20 changes, or two weeks with changes waiting, because the exported file is your backup.
 - **Cards or Compact:** the switch above the list shows a card for each comment, or one line each (about three times as many per screen; click a line to read the whole comment). Your choice is remembered.
