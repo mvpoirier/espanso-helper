@@ -307,6 +307,7 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
 </div>
 <main>
   <aside id="nav"></aside>
+  <div class="pick-bar" id="pickBar" role="group" aria-label="Selected comments" hidden></div>
   <section class="content" id="content"></section>
 </main>
 
@@ -450,7 +451,6 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
 <div id="printView" aria-hidden="true"></div>
 <style id="pageStyle" media="print"></style>
 
-<div class="pick-bar" id="pickBar" role="group" aria-label="Selected comments" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script src="vendor/js-yaml.min.js"></script>
@@ -725,6 +725,9 @@ function addMYPStarter(p){
  * ================================================================== */
 // Espanso reads dates as plain text, so they must not turn into JavaScript dates on the way in
 const YAML_SCHEMA = jsyaml.CORE_SCHEMA.extend({implicit:[jsyaml.types.merge], explicit:[jsyaml.types.binary, jsyaml.types.timestamp, jsyaml.types.omap, jsyaml.types.pairs, jsyaml.types.set]});
+// The same types, but every value stays the text that was typed
+const TYPED_SCHEMA = jsyaml.FAILSAFE_SCHEMA.extend({explicit:[["scalar","bool int float null timestamp binary"],["sequence","omap pairs"],["mapping","set"]]
+  .flatMap(([kind, names]) => names.split(" ").map(n => new jsyaml.Type("tag:yaml.org,2002:" + n, {kind, construct:d => d})))});
 function parseEspanso(text, fileName){
   const doc = jsyaml.load(text, {schema:YAML_SCHEMA}) || {};
   if (typeof doc !== "object" || Array.isArray(doc)) throw new Error("This doesn't look like an Espanso match file (no 'matches:' section).");
@@ -732,7 +735,7 @@ function parseEspanso(text, fileName){
   if (!doc.matches.length) throw new Error("This file's 'matches:' list is empty, so there's nothing to import. Your bank was left as it was.");
   const matches = doc.matches;
   // The same file with every value left as typed: an unquoted 8.50 or 007 is text to Espanso, not a number to tidy up
-  let typed = []; try { typed = jsyaml.load(text, {schema:jsyaml.FAILSAFE_SCHEMA}).matches || []; } catch(e){}
+  let typed = []; try { typed = jsyaml.load(text, {schema:TYPED_SCHEMA}).matches || []; } catch(e){}
   // Our own metadata line, if the file was exported by this tool before
   let meta = null;
   for (const line of text.split(/\r?\n/)){
@@ -766,10 +769,12 @@ function parseEspanso(text, fileName){
   // a blank "- " entry (or a stray value) in the list is skipped, not an error
   const comments = matches.map((m, i) => {
     if (!m || typeof m !== "object" || Array.isArray(m)) return null;
-    const asTyped = (k, v) => typeof v !== "string" && typeof typed[i]?.[k] === "string" ? typed[i][k] : String(v);
-    const triggers = Array.isArray(m.triggers) ? m.triggers.map((t, n) => typeof t !== "string" && typeof typed[i]?.triggers?.[n] === "string" ? typed[i].triggers[n] : String(t)) : (m.trigger != null ? [asTyped("trigger", m.trigger)] : []);
+    const own = typed[i] || {}, from = [own, ...[].concat(own["<<"] || [])];   // "<<" brings in another comment's settings
+    const typedOf = k => from.find(x => x && typeof x === "object" && k in x)?.[k];
+    const asTyped = (k, v) => typeof v !== "string" && typeof typedOf(k) === "string" ? typedOf(k) : String(v);
+    const triggers = Array.isArray(m.triggers) ? m.triggers.map((t, n) => typeof t !== "string" && typeof typedOf("triggers")?.[n] === "string" ? typedOf("triggers")[n] : String(t)) : (m.trigger != null ? [asTyped("trigger", m.trigger)] : []);
     const extra = {};
-    for (const [k,v] of Object.entries(m)) if (!["trigger","triggers","replace","label"].includes(k)) extra[k] = v;
+    for (const [k,v] of Object.entries(m)) if (!["trigger","triggers","replace","label"].includes(k)) extra[k] = v != null && typeof v !== "object" && (k in OTHER_CONTENT || k === "regex") ? asTyped(k, v) : v;
     const c = {
       id: uid(), triggers, replace: m.replace != null ? asTyped("replace", m.replace) : "",
       label: m.label != null ? asTyped("label", m.label) : "", programme: UNSORTED, criterion: "", tags: [], extra,
@@ -848,6 +853,9 @@ const otherContent = c => Object.keys(OTHER_CONTENT).find(k => c.extra && c.extr
 // MYP strand comments (a strand and a level in an MYP Sciences grid) are used by MVP Feedback's Rubrics tab, so the Espanso file leaves them out unless asked.
 let exportRubric = false;
 const isMYPStrand = c => { const p = lib.programmes.find(x=>x.name===c.programme); return !!(p && !p.task && c.strand && c.level && isMYPSciGrid(p)); };
+// Strand comments stay out of the Espanso file only while they belong to an MYP Sciences grid: say so when a change ends that
+const strandIds = () => new Set(lib.comments.filter(isMYPStrand).map(c=>c.id));
+function nowExported(before){ const n = lib.comments.filter(c=>before.has(c.id) && !isMYPStrand(c)).length; return n ? ` ${nComments(n)} that used to be left out of your Espanso export will now be in it.` : ""; }
 const exportList = () => exportRubric ? lib.comments : lib.comments.filter(c=>!isMYPStrand(c));
 function toEspansoYaml(){
   const dumpOpts = {lineWidth:-1, noRefs:true, quotingType:'"'};
@@ -1114,13 +1122,16 @@ const nComments = n => `${n} comment${n===1?"":"s"}`;
 function changePicked(label, done, change){
   const changed = new Map();
   for (const c of pickedComments()){ const copy = structuredClone(c); if (change(copy) !== false) changed.set(c.id, copy); }
-  const n = changed.size; pickPop = null;
-  if (!n){ renderPickBar(); return toast("Nothing changed"); }
+  const n = changed.size, from = pickPop, tag = view.tag, before = strandIds(); pickPop = null;
+  if (!n){ renderPickBar(); focusBar(from); return toast("Nothing changed"); }
   checkpoint(label + " " + nComments(n));
   lib.comments = lib.comments.map(c=>changed.get(c.id) || c);
-  lib.isSample = false; fixView(); save(); render();
-  toast(done(n), {label:"Undo", run:undo});
+  lib.isSample = false; fixView(); if (view.tag !== tag) picked.clear();
+  save(); render(); focusBar(from);
+  toast(done(n) + (view.tag !== tag ? `. No comments have #${tag} now, so its page has closed` : "") + (nowExported(before) && "." + nowExported(before)), {label:"Undo", run:undo});
 }
+// after an action, keyboard focus goes back to its button (or to Select All when nothing is selected now)
+function focusBar(k){ const b = $("#pickBar"), x = b.querySelector(`[data-k="${k}"]`); (x && !x.disabled ? x : b.querySelector('[data-k="all"]:not(:disabled)'))?.focus({preventScroll:true}); }
 function movePicked(prog, crit){
   const p = lib.programmes.find(x=>x.name===prog);
   changePicked("move", n => `Moved ${nComments(n)} to ${prog ? prog + (crit ? " · " + crit : "") : "Unsorted"}`, c => {
@@ -1132,8 +1143,8 @@ function movePicked(prog, crit){
     if (c.year && !(p && FB.years(p).includes(c.year))) delete c.year;
   });
 }
-function addTagPicked(text){
-  const tags = parseTags(text); if (!tags.length) return;
+function addTagPicked(text, tags = parseTags(text)){
+  if (!tags.length) return;
   changePicked("tag", n => `Added ${tags.map(t=>"#"+t).join(", ")} to ${nComments(n)}`, c => { const more = tags.filter(t=>!c.tags.includes(t)); if (!more.length) return false; c.tags = [...c.tags, ...more]; });
 }
 function removeTagPicked(tag){
@@ -1143,7 +1154,7 @@ function deletePicked(){
   const n = picked.size;
   checkpoint("delete " + nComments(n));
   lib.comments = lib.comments.filter(c=>!picked.has(c.id));
-  pickPop = null; fixView(); save(); render();
+  pickPop = null; fixView(); save(); render(); focusBar("delete");
   toast(`Deleted ${nComments(n)}`, {label:"Undo", run:undo});
 }
 function renderPickBar(){
@@ -1169,7 +1180,7 @@ function renderPickBar(){
   } else if (pickPop === "add"){
     const box = h("input",{placeholder:"Type a tag", spellcheck:"false"}), tags = allTags();
     box.addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing){ e.preventDefault(); addTagPicked(box.value); } });
-    bar.append(h("div",{class:"pick-pop"}, h("label",{class:"f"},"Tag", box), tags.length ? h("div",{class:"tags-cloud"}, tags.map(([t])=>h("button",{type:"button", class:"tag", onclick:()=>addTagPicked(t)}, "#"+t))) : null,
+    bar.append(h("div",{class:"pick-pop"}, h("label",{class:"f"},"Tag", box), tags.length ? h("div",{class:"tags-cloud"}, tags.map(([t])=>h("button",{type:"button", class:"tag", onclick:()=>addTagPicked(t, [t])}, "#"+t))) : null,
       h("button",{type:"button", class:"btn small primary", onclick:()=>addTagPicked(box.value)}, "Add Tag")));
   } else if (pickPop === "remove"){
     const m = new Map(); for (const c of pickedComments()) for (const t of c.tags) m.set(t, (m.get(t)||0)+1);
@@ -1225,7 +1236,7 @@ function renderCard(c, usedAt, mv){
     // clicking fast: another comment may be under the pointer by now, so keep moving the one that was clicked first
     onclick:e=>{ const id = e.detail > 1 && lastMoved && lastMoved.dir === dir ? lastMoved.id : c.id; lastMoved = {id, dir}; moveComment(id, dir); }}, sym);
   card.append(h("div",{class:"card-top"},
-    picking ? h("input",{type:"checkbox", class:"pick", checked:picked.has(c.id), "aria-label":"Select " + (c.triggers[0] || "comment")}) : null,
+    picking ? h("input",{type:"checkbox", class:"pick", title:"Press Return to jump to the buttons", onkeydown:e=>{ if (e.key === "Enter"){ e.preventDefault(); focusBar("move"); } }, checked:picked.has(c.id), "aria-label":"Select " + (c.triggers[0] || "comment")}) : null,
     mv ? h("span",{class:"reorder"},
       h("span",{class:"grip", title:"Drag to move this comment", "aria-hidden":"true", draggable:"true", html:"⠿"}),
       mv.i > 0 ? mvBtn(-1,"▲","up") : null, mv.i < mv.last ? mvBtn(1,"▼","down") : null) : null,
@@ -1709,7 +1720,7 @@ $("#dlgProgs").addEventListener("close", () => {
   // Renames: match by position so renaming a line carries its comments along
   // Lines are matched by name first. Between two lines that kept their names, one old line and one new line
   // in the same spot count as a rename; anything else that disappeared counts as deleted.
-  const old = lib.programmes, leftOut = lib.comments.filter(isMYPStrand);
+  const old = lib.programmes, leftOut = strandIds();
   const progRenames = pairRenames(old.map(o => o.name), progs.map(p => p.name));
   progs.forEach(p => {
     const o = old.find(x => x.name === p.name) || old.find(x => progRenames.get(x.name) === p.name); if (!o) return;
@@ -1740,9 +1751,7 @@ $("#dlgProgs").addEventListener("close", () => {
     if (c.criterion && !p.criteria.includes(c.criterion) && (!o || o.criteria.includes(c.criterion))){ c.criterion = ""; moved++; }
   }
   lib.programmes = progs;
-  // strand comments stay out of the Espanso file only while they belong to an MYP Sciences grid: say so when that ends
-  const joined = leftOut.filter(c=>!isMYPStrand(c)).length;
-  const alsoOut = joined ? ` ${nComments(joined)} that used to be left out of your Espanso export will now be in it.` : "";
+  const alsoOut = nowExported(leftOut);
   fixView();
   save(); render(); toast(moved ? `Programmes updated. ${moved} comment${moved>1?"s":""} from deleted lines moved to Unsorted or No Criterion.${alsoOut} Undo brings them back.` : "Programmes updated." + alsoOut, {label:"Undo", run:undo});
 });
@@ -1760,7 +1769,7 @@ function openTags(was){
     return r;
   });
   $("#tagRows").replaceChildren(...tagRows.flatMap(r=>[r.row, r.note]));
-  showTagRows(); openDialog("#dlgTags");
+  showTagRows(); openDialog("#dlgTags"); tagRows[0]?.box.focus();
 }
 function showTagRows(){
   for (const r of tagRows){
@@ -1860,6 +1869,7 @@ function mergeProgramme(mp){
     mine.strands = mine.strands || {};
     if (!(mine.strands[cr] && mine.strands[cr].length)) mine.strands[cr] = [...st];
   }
+  for (const [cr, lv] of Object.entries(mp.critLevels || {})) if (!mine.critLevels?.[cr]?.length) mine.critLevels = Object.assign({}, mine.critLevels, {[cr]:[...lv]});
 }
 // Everything above "matches:" in a file, such as global_vars. Yours wins when both have the same name; returns the names that clashed.
 function mergeTop(mine, theirs){
@@ -1881,6 +1891,27 @@ function addPlace(c){
   const p = lib.programmes.find(x => x.name === c.programme);
   if (!p) lib.programmes.push({name:c.programme, criteria:c.criterion ? [c.criterion] : []});
   else if (c.criterion && !p.criteria.includes(c.criterion)) p.criteria.push(c.criterion);
+}
+// Which comments of a file are new to the bank. The same comment: the same triggers, text and Espanso settings (variables, word and so on).
+// A file can hold one comment in two places: each copy counts. `differ`: already here, but filed, tagged, starred or named another way.
+function compareBanks(p){
+  const sorted = (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : 1)) : x;
+  const what = c => JSON.stringify([[...c.triggers].sort(), c.replace, c.extra || {}], sorted);
+  const place = c => JSON.stringify([c.programme || "", c.criterion || "", c.strand || "", c.level || "", c.year || ""]);
+  const look = c => JSON.stringify([c.label || "", [...c.tags].sort(), !!c.fav]);
+  const ours = new Set(p.results.filter(r=>r.meta).flatMap(r=>r.comments));   // only these say where they belong; in a plain file it is a guess
+  const mine = new Map(), seen = new Set(), add = new Set(), later = [];
+  for (const c of lib.comments){ const k = what(c); mine.set(k, [...(mine.get(k) || []), c]); }
+  let differ = 0;
+  const take = (c, at) => { const m = mine.get(what(c)).splice(at, 1)[0]; if (ours.has(c) ? look(m) !== look(c) || place(m) !== place(c) : c.label && c.label !== m.label) differ++; };
+  for (const c of p.comments){
+    const key = what(c) + place(c); if (seen.has(key)) continue; seen.add(key);
+    const at = (mine.get(what(c)) || []).findIndex(m => place(m) === place(c));
+    if (at >= 0) take(c, at); else later.push(c);
+  }
+  // what is left was moved to another place in your bank, or is new
+  for (const c of later) if (mine.get(what(c))?.length) take(c, 0); else add.add(c);
+  return {add:p.comments.filter(c=>add.has(c)), same:p.comments.length - add.size, differ};
 }
 function applyImport(p, v, opts = {}){
   if (!p || (v !== "merge" && v !== "replace")) return;
@@ -1905,17 +1936,15 @@ function applyImport(p, v, opts = {}){
     lib.changes = lib.dirty ? 1 : 0;
   } else {
     backupBank();
-    // forms, images and regexes have no text or trigger to compare, so what they hold instead counts too
-    const same1 = c => [exportKey(c), c.replace, c.replace ? "" : otherText(c)].join("\u0000");
-    const seen = new Set(lib.comments.map(same1));
-    let added = 0;
-    for (const c of p.comments){ const k = same1(c); if (!seen.has(k)){ lib.comments.push(c); seen.add(k); added++; } }
+    const {add, same, differ} = compareBanks(p);
+    lib.comments.push(...add); const added = add.length;
+    // the same file added again: what is in it now is known, so Save Over needn't warn about it
+    if (p.handle && fileHandle?.isSameEntry){ const open = fileHandle; open.isSameEntry(p.handle).then(yes => { if (yes && fileSeen.has(p.handle)) fileSeen.set(open, fileSeen.get(p.handle)); }).catch(() => {}); }
     for (const m of p.metas) for (const mp of m.programmes || []) mergeProgramme(mp);
     for (const c of p.comments) addPlace(c);
     const clash = p.results.flatMap(r=>mergeTop(lib.top, r.top));
     lib.dirty = true; lib.isSample = false;
-    const same = p.comments.length - added;
-    toast(`Added ${added} new comment${added===1?"":"s"}` + (same ? ` (${same} ${same===1?"was":"were"} already in your bank)` : "") + (clash.length ? `. Kept your own version of ${[...new Set(clash)].join(", ")}` : ""), {label:"Undo", run:undo});
+    toast(`Added ${added} new comment${added===1?"":"s"}` + (same ? ` (${same} ${same===1?"was":"were"} already in your bank${differ ? `, ${differ === same ? "" : differ + " of them "}with other tags, stars, short names or places: yours were kept` : ""})` : "") + (clash.length ? `. Kept your own version of ${[...new Set(clash)].join(", ")}` : ""), {label:"Undo", run:undo});
   }
   for (const c of lib.comments) delete c.heading;
   ensureMYPGrid();

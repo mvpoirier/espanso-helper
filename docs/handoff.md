@@ -22,6 +22,6 @@ The first thing a new chat reads. Keep it current and short.
 
 1. Later (Mike, 24 Dec): phone menu and bigger phone arrows, Programmes preview. Mock-ups are in the Workflow HQ project files, `espanso-polish-mockup/`.
 2. Reviewer briefs 01 to 13 are all Checked and their fixes are built, except 12's bigger phone arrows (Later). Brief 14 (all three 24 Dec releases) is Checked and its fixes are built the same day; what is left of its ideas is in the report's last table.
-3. Select and Act (`changePicked`) and the Tag List (`openTags`), Mike's picks of 24 Dec from mock-ups, are built. Brief 15 (Open) covers them and the 28 Dec fixes (PR #82, merged 29 Dec).
+3. Select and Act (`changePicked`) and the Tag List (`openTags`), Mike's picks of 24 Dec from mock-ups, are built. Brief 15 (Checked, all six findings built) covers them and the 28 Dec fixes (PR #82, merged 29 Dec).
 4. Four ideas wait for Mike's pick (`docs/ideas/`): Fill-In Blanks, Find and Replace, Backup History and Changes Since Last Export. Fable's mock-ups of 29 Dec are in the project files, `espanso-ideas/`. Don't plan or build them yet.
 5. The three findings of the 29 Dec recheck are fixed (Mike's go, 29 Dec): Save Over warns if the file changed since it was opened, deleting a programme clears its strands and says what joins the export, and the search box has a name. Brief 15 covers them too.
