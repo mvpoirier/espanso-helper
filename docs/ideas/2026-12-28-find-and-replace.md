@@ -18,4 +18,4 @@ It saves time at the start of a year, and the preview means nothing changes unse
 Fits the rules. Effort: small to medium. It can reuse Select's one-step Undo and the search. Risks: low; text inside Espanso forms and variables would be left alone. Suggestion: a good small release on its own.
 
 ## Decision
-Waiting for Mike.
+Waiting (Mike, 2026-12-29: decide after seeing Fable's mock-up). Don't plan or build it yet.

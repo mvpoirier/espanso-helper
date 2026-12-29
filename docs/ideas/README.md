@@ -50,7 +50,7 @@ Evidence or reasoning.
 | [Live Preview Beside Programmes Text Editor](2026-12-05-programmes-live-preview.md) | Organising | Gemini (Antigravity) · 2026-12-05 | Later |
 | [Collapsible Sidebar Drawer on Narrow Screens](2026-12-05-phone-sidebar-drawer.md) | Organising | Gemini (Antigravity) · 2026-12-05 | Later |
 | [Compact Phone Header and Sticky Copy Bar](2026-12-05-phone-compact-toolbar.md) | Editing | Gemini (Antigravity) · 2026-12-05 | Later |
-| [Fill-In Blanks](2026-12-28-fill-in-blanks.md) | Creating comments | Claude · 2026-12-28 | Checked |
-| [Find and Replace](2026-12-28-find-and-replace.md) | Editing | Claude · 2026-12-28 | Checked |
-| [Backup History](2026-12-29-backup-history.md) | Data safety | Claude · 2026-12-29 | Checked |
-| [Changes Since Last Export](2026-12-29-changes-since-last-export.md) | Data safety | Claude · 2026-12-29 | Checked |
+| [Fill-In Blanks](2026-12-28-fill-in-blanks.md) | Creating comments | Claude · 2026-12-28 | Checked, waiting for Mike |
+| [Find and Replace](2026-12-28-find-and-replace.md) | Editing | Claude · 2026-12-28 | Checked, waiting for Mike |
+| [Backup History](2026-12-29-backup-history.md) | Data safety | Claude · 2026-12-29 | Checked, waiting for Mike |
+| [Changes Since Last Export](2026-12-29-changes-since-last-export.md) | Data safety | Claude · 2026-12-29 | Checked, waiting for Mike |
