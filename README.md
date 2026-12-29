@@ -48,7 +48,7 @@ Everything runs in your browser. Your comments are never uploaded anywhere (the 
 2. In Finder press ⌘⇧G, paste `~/Library/Application Support/espanso/match/` and press Return.
 3. Drag the downloaded file in, replacing the old one. Espanso reloads by itself.
 
-In Chrome or Edge, if you opened the file with **More → Import .yml**, you can instead choose **Save Over (file name)** to write straight back to it.
+In Chrome or Edge, if you opened the file with **More → Import .yml**, you can instead choose **Save Over (file name)** to write straight back to it. If the file was changed somewhere else since you opened it, Espanso Helper warns you first.
 
 The exported file keeps your programmes, criteria and tags on a single comment line (`# comment-bank-meta: ...`) that Espanso ignores, so importing it again restores everything. Advanced Espanso settings such as forms, images, Markdown, HTML, regex matches and variables are kept exactly as they are. **Add to My Bank** also brings in a file's shared variables (`global_vars`); if you both have one with the same name, yours is kept. If you open Espanso Helper in two tabs and change the bank in one, the other shows a banner asking you to reload.
 

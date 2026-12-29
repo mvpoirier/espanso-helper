@@ -9,6 +9,7 @@ Find anything that Select, the Tag List or the 28 December fixes broke or missed
 ## Context
 
 - PR #80 (Select and the Tag List) and PR #82 (import, trigger, search and PDF fixes). Read their descriptions and diffs.
+- The 29 December fixes: Save Over warns when the file changed since it was opened, and deleting a programme clears its strands and says what joins the export. Try both (Save Over needs Chrome or Edge and a real file).
 - `docs/review/report-14-fix-check-24-dec.md`: the last check. Don't repeat it.
 - `test/browser.js`: what the automatic tests already cover. Look for what they don't.
 
