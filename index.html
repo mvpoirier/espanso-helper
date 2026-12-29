@@ -535,8 +535,9 @@ function fixView(){
   if (view.tag && !lib.comments.some(c=>c.tags.includes(view.tag))) view.tag = null;
 }
 // Call this BEFORE changing the bank. `label` is shown in the Undo tooltip.
+let openStep = null;   // the Undo step of the change being made now (save() ends it)
 function checkpoint(label, extra){
-  undoStack.push(Object.assign({snap:snapshot(), label, handle:fileHandle, export:exportState()}, extra));   // handle: the file Save Over writes to
+  undoStack.push(openStep = Object.assign({snap:snapshot(), label, handle:fileHandle, export:exportState()}, extra));   // handle: the file Save Over writes to
   if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
   redoStack.length = 0;
   const n = changeCount(); lib.changes = n < 0 ? 1 - n : n + 1;
@@ -547,6 +548,8 @@ function undo(){
   // undoing a newer MVP Comment Bank brings its offer back
   const extra = "shippedBefore" in step ? {shippedAfter: shippedSeen()} : {};
   if ("shippedBefore" in step) setShippedMark(step.shippedBefore);
+  // a step that replaced the backup copy puts the older one back, so Restore Previous Bank offers what it did before
+  if ("backupBefore" in step){ extra.backupAfter = rawBackup(); putRawBackup(step.backupBefore); }
   redoStack.push(Object.assign({snap:snapshot(), label:step.label, handle:fileHandle, export:exportState()}, extra));
   restore(step, -1); toast("Undid: " + step.label);
 }
@@ -554,6 +557,7 @@ function redo(){
   const step = redoStack.pop(); if (!step) return;
   const extra = "shippedAfter" in step ? {shippedBefore: shippedSeen()} : {};
   if ("shippedAfter" in step) setShippedMark(step.shippedAfter);
+  if ("backupAfter" in step){ extra.backupBefore = rawBackup(); putRawBackup(step.backupAfter); }
   undoStack.push(Object.assign({snap:snapshot(), label:step.label, handle:fileHandle, export:exportState()}, extra));
   restore(step, 1); toast("Redid: " + step.label);
 }
@@ -576,16 +580,17 @@ function startOver(){
   const n = lib.comments.length;
   if (!lib.isSample && !confirm(`Remove all ${n} comments and start with an empty bank? Your programmes and their order go back to the starting list too.\n\nYou can press Undo straight afterwards, or Restore Previous Bank later. Your Espanso files are not touched.`)) return;
   checkpoint(lib.isSample ? "clear sample comments" : "start over");
-  backupBank();
+  const kept = backupBank();
   lib = Object.assign(emptyLib(), {dirty:false});
   fileHandle = null;
   view = Object.assign({}, VIEW0, {q:""}); $("#q").value = "";
   save(false); render();
-  toast(`Cleared ${n} comment${n===1?"":"s"}`, {label:"Undo", run:undo});
+  toast(kept ? `Cleared ${n} comment${n===1?"":"s"}` : NO_BACKUP, {label:"Undo", run:undo});
 }
 
 /* ---------- storage (browser autosave; the .yml export is the real backup) ---------- */
 function save(markDirty=true){
+  openStep = null;
   if (markDirty) lib.dirty = true;
   let ok = true;
   try { localStorage.setItem(STORE_KEY, JSON.stringify(lib)); } catch(e){ ok = false; }
@@ -607,12 +612,22 @@ function storageWorks(){
 
 /* ---------- backup copy before Start Over or Replace, so it survives a reload ---------- */
 const BACKUP_KEY = STORE_KEY + ".backup";
+const NO_BACKUP = "Your old bank couldn't be kept as a backup (this browser's storage is full). Undo brings it back until you close this page.";
+function rawBackup(){ try { return localStorage.getItem(BACKUP_KEY); } catch(e){ return null; } }
+function putRawBackup(raw){ try { if (raw) localStorage.setItem(BACKUP_KEY, raw); else localStorage.removeItem(BACKUP_KEY); return true; } catch(e){ return false; } }
+// Keeps `bank` as the backup copy (or clears it). The Undo step being made remembers the copy it replaces. False: it couldn't be saved.
+function writeBackup(bank){
+  const before = rawBackup();
+  if (!putRawBackup(bank ? JSON.stringify({savedAt: new Date().toISOString(), lib: bank}) : null)) return false;
+  if (openStep && !("backupBefore" in openStep)) openStep.backupBefore = before;
+  return true;
+}
 function backupBank(){
-  if (!lib.comments.length || lib.isSample) return;
-  try { localStorage.setItem(BACKUP_KEY, JSON.stringify({savedAt: new Date().toISOString(), lib})); } catch(e){ setStorageWarning(true); }
+  if (!lib.comments.length || lib.isSample) return true;
+  return writeBackup(lib);
 }
 function getBackup(){
-  try { const b = JSON.parse(localStorage.getItem(BACKUP_KEY) || "null"); return b && b.lib && Array.isArray(b.lib.comments) && b.lib.comments.length ? b : null; }
+  try { const b = JSON.parse(localStorage.getItem(BACKUP_KEY) || "null"); return b && b.lib && Array.isArray(b.lib.comments) && tidyBank(b.lib).comments.length ? b : null; }
   catch(e){ return null; }
 }
 function restoreBackup(){
@@ -621,9 +636,7 @@ function restoreBackup(){
   const current = lib;
   lib = Object.assign(emptyLib(), b.lib, {dirty:true, isSample:false, changes:Math.abs(b.lib.changes) || 1});
   // Swap: the bank you had becomes the new backup, so restoring can be reversed too
-  if (current.comments.length && !current.isSample){
-    try { localStorage.setItem(BACKUP_KEY, JSON.stringify({savedAt: new Date().toISOString(), lib: current})); } catch(e){}
-  } else { try { localStorage.removeItem(BACKUP_KEY); } catch(e){} }
+  writeBackup(current.comments.length && !current.isSample ? current : null);
   fileHandle = null;
   view = Object.assign({}, VIEW0, {q:""}); $("#q").value = "";
   save(); render();
@@ -635,10 +648,29 @@ function restoreButton(cls){
   const when = new Date(b.savedAt).toLocaleString([], {dateStyle:"medium", timeStyle:"short"});
   return h("button",{class:cls, title:`Bring back the ${n} comments you had before ${when}`, onclick:restoreBackup}, `Restore Previous Bank (${n})`);
 }
+// A saved bank with a damaged part must still open: drop what can't be a comment, and fill in what a comment is missing
+function tidyBank(d){
+  const text = v => typeof v === "string" ? v : v == null ? "" : String(v), texts = a => Array.isArray(a) ? a.filter(x => typeof x === "string") : [];
+  d.comments = d.comments.filter(c => c && typeof c === "object" && !Array.isArray(c));
+  for (const c of d.comments){
+    c.triggers = Array.isArray(c.triggers) ? texts(c.triggers) : c.trigger != null ? [text(c.trigger)] : [];
+    delete c.trigger;
+    for (const k of ["replace", "label", "programme", "criterion"]) c[k] = text(c[k]);
+    c.tags = texts(c.tags);
+    if (!c.extra || typeof c.extra !== "object" || Array.isArray(c.extra)) c.extra = {};
+    if (!c.id) c.id = uid();
+  }
+  if (Array.isArray(d.programmes)){
+    d.programmes = d.programmes.filter(p => p && typeof p === "object" && typeof p.name === "string" && p.name.trim());
+    for (const p of d.programmes) p.criteria = texts(p.criteria);
+  } else delete d.programmes;
+  if (!d.top || typeof d.top !== "object" || Array.isArray(d.top)) delete d.top;
+  return d;
+}
 function load(){
   try {
     const raw = localStorage.getItem(STORE_KEY);
-    if (raw){ const d = JSON.parse(raw); if (d && Array.isArray(d.comments)) lib = Object.assign(emptyLib(), d); }
+    if (raw){ const d = JSON.parse(raw); if (d && Array.isArray(d.comments)) lib = Object.assign(emptyLib(), tidyBank(d)); }
   } catch(e){}
   setStorageWarning(!storageWorks());
   ensureMYPGrid();
@@ -1854,8 +1886,9 @@ function applyImport(p, v, opts = {}){
   if (!p || (v !== "merge" && v !== "replace")) return;
   // the automatic first-visit load leaves no Undo step (Undo would only empty the bank)
   if (!opts.noUndo) checkpoint(v === "replace" ? "import " + p.results[0].fileName : "add from " + p.results[0].fileName, opts.step);
+  let kept = true;
   if (v === "replace"){
-    backupBank();
+    kept = backupBank();
     lib = emptyLib();
     // the first Espanso Helper file sets the programmes; any others add theirs
     const metas = p.metas.filter(m => Array.isArray(m.programmes) && m.programmes.length);
@@ -1887,6 +1920,8 @@ function applyImport(p, v, opts = {}){
   for (const c of lib.comments) delete c.heading;
   ensureMYPGrid();
   save(lib.dirty); view = Object.assign({}, VIEW0, {q:""}); $("#q").value = ""; render();
+  if (!kept) toast(NO_BACKUP, {label:"Undo", run:undo});
+  return kept;
 }
 
 /* ================================================================== *
@@ -2127,8 +2162,8 @@ function useShipped(how, quiet){
   const r = withoutTasks(parseEspanso(shipped.text, "mvp_espanso.yaml"));
   const before = shippedSeen();
   markShipped();
-  applyImport({results:[r], comments:r.comments, metas:r.meta ? [r.meta] : [], handle:null}, how, quiet ? {noUndo: true} : {step: {shippedBefore: before}});
-  if (how === "replace") toast(quiet ? `Loaded the MVP Comment Bank (${shipped.n} comments)` : `Loaded the MVP Comment Bank. Your old bank is kept as a backup.`, quiet ? null : {label:"Undo", run:undo});
+  const kept = applyImport({results:[r], comments:r.comments, metas:r.meta ? [r.meta] : [], handle:null}, how, quiet ? {noUndo: true} : {step: {shippedBefore: before}});
+  if (how === "replace" && kept) toast(quiet ? `Loaded the MVP Comment Bank (${shipped.n} comments)` : `Loaded the MVP Comment Bank. Your old bank is kept as a backup.`, quiet ? null : {label:"Undo", run:undo});
 }
 function ignoreShipped(){ markShipped(); render(); }
 
