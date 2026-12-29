@@ -1,5 +1,5 @@
 # Idea: Find and Replace
-Status: Accepted (third of four)
+Status: Built (29 Dec 2026)
 From: Claude · Date: 2026-12-28
 Area: Editing
 

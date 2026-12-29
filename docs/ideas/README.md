@@ -51,6 +51,6 @@ Evidence or reasoning.
 | [Collapsible Sidebar Drawer on Narrow Screens](2026-12-05-phone-sidebar-drawer.md) | Organising | Gemini (Antigravity) · 2026-12-05 | Later |
 | [Compact Phone Header and Sticky Copy Bar](2026-12-05-phone-compact-toolbar.md) | Editing | Gemini (Antigravity) · 2026-12-05 | Later |
 | [Fill-In Blanks](2026-12-28-fill-in-blanks.md) | Creating comments | Claude · 2026-12-28 | Accepted (fourth of four) |
-| [Find and Replace](2026-12-28-find-and-replace.md) | Editing | Claude · 2026-12-28 | Accepted (third of four) |
+| [Find and Replace](2026-12-28-find-and-replace.md) | Editing | Claude · 2026-12-28 | Built (29 Dec 2026) |
 | [Backup History](2026-12-29-backup-history.md) | Data safety | Claude · 2026-12-29 | Built (29 Dec 2026) |
 | [Changes Since Last Export](2026-12-29-changes-since-last-export.md) | Data safety | Claude · 2026-12-29 | Built (29 Dec 2026) |
