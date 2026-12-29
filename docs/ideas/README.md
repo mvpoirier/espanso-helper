@@ -50,5 +50,5 @@ Evidence or reasoning.
 | [Live Preview Beside Programmes Text Editor](2026-12-05-programmes-live-preview.md) | Organising | Gemini (Antigravity) · 2026-12-05 | Later |
 | [Collapsible Sidebar Drawer on Narrow Screens](2026-12-05-phone-sidebar-drawer.md) | Organising | Gemini (Antigravity) · 2026-12-05 | Later |
 | [Compact Phone Header and Sticky Copy Bar](2026-12-05-phone-compact-toolbar.md) | Editing | Gemini (Antigravity) · 2026-12-05 | Later |
-| [Fill-In Blanks](2026-12-28-fill-in-blanks.md) | Creating comments | Claude · 2026-12-28 | Checked |
-| [Find and Replace](2026-12-28-find-and-replace.md) | Editing | Claude · 2026-12-28 | Checked |
+| [Fill-In Blanks](2026-12-28-fill-in-blanks.md) | Creating comments | Claude · 2026-12-28 | Later |
+| [Find and Replace](2026-12-28-find-and-replace.md) | Editing | Claude · 2026-12-28 | Later |
