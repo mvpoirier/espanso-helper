@@ -21,6 +21,7 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 13 | [README and In-App Help Proofread](brief-13-proofread-14-dec.md) | Checked (PR #69) | any (browser helps) | Medium | Neon Medium · Sonnet Medium | Gemini. 3 Should fix (Export step 1, two README points), 2 Ideas, all built. See `check-12-13.md`. |
 | 14 | [Fix Check of the 24 December Releases](brief-14-fix-check-24-dec.md) | Checked (PR #78) | needs a browser | High | Neon High · Opus Medium | Claude. No Must fix. 5 Should fix, all built; 3 Ideas, one built and two partly. See the end of the report. |
 | 15 | [Fix Check of Select, the Tag List and the 28 December Fixes](brief-15-fix-check-select-28-dec.md) | Checked (PR #87) | needs a browser | High | Neon High · Opus Medium | Claude, not independent. No Must fix. 4 Should fix and 2 Ideas, all confirmed and built. See the end of the report. |
+| 16 | [Release Check of the 29 December Fixes](report-16-release-check-29-dec.md) (no brief) | Checked (PR #90) | any | High | Neon High · Opus Medium | Claude, not independent. PRs #82 to #88. No findings; its checks repeat. The builder's check added 1 Should fix (Restore doesn't say when your bank couldn't be kept), fixed in PR #89. See the end of the report. |
 
 Unbriefed: **Focused Bug Hunt** (`report-04-bug-hunt.md`, PR #9, Gemini) is Checked: 1 Must fix (deleting a programme moves its comments), 2 Should fix. See `check-04-06.md`.
 
