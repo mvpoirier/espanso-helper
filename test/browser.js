@@ -422,6 +422,53 @@ test("tag pages, tag chips, the Tags box and a criterion's own levels", async p 
   await p.getByRole("button", {name:"Edit tags"}).click(); assert.equal(await p.evaluate(() => document.activeElement.getAttribute("aria-label")), "Name for Keep Me"); await p.keyboard.press("Escape");
   assert.deepEqual(await p.evaluate(() => { mergeProgramme({name:"General", criteria:["Strengths"], critLevels:{Strengths:["1","2"]}}); return lib.programmes.find(x => x.name === "General").critLevels; }), {Strengths:["1","2"]});
 });
+const backups = p => p.evaluate(() => backupList().map(b => [b.lib.comments[0].triggers[0], b.lib.comments.length, b.why]));
+test("the last three backups are kept, and the Backups box restores any of them", async p => {
+  for (const t of [":a", ":b", ":c", ":d"]) await load(p, Y(t, t), "#btnReplace");
+  assert.deepEqual(await backups(p), [[":c", 1, "Replace My Bank"], [":b", 1, "Replace My Bank"], [":a", 1, "Replace My Bank"]]);
+  await p.reload(); await p.waitForFunction(() => lib.comments.length > 0);
+  await p.getByRole("button", {name:"Restore Previous Bank (3)"}).click(); assert.equal(await p.locator("#backupRows .bk-row").count(), 4);
+  assert.match(await p.textContent("#backupRows"), /Your Bank Now1 comment/); assert.match(await p.locator("#backupRows .bk-row").nth(3).textContent(), /Before Replace My Bank.*The oldest/);
+  await p.locator("#backupRows .bk-row").nth(2).getByText("Look Inside").click(); assert.match(await p.locator("#backupRows .bk-inside").nth(1).textContent(), /:b :b/);
+  await p.locator("#backupRows .bk-row").nth(2).getByText("Restore").click(); await settle(p);
+  assert.deepEqual(await bank(p), [":b"]); assert.deepEqual(await backups(p), [[":d", 1, "Restore"], [":c", 1, "Replace My Bank"], [":a", 1, "Replace My Bank"]]);
+  await p.click("#btnUndo"); assert.deepEqual(await bank(p), [":d"]); assert.deepEqual((await backups(p)).map(b => b[0]), [":c", ":b", ":a"]);
+  await p.evaluate(() => startOver()); await p.evaluate(() => startOver()); assert.deepEqual((await backups(p)).map(b => b[0]), [":d", ":c", ":b"]);
+});
+test("a single backup from before Backup History is still there, and the same bank is kept once", async p => {
+  await p.evaluate(() => localStorage.setItem(BACKUP_KEY, JSON.stringify({savedAt:"2026-12-01T03:00:00Z", lib:{comments:[{id:"o", triggers:[":old"], replace:"old", tags:[], extra:{}}]}})));
+  assert.deepEqual(await backups(p), [[":old", 1, undefined]]);
+  await load(p, Y(":x", "x"), "#btnReplace"); assert.deepEqual((await backups(p)).map(b => b[1]), [64, 1]);
+  await p.evaluate(() => restoreBackup(0)); await p.evaluate(() => restoreBackup(0)); await p.evaluate(() => restoreBackup(0));
+  assert.deepEqual((await backups(p)).map(b => b[0]).sort(), [":old", ":x"]); assert.equal((await bank(p)).length, 64);
+});
+test("when storage is nearly full the oldest backups go first, and the box says so", async p => {
+  for (const t of [":a", ":b"]) await load(p, Y(t, t), "#btnReplace");
+  await p.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){ if (k === BACKUP_KEY && JSON.parse(v).list.length > 1) throw new Error("full"); return set.call(this, k, v); }; });
+  await load(p, Y(":c", "c"), "#btnReplace"); assert.deepEqual((await backups(p)).map(b => b[0]), [":b"]); assert.doesNotMatch(await p.textContent("#toast") || "", /couldn't be kept/);
+  await p.evaluate(() => openBackups()); assert.match(await p.textContent("#backupNote"), /Older backups were dropped/);
+});
+test("a bank that differs only in its shared variables is its own backup", async p => {
+  const g = "global_vars:\n  - {name: x, type: echo, params: {echo: hi}}\n", y = 'matches:\n  - trigger: ":a"\n    replace: "{{x}}"\n';
+  await load(p, y, "#btnReplace"); await load(p, g + y, "#btnMerge"); await p.evaluate(() => restoreBackup(0)); await p.evaluate(() => startOver());
+  assert.deepEqual(await p.evaluate(() => backupList().map(b => [b.lib.comments.length, !!(b.lib.top && b.lib.top.global_vars)])), [[1, false], [1, true], [64, false]]);
+});
+test("old backups make room when the bank itself can't be saved, and a restore that keeps no backup says so", async p => {
+  for (const t of [":a", ":b"]) await load(p, Y(t, t), "#btnReplace");
+  await p.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function(k, v){
+    if (k === STORE_KEY && backupList().length > 1) throw new Error("full"); if (k === BACKUP_KEY && window.noBackup) throw new Error("full"); return set.call(this, k, v); }; });
+  await p.evaluate(() => { checkpoint("t"); lib.comments[0].replace = "edited"; save(); render(); }); await settle(p);
+  assert.ok(await p.evaluate(() => storageWarn.hidden)); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem(STORE_KEY)).comments[0].replace), "edited");
+  assert.deepEqual((await backups(p)).map(b => b[0]), [":a"]); assert.match(await p.textContent("#toast"), /Older backups were removed/);
+  await p.evaluate(() => { window.noBackup = true; restoreBackup(0); }); assert.match(await p.textContent("#toast"), /couldn't be kept as a backup/);
+  await p.click("#toast button"); assert.equal(await p.evaluate(() => lib.comments[0].replace), "edited");
+});
+test("the Backups box fits a phone", async p => {
+  for (const t of [":a", ":b"]) await load(p, Y(t, t), "#btnReplace");
+  await p.evaluate(() => openBackups()); const b = await p.locator("#dlgBackups").boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= 390);
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+  for (const r of await p.locator("#backupRows .btn").all()){ const x = await r.boundingBox(); assert.ok(x.x >= b.x && x.x + x.width <= b.x + b.width); }
+}, {viewport:{width:390, height:844}});
 test("phone width doesn't scroll sideways", async p => {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.click("#btnMore"); const m = await p.locator("#moreMenu").boundingBox(); assert.ok(m.x >= 0 && m.x + m.width <= 390);

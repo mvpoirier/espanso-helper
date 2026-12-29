@@ -1,5 +1,5 @@
 # Idea: Changes Since Last Export
-Status: Checked
+Status: Accepted (second of four)
 From: Claude · Date: 2026-12-29
 Area: Data safety
 
@@ -16,4 +16,4 @@ The exported file replaces the one Espanso uses, so this is the last chance to c
 Fits the rules: the copy stays in this browser. Effort: medium. It touches `markExported`, the status at the top right and a new box. Risks: the copy doubles the storage a bank uses; a bank first exported before this was built has nothing to compare with until its next export. Goes well with Backup History.
 
 ## Decision
-Waiting for Mike.
+Go (Mike, 29 Dec 2026): build all four ideas in order, one release each.
