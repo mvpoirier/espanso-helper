@@ -1,7 +1,7 @@
 # Report 16: Release Check of the 29 December Fixes
 
 - **Brief:** none. A check of today's releases, asked for in Mike's Workflow HQ project (29 Dec 2026).
-- **Model:** Claude Opus 5.6 · **Effort:** not shown in the session · **Date:** 2026-12-29
+- **Model:** Claude Opus 5.6 · **Effort:** medium · **Date:** 2026-12-29
 - **Version reviewed:** `main` at `c22d4ba` (PRs #82, #85, #86 and #88)
 - **Not independent:** Claude wrote this code.
 
