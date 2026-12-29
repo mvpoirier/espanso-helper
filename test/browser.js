@@ -513,6 +513,40 @@ test("the changes box fits a phone", async p => {
   const b = await p.locator("#dlgChanges").boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= 390); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   for (const r of await p.locator("#changesBody .btn").all()){ const x = await r.boundingBox(); assert.ok(x.x + x.width <= b.x + b.width); }
 }, {viewport:{width:390, height:844}});
+test("Find and Replace previews, skips what you untick, and is one Undo step", async p => {
+  await load(p, 'matches:\n  - trigger: ":a"\n    replace: "Use APA style. apa is needed."\n  - trigger: ":b"\n    replace: "Cite in APA"\n  - trigger: ":c"\n    replace: "APA"\n  - trigger: ":apa"\n    replace: "Nothing here"\n  - trigger: ":f"\n    form: "APA [[x]]"\n', "#btnReplace");
+  await p.click("#btnMore"); await p.click("#btnFind"); assert.ok(await p.isDisabled("#btnFindGo")); assert.match(await p.textContent("#findNote"), /your whole bank/);
+  await p.fill("#fFind", "apa"); assert.equal(await p.textContent("#btnFindGo"), "Change 2 Comments");
+  assert.match(await p.textContent("#findNote"), /Found in 3 comments.*1 comment that uses an Espanso form.*is skipped.*1 would be left empty/);
+  await p.keyboard.press("Enter"); assert.ok(await p.evaluate(() => dlgFind.open)); assert.equal(await p.evaluate(() => lib.comments[0].replace), "Use APA style. apa is needed.");
+  await p.fill("#fWith", "APA 7 ($1)"); assert.equal(await p.locator("#findRows .ch-row").count(), 3); assert.match((await p.locator("#findRows ins").allTextContents()).join("|"), /APA 7 \(\$1\)/);
+  await p.check("#fCase"); assert.equal(await p.locator("#findRows .ch-row").count(), 1); await p.uncheck("#fCase");
+  await p.getByRole("checkbox", {name:"Change :b"}).uncheck(); assert.equal(await p.textContent("#btnFindGo"), "Change 2 Comments");
+  await p.click("#btnFindGo"); await settle(p); assert.match(await p.textContent("#toast"), /Changed 2 comments/);
+  assert.deepEqual(await p.evaluate(() => lib.comments.map(c => c.replace)), ["Use APA 7 ($1) style. APA 7 ($1) is needed.", "Cite in APA", "APA 7 ($1)", "Nothing here", ""]);
+  assert.deepEqual(await p.evaluate(() => [lib.comments[3].triggers[0], lib.comments[4].extra.form, undoStack.length]), [":apa", "APA [[x]]", 2]);
+  await p.click("#btnUndo"); assert.equal(await p.evaluate(() => lib.comments[2].replace), "APA");
+});
+test("Find and Replace only changes the comments on show", async p => {
+  await p.evaluate(() => setView({prog:"General"})); const n = await p.locator("#content .card").count();
+  await p.evaluate(() => openFind()); assert.match(await p.textContent("#findNote"), new RegExp(`the ${n} comments on show`));
+  await p.fill("#fFind", "e"); await p.fill("#fWith", "E"); const hits = await p.locator("#findRows .ch-row").count(); assert.ok(hits > 0 && hits <= n);
+  await p.click("#btnFindGo"); await settle(p); assert.equal(await p.evaluate(() => lib.comments.filter(c => c.programme !== "General" && /E/.test(c.replace) && !/e/.test(c.replace)).length), 0);
+  assert.match(await p.textContent("#status"), /1 change to export/);
+});
+test("the Find and Replace box fits a phone", async p => {
+  await p.evaluate(() => openFind()); await p.fill("#fFind", "the"); await p.fill("#fWith", "THE");
+  const b = await p.locator("#dlgFind").boundingBox(); assert.ok(b.x >= 0 && b.x + b.width <= 390); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+}, {viewport:{width:390, height:844}});
+test("Find and Replace leaves Espanso's codes alone, won't add one, and a search with nothing on show changes nothing", async p => {
+  await load(p, 'matches:\n  - trigger: ":a"\n    replace: "Name {{name}} $|$ name"\n    vars: [{name: name, type: echo, params: {echo: x}}]\n  - trigger: ":b"\n    replace: "only {{name}}"\n', "#btnReplace");
+  await p.evaluate(() => openFind()); await p.fill("#fFind", "name"); await p.fill("#fWith", "pupil"); assert.equal(await p.locator("#findRows .ch-row").count(), 1);
+  await p.fill("#fWith", "{{today}}"); assert.match(await p.textContent("#findNote"), /can't be put in from here/); assert.ok(await p.isDisabled("#btnFindGo"));
+  await p.fill("#fWith", "pupil"); await p.click("#btnFindGo"); await settle(p);
+  assert.deepEqual(await p.evaluate(() => lib.comments.map(c => c.replace)), ["pupil {{name}} $|$ pupil", "only {{name}}"]);
+  await p.fill("#q", "zzzz"); await settle(p); await p.waitForTimeout(250); await p.evaluate(() => openFind()); await p.fill("#fFind", "pupil");
+  assert.match(await p.textContent("#findNote"), /No comments are on show/); assert.ok(await p.isDisabled("#btnFindGo"));
+});
 test("phone width doesn't scroll sideways", async p => {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.click("#btnMore"); const m = await p.locator("#moreMenu").boundingBox(); assert.ok(m.x >= 0 && m.x + m.width <= 390);

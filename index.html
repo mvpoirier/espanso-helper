@@ -246,6 +246,8 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
 .ch-row .what div+div{color:var(--muted);font-size:13px;margin-top:3px}
 .ch-row.gone .what{color:var(--muted)}
 .ch-list del{color:var(--danger);text-decoration:line-through} .ch-list ins{color:var(--accent);font-weight:600;text-decoration:none;background:var(--accent-soft);border-radius:3px}
+.ch-row.off .what{opacity:.5}
+.ch-row input[type=checkbox]{margin-top:4px}
 .bk-list{border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-shrink:0}
 .bk-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:11px 14px;border-top:1px solid var(--line)}
 .bk-row:first-child{border-top:0}
@@ -311,6 +313,7 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
     <button class="btn" id="btnMore" aria-expanded="false" aria-controls="moreMenu">More ▾</button>
     <div class="menu-list" id="moreMenu" hidden>
       <button type="button" id="btnImport">Import .yml</button>
+      <button type="button" id="btnFind">Find and Replace</button>
       <button type="button" id="btnPdf">Save as PDF</button>
     </div>
   </div>
@@ -412,6 +415,25 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
       <p class="status" style="margin:0" id="backupNote"></p>
     </div>
     <div class="dlg-foot"><button type="button" class="btn" data-close>Close</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgFind">
+  <form method="dialog" id="formFind">
+    <div class="dlg-head"><h3>Find and Replace</h3><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
+    <div class="dlg-body">
+      <div class="row2">
+        <label class="f">Find<input id="fFind" autocomplete="off" spellcheck="false"></label>
+        <label class="f">Replace With<input id="fWith" autocomplete="off"></label>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="fCase"><span>Match Case</span></label>
+      <p class="status" style="margin:0" id="findNote" role="status"></p>
+      <div class="ch-list" id="findRows" hidden></div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="button" class="btn primary" id="btnFindGo" disabled>Change 0 Comments</button>
+    </div>
   </form>
 </dialog>
 
@@ -756,6 +778,56 @@ function openChanges(){
   body.append(h("p",{class:"status", style:"margin:0"}, !total ? (n ? "No comment was added, reworded, moved or deleted. The changes waiting are to the order, stars or programmes, which this list doesn't show." : "Nothing has changed since then.")
     : "Changes to the order, stars and programmes aren't listed here. The copy this compares with stays in this browser only."));
   openDialog("#dlgChanges");
+}
+
+/* ---------- Find and Replace: change wording in the comments on show, after a preview, as one Undo step ---------- */
+let findOff = new Set(), findHits = [];
+// The comments on show (a programme, a tag, a search), or the whole bank from a page that lists none
+// The comments on show. A search or filter with nothing on show means nothing to change, not the whole bank.
+function findScope(){ const ids = new Set(shownIds); return view.dupes || (!ids.size && !view.q) ? lib.comments : lib.comments.filter(c => ids.has(c.id)); }
+// Espanso's own codes ({{name}}, [[blank]], $|$) are never changed: the words between them are
+const FIND_KEEP = /(\{\{[^}\n]*\}\}|\[\[[^\]\n]*\]\]|\$\|\$)/;
+const findSwap = (t, re, to) => t.split(FIND_KEEP).map((x, i) => i % 2 ? x : x.replace(re, () => to)).join("");
+function openFind(){
+  if (!lib.comments.length) return toast("Nothing to change yet");
+  findOff = new Set(); $("#fFind").value = ""; $("#fWith").value = ""; $("#fCase").checked = false;
+  showFind(); openDialog("#dlgFind"); $("#fFind").focus();
+}
+function showFind(){
+  const q = $("#fFind").value, to = $("#fWith").value, rows = $("#findRows"), note = $("#findNote"), go = $("#btnFindGo");
+  const scope = findScope(), where = scope.length === lib.comments.length ? "your whole bank" : `the ${nComments(scope.length)} on show`;
+  findHits = [];
+  const code = /\{\{|\[\[|\$\|\$/.test(to);   // a code typed here would be plain text Espanso can't fill in
+  if (q && !code){
+    const re = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $("#fCase").checked ? "g" : "gi");
+    for (const c of scope){ const text = c.replace ? findSwap(c.replace, re, to) : ""; if (c.replace && text !== c.replace) findHits.push({c, text}); }
+    var skipped = scope.filter(c => !c.replace && otherContent(c) && otherText(c).search(re) >= 0).length;
+  }
+  const ok = findHits.filter(x => x.text.trim() && !findOff.has(x.c.id)), empty = findHits.filter(x => !x.text.trim()).length;
+  rows.hidden = !findHits.length;
+  rows.replaceChildren(...findHits.slice(0, 200).map(({c, text}) => {
+    const blank = !text.trim(), off = blank || findOff.has(c.id);
+    return h("label",{class:"ch-row" + (off ? " off" : "")},
+      h("input",{type:"checkbox", checked:!off, disabled:blank, "aria-label":"Change " + (c.triggers[0] || "this comment"), onchange:e => { if (e.target.checked) findOff.delete(c.id); else findOff.add(c.id); showFind(); }}),
+      h("span",{class:"mono"}, c.triggers[0] || "(no trigger)"),
+      h("div",{class:"what"}, h("div",null, wordDiff(c.replace, text).map(([t, k]) => k ? h(k, null, t) : t)), blank ? h("div",null, "This would leave the comment empty, so it is skipped") : null));
+  }));
+  if (findHits.length > 200) rows.append(h("div",{class:"ch-head"}, `And ${findHits.length - 200} more, which change too`));
+  note.textContent = code ? "Espanso codes such as {{today}}, [[blank]] and $|$ can't be put in from here. Add them in the comment's own box, where they are set up properly."
+    : !scope.length ? "No comments are on show. Clear the search to look in your whole bank."
+    : !q ? `Type the words to find. This looks in the comment text of ${where}. Triggers, tags, short names and Espanso codes such as {{name}} are never changed.`
+    : (findHits.length ? `Found in ${nComments(findHits.length)} of ${where}. Untick any you want left alone.` : `No comment text in ${where} has “${q}”.`)
+      + (skipped ? ` ${nComments(skipped)} that use${skipped === 1 ? "s" : ""} an Espanso form, Markdown, HTML or an image ${skipped === 1 ? "is" : "are"} skipped.` : "")
+      + (empty ? ` ${empty} would be left empty, so ${empty === 1 ? "it is" : "they are"} skipped.` : "");
+  go.disabled = !ok.length; go.textContent = `Change ${ok.length === 1 ? "1 Comment" : ok.length + " Comments"}`;
+}
+function doFind(){
+  const ok = new Map(findHits.filter(x => x.text.trim() && !findOff.has(x.c.id)).map(x => [x.c.id, x.text])), n = ok.size, q = $("#fFind").value;
+  if (!n) return;
+  checkpoint(`replace “${q.slice(0, 20)}” in ${nComments(n)}`);
+  lib.comments = lib.comments.map(c => ok.has(c.id) ? Object.assign({}, c, {replace: ok.get(c.id)}) : c);
+  lib.isSample = false; $("#dlgFind").close(); save(); render();
+  toast(`Changed ${nComments(n)}`, {label:"Undo", run:undo});
 }
 
 /* ---------- backups: the last few banks from before a Start Over, Replace, Add or Restore, so they survive a reload ---------- */
@@ -2455,6 +2527,11 @@ function loadSample(){
 $("#btnAdd").addEventListener("click", () => openEdit(null));
 $("#btnWarnExport").addEventListener("click", startExport);
 $("#status").addEventListener("click", openChanges);
+$("#btnFind").addEventListener("click", openFind);
+for (const id of ["#fFind", "#fWith", "#fCase"]) $(id).addEventListener("input", showFind);
+// Return in a box never changes anything: only the button does
+$("#formFind").addEventListener("submit", e => e.preventDefault());
+$("#btnFindGo").addEventListener("click", doFind);
 $("#btnChangesExport").addEventListener("click", () => { $("#dlgChanges").close(); startExport(); });
 $("#btnUndo").addEventListener("click", undo);
 $("#btnRedo").addEventListener("click", redo);
