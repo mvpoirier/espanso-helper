@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock-up: Find and Replace</title>
+<style>
+  body{margin:0;padding:24px;background:#f6f5f2;color:#1d1d1f;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;align-items:center;gap:20px}
+  .dlg{width:min(640px,94vw);box-sizing:border-box;background:#fff;border:1px solid #e3e1dc;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.12);padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+  h2{margin:0;font-size:16px} b{font-size:13px} .hint{color:#6b6b70;font-size:12.5px}
+  .box{border:1px solid #e3e1dc;border-radius:8px;background:#f6f5f2;padding:9px 11px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center} .row .box{flex:1;min-width:180px}
+  .btn{border:1px solid #e3e1dc;background:#fff;border-radius:8px;padding:6px 12px;font:inherit} .pri{background:#2f6f5e;color:#fff;font-weight:600}
+  .blank{background:#e3efe9;color:#2f6f5e;border-radius:6px;padding:1px 7px;font-weight:600} .end{justify-content:flex-end}
+  .hit{border-left:3px solid #2f6f5e;padding:6px 10px;background:#f6f5f2;border-radius:6px} del{color:#b3261e} ins{color:#2f6f5e;font-weight:600;text-decoration:none}
+</style></head><body>
+<div class="dlg"><h2>Find and Replace</h2>
+  <div class="row"><div class="box">Find: APA 7</div><div class="box">Replace with: APA 8</div></div>
+  <div class="row"><label><input type="checkbox"> Whole Words Only</label><label><input type="checkbox"> Match Capitals</label><span class="hint">In: All Comments ▾</span></div>
+  <b>2 comments will change. Untick any to leave as they are.</b>
+  <div class="hit"><label><input type="checkbox" checked> \apa</label><br>Formatting error (fe): <del>APA 7</del> <ins>APA 8</ins> referencing style needed</div>
+  <div class="hit"><label><input type="checkbox" checked> \ref2</label><br>Please list every source in <del>APA 7</del> <ins>APA 8</ins> style.</div>
+  <div class="row end"><button class="btn">Cancel</button><button class="btn pri">Replace in 2 Comments</button></div></div>
+</body></html>

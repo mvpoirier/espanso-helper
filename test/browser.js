@@ -300,6 +300,47 @@ test("the Tag List renames, joins and removes tags everywhere", async p => {
   await p.click("#dlgTags [value=save]"); await settle(p); assert.deepEqual(await tags(), ["method", "method", "method+Keep Me", ""]); assert.equal(await p.evaluate(() => view.tag), "method");
   await p.click("#btnUndo"); assert.deepEqual(await tags(), ["method", "methods+method", "methods+Keep Me", "old"]);
 });
+test("numbers and dates in a hand-written file stay as typed", async p => {
+  await load(p, 'matches:\n  - trigger: 007\n    replace: 2026-12-28\n  - triggers: [":s", 1.0]\n    replace: 8.50\n    vars:\n      - {name: x, type: echo, params: {echo: 2026-12-28, n: 3}}\n', "#btnReplace");
+  const get = () => p.evaluate(() => lib.comments.map(c => [c.triggers, c.replace, c.extra.vars?.[0].params]));
+  const want = [[["007"], "2026-12-28", undefined], [[":s", "1.0"], "8.50", {echo:"2026-12-28", n:3}]];
+  assert.deepEqual(await get(), want); await roundTrip(p); assert.deepEqual(await get(), want);
+});
+test("editing the text keeps a trigger that holds a comma or a space", async p => {
+  await load(p, Y(",date", "hi") + '  - trigger: ",b c"\n    replace: "yo"\n', "#btnReplace");
+  for (const i of [0, 1]){ await p.evaluate(i => openEdit(lib.comments[i].id), i); await p.fill("#fText", "new"); await p.click("#btnSave"); await settle(p); }
+  assert.deepEqual(await p.evaluate(() => lib.comments.map(c => [c.triggers, c.replace])), [[[",date"], "new"], [[",b c"], "new"]]);
+  await p.click("#btnAdd"); assert.equal(await p.inputValue("#fTrigger"), ":c1");
+});
+test("Add to My Bank keeps every form and regex", async p => {
+  await load(p, Y(":one", "one"), "#btnReplace");
+  const y = 'matches:\n  - regex: "a(x)"\n    replace: "same"\n  - regex: "b(x)"\n    replace: "same"\n  - trigger: ":f"\n    form: "one [[a]]"\n  - trigger: ":f"\n    form: "two [[a]]"\n';
+  await load(p, y, "#btnMerge"); assert.equal((await bank(p)).length, 5);
+  await load(p, y, "#btnMerge"); assert.equal((await bank(p)).length, 5);
+});
+test("Markdown and image comments can be searched and print their content", async p => {
+  await load(p, 'matches:\n  - trigger: ":m"\n    markdown: "**Great** graph"\n' + Y(":t", "cafe\\u0301 good now").slice(9), "#btnReplace");
+  await p.fill("#q", "great"); await p.waitForTimeout(150); assert.equal(await p.locator("#content .card").count(), 1); assert.equal(await p.textContent("#content mark"), "Great");
+  await p.fill("#q", "good"); await p.waitForTimeout(150); assert.equal(await p.textContent("#content mark"), "good");
+  await p.evaluate(() => { lib.comments[1].tags = ["graphs"]; }); await p.fill("#q", "#graphs"); await p.waitForTimeout(150); assert.equal(await p.locator("#content .card").count(), 1);
+  assert.match(await p.evaluate(() => { buildPrintView("t", "", [""]); return document.querySelector("#printView").textContent; }), /Markdown: \*\*Great\*\* graph/);
+});
+test("a # line inside a comment's text isn't taken for a heading", async p => {
+  assert.deepEqual(await p.evaluate(() => findHeadings("matches:\n  # Real\n  - trigger: a\n    replace: |\n      # Inside\n\n      text\n  - trigger: b\n    replace: x\n  # Next\n  - replace: >-\n      # In\n    trigger: c\n  - trigger: d\n")), ["Real", "Real", "Next", "Next"]);
+});
+test("a comment filed somewhere the file doesn't list still gets a page", async p => {
+  const y = await p.evaluate(() => { lib.comments.length = 1; Object.assign(lib.comments[0], {programme:"Lost", criterion:"Place"}); return toEspansoYaml(); });
+  await load(p, y, "#btnReplace"); assert.ok(await p.evaluate(() => lib.programmes.some(x => x.name === "Lost" && x.criteria.includes("Place"))));
+});
+test("a tag already in the Tags box isn't suggested again", async p => {
+  await p.evaluate(() => { lib.comments[0].tags = ["graph"]; lib.comments[1].tags = ["graphs"]; openEdit(lib.comments[0].id); });
+  assert.equal(await p.textContent("#tagSuggest"), "+ graphs");
+});
+test("a file dropped while a box is open waits", async p => {
+  await p.click("#btnAdd");
+  await p.evaluate(() => { const d = new DataTransfer(); d.items.add(new File(["matches:\n  - trigger: x\n    replace: y\n"], "x.yml")); document.dispatchEvent(new DragEvent("drop", {dataTransfer:d, bubbles:true, cancelable:true})); });
+  await settle(p); assert.ok(!await p.evaluate(() => dlgImport.open)); assert.match(await p.textContent("#toast"), /Close this box first/);
+});
 test("phone width doesn't scroll sideways", async p => {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.click("#btnMore"); const m = await p.locator("#moreMenu").boundingBox(); assert.ok(m.x >= 0 && m.x + m.width <= 390);

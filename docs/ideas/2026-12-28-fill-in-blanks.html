@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock-up: Fill-In Blanks</title>
+<style>
+  body{margin:0;padding:24px;background:#f6f5f2;color:#1d1d1f;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;display:flex;flex-direction:column;align-items:center;gap:20px}
+  .dlg{width:min(640px,94vw);box-sizing:border-box;background:#fff;border:1px solid #e3e1dc;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.12);padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+  h2{margin:0;font-size:16px} b{font-size:13px} .hint{color:#6b6b70;font-size:12.5px}
+  .box{border:1px solid #e3e1dc;border-radius:8px;background:#f6f5f2;padding:9px 11px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center} .row .box{flex:1;min-width:180px}
+  .btn{border:1px solid #e3e1dc;background:#fff;border-radius:8px;padding:6px 12px;font:inherit} .pri{background:#2f6f5e;color:#fff;font-weight:600}
+  .blank{background:#e3efe9;color:#2f6f5e;border-radius:6px;padding:1px 7px;font-weight:600} .end{justify-content:flex-end}
+  .hit{border-left:3px solid #2f6f5e;padding:6px 10px;background:#f6f5f2;border-radius:6px} del{color:#b3261e} ins{color:#2f6f5e;font-weight:600;text-decoration:none}
+</style></head><body>
+<div class="dlg"><h2>New Comment</h2><b>Comment text</b>
+  <div class="box" style="min-height:70px">✓ What went well: your graph shows <span class="blank">strength</span> clearly. Next, work on <span class="blank">next step ▾</span>.</div>
+  <div class="row"><button class="btn">+ Add Blank</button><button class="btn">+ Today's Date</button><span class="hint">A blank is something you fill in each time you use the comment.</span></div>
+  <b>Blank: next step</b>
+  <div class="row"><button class="btn">Type Anything</button><button class="btn pri">Pick from a List</button><div class="box">units on both axes, a line of best fit, error bars</div></div>
+  <b>Trigger</b><div class="box">\graph</div><div class="row end"><button class="btn">Cancel</button><button class="btn pri">Save</button></div></div>
+<div class="hint">What Espanso shows when you type \graph:</div>
+<div class="dlg"><div>✓ What went well: your graph shows</div><div class="box">the trend</div><div>clearly. Next, work on</div><div class="box">units on both axes ▾</div><div class="row end"><button class="btn pri">Submit</button></div></div>
+</body></html>
