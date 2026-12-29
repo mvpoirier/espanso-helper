@@ -1,5 +1,5 @@
 # Idea: Fill-In Blanks
-Status: Later
+Status: Checked
 From: Claude · Date: 2026-12-28
 Area: Creating comments
 
@@ -18,4 +18,4 @@ One comment can stand in for many near-copies, and feedback gets more specific w
 Fits the rules, and the file stays plain Espanso. Effort: medium. It touches the edit box, search, the PDF and the export check. Risks: MVP Feedback can't fill in Espanso forms, so these comments are left out of its download; the export must be tried in a real Espanso install on Mike's Mac, which can't be done from here. Suggestion: the more useful of the two new ideas.
 
 ## Decision
-Later (Mike, 2026-12-29: neither for now).
+Waiting (Mike, 2026-12-29: decide after seeing Fable's mock-up). Don't plan or build it yet.
