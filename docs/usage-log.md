@@ -22,3 +22,4 @@ One line per finished Claude thread or session in this repo, newest at the botto
 | 2026-12-24 | Audit and polish espanso-helper (fixes release) | Claude Opus 5.6 | not shown in session | not shown in session | ok |
 | 2026-12-24 | Audit and polish espanso-helper (second round) | Claude Opus 5.6 | not shown in session | not shown in session | ok |
 | 2026-12-28 | Check and polish Espanso Helper | Claude Opus 5.6 | not shown in session | not shown in session | not shown |
+| 2026-12-29 | Review newest MVPlanner and Espanso changes (report 15; shared with mvplanner) | Claude Opus 5.6 | medium | not shown in session | ok |
