@@ -381,6 +381,47 @@ test("deleting a programme clears its strands and says what joins the export", a
   await p.click("#toast button"); assert.equal(await p.evaluate(() => lib.comments.filter(isMYPStrand).length), 127);
 });
 test("the search box has a name for screen readers", async p => { assert.equal(await p.getByRole("searchbox", {name:"Search comments, triggers and tags", exact:true}).count(), 1); });
+test("Add to My Bank keeps comments that differ, and says when yours were kept", async p => {
+  const v = (trig, rest = "") => `  - triggers: [${trig}]\n    replace: "hi {{x}}"\n${rest}`, y = f => `    vars: [{name: x, type: date, params: {format: "${f}"}}]\n`;
+  await load(p, "matches:\n" + v('":a", ":b"', y("%d")), "#btnReplace");
+  const file = "matches:\n" + v('":b", ":a"', y("%d")) + v('":a", ":b"', y("%Y")) + v('":a", ":c"', y("%d")) + v('":a", ":b"', y("%d") + "    word: true\n");
+  await load(p, file, "#btnMerge"); assert.equal((await bank(p)).length, 4); assert.match(await p.textContent("#toast"), /Added 3 new comments \(1 was already in your bank\)/);
+  await load(p, file, "#btnMerge"); assert.equal((await bank(p)).length, 4);
+  // one comment in two places: both come in once; other tags or places are mentioned, not doubled
+  const two = await p.evaluate(() => { const c = {triggers:[":t"], replace:"t", label:"", tags:[], extra:{}, criterion:""}; lib.comments = [{...c, id:"1", programme:"General"}, {...c, id:"2", programme:"DP Sciences"}]; return toEspansoYaml(); });
+  await p.evaluate(() => { lib.comments.length = 1; }); await load(p, two, "#btnMerge");
+  assert.deepEqual(await p.evaluate(() => lib.comments.map(c => c.programme)), ["General", "DP Sciences"]);
+  await p.evaluate(() => { lib.comments[0].tags = ["mine"]; lib.comments[1].programme = "Extended Essay"; }); await load(p, two, "#btnMerge");
+  assert.equal((await bank(p)).length, 2); assert.match(await p.textContent("#toast"), /2 were already in your bank, with other tags/);
+});
+test("numbers stay as typed in Markdown, HTML, form and regex, with type marks and merges", async p => {
+  await load(p, 'x: &b {replace: 8.50}\nmatches:\n  - {trigger: a, markdown: 8.50}\n  - {trigger: b, html: 007}\n  - {trigger: c, form: 1.0}\n  - {regex: 1.10, replace: r}\n  - {trigger: d, replace: 2.50, word: !!bool true}\n  - {trigger: e, <<: *b}\n', "#btnReplace");
+  const get = () => p.evaluate(() => lib.comments.map(c => c.replace + "|" + JSON.stringify(c.extra)));
+  const want = ['|{"markdown":"8.50"}', '|{"html":"007"}', '|{"form":"1.0"}', 'r|{"regex":"1.10"}', '2.50|{"word":true}', '8.50|{}'];
+  assert.deepEqual(await get(), want); await roundTrip(p); assert.deepEqual(await get(), want);
+});
+test("moving strand comments says they join the export", async p => {
+  await p.evaluate(() => { addMYPStarter(lib.programmes.find(x => x.name === "MYP Sciences")); setPicking(true); picked = new Set([...strandIds()].slice(0, 3)); movePicked("General", ""); });
+  assert.match(await p.textContent("#toast"), /Moved 3 comments to General\. 3 comments that used to be left out/);
+});
+test("Select keeps the keyboard's place", async p => {
+  const at = () => p.evaluate(() => document.activeElement.dataset.k);
+  await p.click("#btnSelect"); await p.locator(".pick").nth(5).focus(); await p.keyboard.press("Space"); await p.keyboard.press("Enter"); assert.equal(await at(), "move");
+  await p.keyboard.press("Tab"); await p.keyboard.press("Enter"); await p.keyboard.type("zz"); await p.keyboard.press("Enter"); assert.equal(await at(), "add");
+  await p.locator('[data-k="delete"]').focus(); await p.keyboard.press("Enter"); assert.equal(await at(), "all"); assert.equal((await bank(p)).length, 63);
+});
+test("Save Over stops warning once the changed file has been added", async p => {
+  await p.evaluate(async y => { window.disk = y; window.mk = () => ({name:"A.yml", isSameEntry:async () => true, getFile:async () => new File([disk], "A.yml"), createWritable:async () => ({write:async t => { disk = t; }, close:async () => {}})}); window.pick = async () => { const hn = mk(); await handleFiles([await hn.getFile()], hn); }; await pick(); }, Y(":a", "one"));
+  await p.click("#btnReplace"); await settle(p); await p.evaluate(async y => { disk += y; await pick(); }, Y(":b", "two").slice(9)); await p.click("#btnMerge"); await settle(p);
+  await p.click("#btnExport"); await p.click("#exportFoot .primary"); await settle(p); assert.match(await p.textContent("#toast"), /Saved to A\.yml/); assert.match(await p.evaluate(() => disk), /two/);
+});
+test("tag pages, tag chips, the Tags box and a criterion's own levels", async p => {
+  await p.evaluate(() => { lib.comments.forEach(c => c.tags = []); lib.comments[0].tags = ["Keep Me"]; setView({tag:"Keep Me"}); }); await p.click("#btnSelect"); await barBtn(p, "Select All 1").click();
+  await barBtn(p, "Remove Tag").click(); await p.click(".pick-pop .tag"); assert.match(await p.textContent("#toast"), /its page has closed/); assert.equal(await p.textContent("#pickBar strong"), "0 selected");
+  await p.evaluate(() => { lib.comments[1].tags = ["Keep Me"]; render(); }); await p.locator(".pick").first().click(); await barBtn(p, "Add Tag").click(); await p.click(".pick-pop .tag"); assert.deepEqual(await p.evaluate(() => lib.comments[0].tags), ["Keep Me"]);
+  await p.getByRole("button", {name:"Edit tags"}).click(); assert.equal(await p.evaluate(() => document.activeElement.getAttribute("aria-label")), "Name for Keep Me"); await p.keyboard.press("Escape");
+  assert.deepEqual(await p.evaluate(() => { mergeProgramme({name:"General", criteria:["Strengths"], critLevels:{Strengths:["1","2"]}}); return lib.programmes.find(x => x.name === "General").critLevels; }), {Strengths:["1","2"]});
+});
 test("phone width doesn't scroll sideways", async p => {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.click("#btnMore"); const m = await p.locator("#moreMenu").boundingBox(); assert.ok(m.x >= 0 && m.x + m.width <= 390);

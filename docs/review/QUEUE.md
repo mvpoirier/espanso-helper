@@ -20,7 +20,7 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 12 | [Fix Check of the 11 to 14 December Changes](brief-12-fix-check-11-14-dec.md) | Checked (PR #68) | needs a browser | High | Neon High · Opus Medium | Gemini. All 6 tasks pass; 2 Should fix (empty Undo step on a same-place drop, strand tick box stays on), 1 Idea (phone arrows). See `check-12-13.md`. |
 | 13 | [README and In-App Help Proofread](brief-13-proofread-14-dec.md) | Checked (PR #69) | any (browser helps) | Medium | Neon Medium · Sonnet Medium | Gemini. 3 Should fix (Export step 1, two README points), 2 Ideas, all built. See `check-12-13.md`. |
 | 14 | [Fix Check of the 24 December Releases](brief-14-fix-check-24-dec.md) | Checked (PR #78) | needs a browser | High | Neon High · Opus Medium | Claude. No Must fix. 5 Should fix, all built; 3 Ideas, one built and two partly. See the end of the report. |
-| 15 | [Fix Check of Select, the Tag List and the 28 December Fixes](brief-15-fix-check-select-28-dec.md) | **Done (PR #87)** | needs a browser | High | Neon High · Opus Medium | PRs #80 and #82. |
+| 15 | [Fix Check of Select, the Tag List and the 28 December Fixes](brief-15-fix-check-select-28-dec.md) | Checked (PR #87) | needs a browser | High | Neon High · Opus Medium | Claude, not independent. No Must fix. 4 Should fix and 2 Ideas, all confirmed and built. See the end of the report. |
 
 Unbriefed: **Focused Bug Hunt** (`report-04-bug-hunt.md`, PR #9, Gemini) is Checked: 1 Must fix (deleting a programme moves its comments), 2 Should fix. See `check-04-06.md`.
 

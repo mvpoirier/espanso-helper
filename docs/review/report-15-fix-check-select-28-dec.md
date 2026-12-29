@@ -100,9 +100,9 @@ None.
 
 | # | Verdict | Reason |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
-| 5 | | |
-| 6 | | |
+| 1 | Confirmed | All triggers, the Espanso settings and each place a comment is filed are compared, so changed comments are added. When only tags, stars, short name or place differ, yours are kept and the message says so. |
+| 2 | Confirmed | Built for all four fields, type marks and `<<`. The Export check doesn't compare them; a test does. |
+| 3 | Confirmed | Built, with the same sentence as deleting a programme. |
+| 4 | Confirmed | Focus goes back to the action's button or Select All, the bar comes before the comments, and Return on a tick box jumps to it. |
+| 5 | Confirmed | Built. |
+| 6 | Confirmed | All four built. An emptied tag page still closes, but the message says so and the selection is cleared. |
