@@ -53,3 +53,4 @@ Evidence or reasoning.
 | [Fill-In Blanks](2026-12-28-fill-in-blanks.md) | Creating comments | Claude · 2026-12-28 | Checked |
 | [Find and Replace](2026-12-28-find-and-replace.md) | Editing | Claude · 2026-12-28 | Checked |
 | [Backup History](2026-12-29-backup-history.md) | Data safety | Claude · 2026-12-29 | Checked |
+| [Changes Since Last Export](2026-12-29-changes-since-last-export.md) | Data safety | Claude · 2026-12-29 | Checked |
