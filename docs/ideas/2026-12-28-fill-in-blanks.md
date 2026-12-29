@@ -1,5 +1,5 @@
 # Idea: Fill-In Blanks
-Status: Accepted (fourth of four)
+Status: Built (29 Dec 2026), Espanso try waiting
 From: Claude · Date: 2026-12-28
 Area: Creating comments
 

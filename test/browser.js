@@ -547,6 +547,93 @@ test("Find and Replace leaves Espanso's codes alone, won't add one, and a search
   await p.fill("#q", "zzzz"); await settle(p); await p.waitForTimeout(250); await p.evaluate(() => openFind()); await p.fill("#fFind", "pupil");
   assert.match(await p.textContent("#findNote"), /No comments are on show/); assert.ok(await p.isDisabled("#btnFindGo"));
 });
+const saveEdit = async p => { await p.click("#btnSave"); await settle(p); };
+test("Add Blank makes a comment Espanso asks about, and it exports and imports the same", async p => {
+  await p.click("#btnAdd"); await settle(p);   // the box takes the cursor a moment after it opens
+  await p.fill("#fText", "Well done: strength. Next: step now."); await p.fill("#fTrigger", ":wd");
+  await p.evaluate(() => fText.setSelectionRange(11, 19)); await p.click("#btnBlank"); assert.equal(await p.inputValue("#fText"), "Well done: [[strength]]. Next: step now.");
+  await p.evaluate(() => { const i = fText.value.indexOf("step"); fText.setSelectionRange(i, i + 4); }); await p.click("#btnBlank");
+  await p.evaluate(() => fText.setSelectionRange(fText.value.length, fText.value.length)); await p.click("#btnBlank"); assert.match(await p.inputValue("#fText"), /now\.\[\[blank1\]\]$/);
+  assert.equal(await p.locator("#fBlanks .blank-row").count(), 3);
+  await p.getByLabel("How you fill in step").selectOption("list"); assert.match(await p.textContent("#fBlanks"), /Add at least one choice/);
+  await p.getByLabel("Choices for step").fill("add units\n\n draw a line, clearly \n"); await p.getByLabel("How you fill in blank1").selectOption("long");
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll(".form-preview select option")].map(o => o.textContent)), ["add units", "draw a line, clearly"]);
+  assert.equal(await p.evaluate(() => document.querySelector(".form-preview input").value), "strength"); assert.equal(await p.locator(".form-preview textarea").count(), 1);
+  await saveEdit(p);
+  const want = {form:"Well done: [[strength]]. Next: [[step]] now.[[blank1]]", form_fields:{strength:{default:"strength"}, step:{type:"choice", values:["add units", "draw a line, clearly"]}, blank1:{multiline:true}}};
+  assert.deepEqual(await p.evaluate(() => [lib.comments[0].replace, lib.comments[0].extra]), ["", want]);
+  assert.deepEqual(await p.locator("#content .card").first().locator(".blank").allTextContents(), ["strength", "step", "blank1"]);
+  const m = await p.evaluate(() => jsyaml.load(toEspansoYaml()).matches.find(x => x.trigger === ":wd")); assert.deepEqual(m, {trigger:":wd", ...want});
+  await p.click("#btnExport"); assert.match(await p.textContent("#exportBody"), /reads back correctly/); await p.click("#dlgExport [value=close]");
+  await roundTrip(p); assert.deepEqual(await p.evaluate(() => lib.comments.find(c => c.triggers[0] === ":wd").extra), want);
+});
+test("a hand-written form opens in the editor and keeps what you don't change", async p => {
+  const y = 'matches:\n  - trigger: ":h"\n    form: "Hi [[my_name]], [[pick]] and [[plain]]"\n    form_fields:\n      pick:\n        type: list\n        values: |\n          one\n          two\n        trim_string_values: true\n      my_name:\n        default: Sam\n    word: true\n';
+  await load(p, y, "#btnReplace"); const before = await p.evaluate(() => JSON.stringify(lib.comments[0].extra));
+  await p.evaluate(() => openEdit(lib.comments[0].id)); await settle(p); assert.equal(await p.inputValue("#fText"), "Hi [[my_name]], [[pick]] and [[plain]]"); assert.ok(await p.isEnabled("#fText"));
+  assert.equal(await p.getByLabel("Choices for pick").inputValue(), "one\ntwo"); assert.equal(await p.getByLabel("Starting text for my_name").inputValue(), "Sam");
+  assert.doesNotMatch(await p.textContent("#fAdv"), /form/); assert.match(await p.textContent("#fAdv"), /word: true/);
+  await saveEdit(p); assert.match(await p.textContent("#toast"), /Nothing changed/); assert.equal(await p.evaluate(() => JSON.stringify(lib.comments[0].extra)), before);
+  await p.evaluate(() => openEdit(lib.comments[0].id)); await settle(p); await p.fill("#fText", "Hello [[my_name]], [[pick]] and [[plain]]"); await saveEdit(p);
+  assert.deepEqual(await p.evaluate(() => lib.comments[0].extra), {form:"Hello [[my_name]], [[pick]] and [[plain]]", form_fields:{my_name:{default:"Sam"}, pick:{type:"list", values:"one\ntwo\n", trim_string_values:true}}, word:true});
+  await p.evaluate(() => openEdit(lib.comments[0].id)); await settle(p); await p.getByLabel("Name of the blank plain").fill("your word!"); await p.keyboard.press("Tab");
+  assert.match(await p.inputValue("#fText"), /and \[\[your_word\]\]$/); await p.getByRole("button", {name:"Remove the blank my_name"}).click(); assert.match(await p.inputValue("#fText"), /^Hello Sam, /);
+  await p.keyboard.press("Escape"); await settle(p); await p.click("#toast button"); assert.match(await p.inputValue("#fText"), /^Hello Sam, \[\[pick\]\] and \[\[your_word\]\]$/); assert.equal(await p.getByLabel("Choices for pick").inputValue(), "one\ntwo");
+});
+test("taking the blanks out makes a plain comment again, and Today's Date comes and goes with its text", async p => {
+  await load(p, 'matches:\n  - trigger: ":f"\n    form: "A [[b]] c"\n    form_fields: {b: {default: x}}\n    vars: [{name: mine, type: echo, params: {echo: hi}}]\n', "#btnReplace");
+  await p.evaluate(() => openEdit(lib.comments[0].id)); await settle(p); await p.fill("#fText", "A plain c "); await p.click("#btnDate"); assert.equal(await p.inputValue("#fText"), "A plain c {{today}}"); assert.equal(await p.locator("#fBlanks .blank-row").count(), 0);
+  await saveEdit(p); const mine = {name:"mine", type:"echo", params:{echo:"hi"}};
+  assert.deepEqual(await p.evaluate(() => [lib.comments[0].replace, lib.comments[0].extra]), ["A plain c {{today}}", {vars:[mine, {name:"today", type:"date", params:{format:"%d %b %Y"}}]}]);
+  assert.deepEqual(await p.evaluate(() => jsyaml.load(toEspansoYaml()).matches[0].vars[1]), {name:"today", type:"date", params:{format:"%d %b %Y"}});
+  await p.evaluate(() => openEdit(lib.comments[0].id)); await settle(p); await p.fill("#fText", "A plain c"); await saveEdit(p); assert.deepEqual(await p.evaluate(() => lib.comments[0].extra), {vars:[mine]});
+  await p.evaluate(() => openEdit(lib.comments[0].id)); await settle(p); await p.fill("#fText", "Pick [[one]]"); await p.getByLabel("How you fill in one").selectOption("list"); await saveEdit(p);
+  assert.deepEqual(await p.evaluate(() => [lib.comments[0].replace, lib.comments[0].extra]), ["", {vars:[mine], form:"Pick [[one]]"}]);
+});
+const retag = async (p, i = 0) => { await p.evaluate(i => openEdit(lib.comments[i].id), i); await settle(p); await p.fill("#fTags", "t" + Date.now()); await saveEdit(p); };
+test("editing only the tags never turns [[ ]] text into a form, drops a blank's settings or touches a date another variable needs", async p => {
+  const y = 'global_vars:\n  - name: gv\n    type: echo\n    params: {echo: g}\nmatches:\n  - trigger: ":a"\n    replace: "See [[Figure]] and [[Figure 1]] now"\n'
+    + '  - trigger: ":b"\n    replace: "On {{out}}"\n    vars:\n      - {name: today, type: date, params: {format: "%d %b %Y"}}\n      - {name: out, type: echo, params: {echo: "D {{today}}"}}\n'
+    + '  - trigger: ":c"\n    form: "Hi [[a]] [[b]]"\n    form_fields: {a: {default: x}, gone: {default: y}}\n';
+  await load(p, y, "#btnReplace"); const before = await p.evaluate(() => JSON.stringify(lib.comments.map(c => [c.replace, c.extra])));
+  await p.evaluate(() => openEdit(lib.comments[0].id)); await settle(p); assert.equal(await p.locator("#fBlanks .blank-row").count(), 0); await p.keyboard.press("Escape"); await settle(p);
+  for (const i of [0, 1, 2]) await retag(p, i);
+  assert.equal(await p.evaluate(() => JSON.stringify(lib.comments.map(c => [c.replace, c.extra]))), before);
+  // Add Blank is how plain text with [[ ]] becomes a form, and a name Espanso wouldn't read is pointed out
+  await p.evaluate(() => openEdit(lib.comments[0].id)); await settle(p); await p.evaluate(() => fText.setSelectionRange(0, 3)); await p.click("#btnBlank");
+  assert.deepEqual(await p.locator('#fBlanks [aria-label^="Name of the blank"]').evaluateAll(l => l.map(x => x.value)), ["See", "Figure"]);
+  assert.match(await p.textContent("#fBlankOdd"), /\[\[Figure 1\]\] is not a blank.*Try \[\[Figure_1\]\]/); await saveEdit(p);
+  assert.equal(await p.evaluate(() => lib.comments[0].extra.form), "[[See]] [[Figure]] and [[Figure 1]] now");
+  assert.deepEqual(await p.locator("#content .card").first().locator(".blank").allTextContents(), ["See", "Figure"]);
+});
+test("a shared Today's Date is left to the file, and a form with a date is written the way Espanso keeps both", async p => {
+  await load(p, 'global_vars:\n  - name: today\n    type: date\n    params: {format: "%Y"}\nmatches:\n  - trigger: ":a"\n    replace: "On {{today}} ok"\n', "#btnReplace");
+  await retag(p); assert.deepEqual(await p.evaluate(() => lib.comments[0].extra), {});
+  await load(p, Y(":f", "plain"), "#btnReplace");
+  await p.evaluate(() => openEdit(lib.comments[0].id)); await settle(p); await p.fill("#fText", "Hi [[name]] on "); await p.click("#btnDate"); await saveEdit(p);
+  const today = {name:"today", type:"date", params:{format:"%d %b %Y"}}, kept = {vars:[today], form:"Hi [[name]] on {{today}}"};
+  assert.deepEqual(await p.evaluate(() => [lib.comments[0].replace, lib.comments[0].extra]), ["", kept]);
+  assert.deepEqual(await p.evaluate(() => jsyaml.load(toEspansoYaml()).matches[0]), {trigger:":f", replace:"Hi {{form1.name}} on {{today}}", vars:[today, {name:"form1", type:"form", params:{layout:"Hi [[name]] on {{today}}"}}]});
+  await roundTrip(p); assert.deepEqual(await p.evaluate(() => [lib.comments[0].replace, lib.comments[0].extra]), ["", kept]);
+  // a form written the long way by hand with more in it than this app writes is left exactly as it is
+  const hand = 'matches:\n  - trigger: ":h"\n    replace: "Hi {{f.name}} {{d}}"\n    vars:\n      - {name: d, type: date, params: {format: "%Y"}}\n      - {name: f, type: form, params: {layout: "Hi [[name]]", extra: 1}}\n';
+  await load(p, hand, "#btnReplace"); assert.equal(await p.evaluate(() => lib.comments[0].replace), "Hi {{f.name}} {{d}}");
+});
+test("a blank's settings survive Esc, Duplicate and a switch to typing and back", async p => {
+  await load(p, 'matches:\n  - trigger: ":c"\n    form: "Hi [[a]]"\n    form_fields: {a: {type: choice, values: [one, two], default: two}}\n', "#btnReplace");
+  await p.evaluate(() => openEdit(lib.comments[0].id)); await settle(p); await p.getByLabel("How you fill in a").selectOption("text"); await p.getByLabel("Starting text for a").fill("typed");
+  await p.getByLabel("How you fill in a").selectOption("list"); assert.equal(await p.getByLabel("Choices for a").inputValue(), "one\ntwo");
+  await p.getByLabel("How you fill in a").selectOption("text"); assert.equal(await p.getByLabel("Starting text for a").inputValue(), "typed");
+  await p.keyboard.press("Escape"); await settle(p); assert.match(await p.textContent("#toast"), /Changes not saved/); await p.click("#toast button");
+  assert.equal(await p.getByLabel("Starting text for a").inputValue(), "typed");
+  await p.click("#btnDuplicate"); await settle(p); assert.equal(await p.getByLabel("Starting text for a").inputValue(), "typed"); await p.fill("#fTrigger", ":d"); await saveEdit(p);
+  assert.deepEqual(await p.evaluate(() => lib.comments.find(c => c.triggers[0] === ":d").extra.form_fields), {a:{default:"typed"}});
+});
+test("the Blanks list fits a phone", async p => {
+  await p.click("#btnAdd"); await p.fill("#fText", "A [[first_blank_name]] and [[second]]"); await p.getByLabel("How you fill in second").selectOption("list");
+  const b = await p.locator("#dlgEdit").boundingBox(); assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
+  for (const r of await p.locator("#fBlanks input, #fBlanks select, #fBlanks textarea, #fBlanks button, #fBlankBar button").all()){ const x = await r.boundingBox(); assert.ok(x.x >= b.x && x.x + x.width <= b.x + b.width); }
+}, {viewport:{width:390, height:844}});
 test("phone width doesn't scroll sideways", async p => {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 390);
   await p.click("#btnMore"); const m = await p.locator("#moreMenu").boundingBox(); assert.ok(m.x >= 0 && m.x + m.width <= 390);
