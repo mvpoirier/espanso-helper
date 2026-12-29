@@ -1,5 +1,5 @@
 # Idea: Find and Replace
-Status: Checked
+Status: Accepted (third of four)
 From: Claude · Date: 2026-12-28
 Area: Editing
 
@@ -18,4 +18,4 @@ It saves time at the start of a year, and the preview means nothing changes unse
 Fits the rules. Effort: small to medium. It can reuse Select's one-step Undo and the search. Risks: low; text inside Espanso forms and variables would be left alone. Suggestion: a good small release on its own.
 
 ## Decision
-Waiting (Mike, 2026-12-29: decide after seeing Fable's mock-up). Don't plan or build it yet.
+Go (Mike, 29 Dec 2026): build all four ideas in order, one release each.

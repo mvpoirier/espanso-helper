@@ -1,5 +1,5 @@
 # Idea: Backup History
-Status: Checked
+Status: Built (29 Dec 2026)
 From: Claude · Date: 2026-12-29
 Area: Data safety
 
@@ -16,4 +16,4 @@ The two ways found on 29 Dec 2026 to lose a bank without a warning both come fro
 Fits the rules: nothing leaves the browser. Effort: small to medium. It touches `writeBackup`, `getBackup`, the Restore button and Undo's `backupBefore`. Risk: a very large bank could fill the storage sooner, so drop older copies first when space runs out.
 
 ## Decision
-Waiting for Mike.
+Go (Mike, 29 Dec 2026): build all four ideas in order, one release each. Built with three backups.
