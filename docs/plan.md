@@ -21,4 +21,4 @@ Decisions with the date and who decided. Newest at the bottom.
 | 2026-12-24 | Audit: build the data-safety, everyday and upkeep fixes now; the look changes (New Comment box, cards, header, backup reminder, phone, Programmes preview) go to mock-ups first. | Mike |
 | 2026-12-24 | Look: option A, Tidy Cards, desktop only (card buttons on the top row, Import and Save as PDF under More, trigger near the top of New Comment with More Options, export reminder). The phone menu, bigger phone arrows and Programmes preview stay Later. Side Editor (B) not chosen. | Mike |
 | 2026-12-24 | From mock-ups: Select and Act for editing many comments at once (not the Table view), and a Tag List behind an Edit button beside Tags (not renaming on the tag's page). | Mike |
-| 2026-12-29 | Fill-In Blanks and Find and Replace (`docs/ideas/`) are both Later: neither for now. | Mike |
+| 2026-12-29 | Fill-In Blanks and Find and Replace (`docs/ideas/`) wait: Mike decides after seeing Fable's mock-up. | Mike |
