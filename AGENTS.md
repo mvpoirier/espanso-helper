@@ -21,6 +21,8 @@ The **prompt decides the role, not the model**.
 
 There is no build step. Run `node test/browser.js` after every change to `index.html` (25 or so tests in Chromium, about 5 seconds; add words from a test's name to run just that one), and add a test for each bug fixed. For anything it doesn't cover, open `index.html` in a browser (or serve the folder, e.g. `python3 -m http.server`) and try import, search, add, edit, delete, undo/redo, start over and export with the sample file `MVP Espanso Comment Bank 2026-11-05.yaml`. Check the browser console for errors.
 
+**Prove every bug fix.** Add a test for the bug. Run it without the fix and see it fail because of that bug, not because of a crash or a typo. Then run it with the fix and see it pass. With several fixes, take them out one at a time. Record both results under **Fix Proof** in the pull request. If a test can't show the bug, write why, and how you saw the bug before the fix and saw it gone after.
+
 ## Mike's Hard Rules
 
 - **Ask first, then wait for "go".** Before changing code, content, config, the repo or anything published: summarise the plan, ask for any last feedback, and start only after Mike says "start" or "go". Reading, research and review notes need no "go".
