@@ -246,6 +246,19 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
 .ch-row .what div+div{color:var(--muted);font-size:13px;margin-top:3px}
 .ch-row.gone .what{color:var(--muted)}
 .ch-list del{color:var(--danger);text-decoration:line-through} .ch-list ins{color:var(--accent);font-weight:600;text-decoration:none;background:var(--accent-soft);border-radius:3px}
+.blank-bar{display:flex;gap:2px;justify-content:flex-end;height:0;position:relative;z-index:1}
+.blank-bar .btn{height:26px;margin-top:-5px;color:var(--accent);font-weight:600}
+#fBlanks:empty{display:none}
+#fBlanks{display:flex;flex-direction:column;gap:8px}
+.blank-row{display:grid;grid-template-columns:minmax(90px,1fr) 150px minmax(120px,2fr) auto;gap:8px;align-items:start}
+.blank-row input,.blank-row select,.blank-row textarea{width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);min-width:0}
+.blank-row textarea{min-height:64px;resize:vertical}
+.blank-row .warn{grid-column:1/-1;color:var(--warn);font-size:12.5px}
+.blank{background:var(--accent-soft);color:var(--accent);border-radius:6px;padding:0 6px;font-weight:600;white-space:nowrap}
+.form-preview{border:1px dashed var(--line);border-radius:10px;padding:10px 12px;line-height:2.1;white-space:pre-wrap;overflow-wrap:anywhere}
+.form-preview b{display:block;font-size:12px;color:var(--muted);line-height:1.4;margin-bottom:2px;font-weight:600}
+.form-preview input,.form-preview select,.form-preview textarea{padding:1px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);max-width:100%;vertical-align:middle}
+@media (max-width:760px){ .blank-row{grid-template-columns:1fr 1fr auto} .blank-row .set{grid-column:1/-1;grid-row:2} }
 .ch-row.off .what{opacity:.5}
 .ch-row input[type=checkbox]{margin-top:4px}
 .bk-list{border:1px solid var(--line);border-radius:10px;overflow:hidden;flex-shrink:0}
@@ -338,9 +351,14 @@ fieldset.f legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
   <form method="dialog" id="formEdit">
     <div class="dlg-head"><h3 id="editTitle">Edit Comment</h3><button type="button" class="btn ghost" data-close aria-label="Close">✕</button></div>
     <div class="dlg-body">
+      <div class="blank-bar" id="fBlankBar">
+        <button type="button" class="btn ghost small" id="btnBlank" title="A blank is filled in each time you use the comment. Select a word first to turn it into one.">+ Add Blank</button>
+        <button type="button" class="btn ghost small" id="btnDate" title="Puts today's date in when you use the comment">+ Today's Date</button>
+      </div>
       <label class="f">Comment text
         <textarea id="fText" required placeholder="Type the feedback exactly as you want it to appear"></textarea>
       </label>
+      <div id="fBlanks"></div>
       <label class="f">Trigger <span class="hint">What you type to expand it</span>
         <input id="fTrigger" class="mono" required autocomplete="off" spellcheck="false">
       </label>
@@ -1030,6 +1048,7 @@ function parseEspanso(text, fileName){
   // a blank "- " entry (or a stray value) in the list is skipped, not an error
   const comments = matches.map((m, i) => {
     if (!m || typeof m !== "object" || Array.isArray(m)) return null;
+    m = formFromVars(m);
     const own = typed[i] || {}, from = [own, ...[].concat(own["<<"] || [])];   // "<<" brings in another comment's settings
     const typedOf = k => from.find(x => x && typeof x === "object" && k in x)?.[k];
     const asTyped = (k, v) => typeof v !== "string" && typeof typedOf(k) === "string" ? typedOf(k) : String(v);
@@ -1118,6 +1137,33 @@ const isMYPStrand = c => { const p = lib.programmes.find(x=>x.name===c.programme
 const strandIds = () => new Set(lib.comments.filter(isMYPStrand).map(c=>c.id));
 function nowExported(before){ const n = lib.comments.filter(c=>before.has(c.id) && !isMYPStrand(c)).length; return n ? ` ${nComments(n)} that used to be left out of your Espanso export will now be in it.` : ""; }
 const exportList = () => exportRubric ? lib.comments : lib.comments.filter(c=>!isMYPStrand(c));
+// Espanso drops a comment's own variables when it uses the short "form:", so a form with variables (such as Today's Date)
+// is written the long way: replace with {{form1.name}} and the form as one more variable. Importing turns it back.
+const FORM_VAR_KEYS = ["name","type","params"];
+function formWithVars(m, extra){
+  if (typeof extra.form !== "string" || !Array.isArray(extra.vars) || !extra.vars.length) return extra;
+  const rest = Object.assign({}, extra), used = new Set(extra.vars.map(v => v && v.name));
+  let name = "form1"; for (let k = 2; used.has(name); k++) name = "form" + k;
+  delete rest.form; delete rest.form_fields;
+  const params = {layout: extra.form}; if (extra.form_fields && typeof extra.form_fields === "object") params.fields = extra.form_fields;
+  m.replace = extra.form.replace(BLANK_RE, (x, n) => `{{${name}.${n}}}`);
+  rest.vars = [...extra.vars, {name, type:"form", params}];
+  return rest;
+}
+function formFromVars(m){
+  if (typeof m.replace !== "string" || m.form != null || m.form_fields != null || !Array.isArray(m.vars) || m.vars.length < 2) return m;
+  const i = m.vars.findIndex(v => v && typeof v === "object" && v.type === "form" && typeof v.name === "string" && Object.keys(v).every(k => FORM_VAR_KEYS.includes(k))
+    && v.params && typeof v.params.layout === "string" && Object.keys(v.params).every(k => k === "layout" || k === "fields")
+    && v.params.layout.replace(BLANK_RE, (x, n) => `{{${v.name}.${n}}}`) === m.replace);
+  if (i < 0 || i !== m.vars.length - 1) return m;
+  const out = {};
+  for (const [k, v] of Object.entries(m)){
+    if (k === "replace") continue;
+    if (k === "vars"){ out.vars = m.vars.slice(0, i); out.form = m.vars[i].params.layout; if (m.vars[i].params.fields != null) out.form_fields = m.vars[i].params.fields; }
+    else out[k] = v;
+  }
+  return out;
+}
 function toEspansoYaml(){
   const dumpOpts = {lineWidth:-1, noRefs:true, quotingType:'"'};
   const items = {}, nthKey = keyCounter();
@@ -1154,8 +1200,9 @@ function toEspansoYaml(){
       const m = {};
       if (c.triggers.length === 1) m.trigger = c.triggers[0]; else if (c.triggers.length) m.triggers = c.triggers;
       if (c.replace || !otherContent(c)) m.replace = c.replace;
+      const rest = formWithVars(m, c.extra || {});
       if (c.label) m.label = c.label;
-      Object.assign(m, c.extra || {});
+      Object.assign(m, rest);
       if (c.tags.length) out += `  # tags: ${noteText(c.tags.join(", "))}\n`;
       // text ending in blank lines is written in quotes: as a block, the empty line before the next heading would join it
       const blankEnd = /(\\n\\n|"\\n)"/.test(JSON.stringify(m));
@@ -1509,7 +1556,7 @@ function renderCard(c, usedAt, mv){
     c.label ? h("span",{class:"label", title:"Its short name in Espanso's search bar"}, c.label) : null,
     usedAt ? h("span",{class:"used"}, "used " + agoText(usedAt)) : null));
   const other = !c.replace ? otherContent(c) : null;
-  const text = h("div",{class:"text"}, other ? h("span",{class:"status"}, highlight(otherText(c))) : highlight(c.replace));
+  const text = h("div",{class:"text"}, other === "form" && typeof c.extra.form === "string" ? blankText(c.extra.form) : other ? h("span",{class:"status"}, highlight(otherText(c))) : highlight(c.replace));
   if (listView === "compact" && !picking){ text.title = "Click to show the whole comment. Double-click to edit."; text.setAttribute("tabindex","0"); text.setAttribute("role","button"); text.setAttribute("aria-expanded","false");
     const toggle = ()=>text.setAttribute("aria-expanded", String(card.classList.toggle("open")));
     text.addEventListener("click", toggle);
@@ -1733,10 +1780,16 @@ function openEdit(id, preset){
   const c = id ? lib.comments.find(x=>x.id===id) : Object.assign({triggers:[], replace:"", label:"", programme: view.prog||"", criterion: view.crit||"", tags: view.tag?[view.tag]:[], extra:{}}, preset||{});
   $("#editTitle").textContent = id ? "Edit Comment" : "New Comment";
   editingExtra = c.extra || {};
-  $("#fText").value = c.replace;
-  // forms, images, Markdown and HTML have no plain text, and a regex has no trigger: don't ask for them
-  const other = !c.replace ? otherContent(c) : null, isRegex = editingExtra.regex != null;
-  $("#fText").disabled = !!other;
+  // a comment with blanks is an Espanso form: its text is under "form" and each blank's settings under "form_fields"
+  const isForm = !c.replace && typeof editingExtra.form === "string";
+  $("#fText").value = isForm ? editingExtra.form : c.replace;
+  const ff = editingExtra.form_fields;
+  editingFields = ff && typeof ff === "object" && !Array.isArray(ff) ? structuredClone(ff) : {};
+  fieldsStart = fieldsKey(editingFields); hadDate = DATE_RE.test($("#fText").value);
+  blanksOn = typeof editingExtra.form === "string" || !blankNames($("#fText").value).length;
+  // images, Markdown and HTML have no plain text, and a regex has no trigger: don't ask for them
+  const other = !c.replace && !isForm ? otherContent(c) : null, isRegex = editingExtra.regex != null;
+  $("#fText").disabled = !!other; $("#fBlankBar").hidden = !!other;
   $("#fText").placeholder = other ? `This comment uses Espanso's ${OTHER_CONTENT[other]} setting instead of plain text. It's shown below and kept as it is.` : "Type the feedback exactly as you want it to appear";
   $("#fTrigger").required = !isRegex;
   $("#fTrigger").placeholder = isRegex ? "Uses a regex instead" : "";
@@ -1752,10 +1805,13 @@ function openEdit(id, preset){
   $("#btnDelete").style.display = id ? "" : "none";
   $("#btnDuplicate").style.display = id ? "" : "none";
   const adv = $("#fAdv"); adv.replaceChildren();
-  if (c.extra && Object.keys(c.extra).length){
+  // the form's text and blanks are edited above, so they aren't repeated here
+  const rest = Object.fromEntries(Object.entries(c.extra || {}).filter(([k]) => other || (k !== "form" && k !== "form_fields")));
+  if (Object.keys(rest).length){
     adv.append(h("label",{class:"f"}, "Advanced Espanso settings", h("span",{class:"hint"},"Kept exactly as they were in your file."),
-      h("pre",{class:"adv"}, jsyaml.dump(c.extra,{lineWidth:-1}))));
+      h("pre",{class:"adv"}, jsyaml.dump(rest,{lineWidth:-1}))));
   }
+  showBlanks();
   $("#fMore").open = !!(c.strand || c.level || c.label);
   showMoreSet();
   if (!id) suggestTrigger();
@@ -1764,6 +1820,103 @@ function openEdit(id, preset){
   openDialog("#dlgEdit");
   setTimeout(()=> ($("#fText").disabled ? $("#fProg") : $("#fText")).focus(), 30);
 }
+
+/* ---------- Fill-In Blanks: [[name]] in the text is a blank Espanso asks for (its "form"); {{today}} is today's date ---------- */
+// A blank's name: letters, numbers and _ only, as Espanso reads it. Anything else in [[ ]] is typed as it is.
+const BLANK_RE = /\[\[\s*([\p{L}\p{M}\p{Nd}\p{Pc}]+)\s*\]\]/gu, BLANK_SPLIT = /(\[\[\s*[\p{L}\p{M}\p{Nd}\p{Pc}]+\s*\]\])/u, BLANK_ONE = /^\[\[\s*[\p{L}\p{M}\p{Nd}\p{Pc}]+\s*\]\]$/u, DATE_RE = /\{\{\s*today\s*\}\}/, DATE_FORMAT = "%d %b %Y";
+let editingFields = {};
+// blanksOn: [[ ]] in this comment's text means a blank. Off for plain text that already had [[ ]] in it (it stays plain unless Add Blank is used).
+let blanksOn = true, fieldsStart = "{}", hadDate = false;
+const fieldsKey = ff => JSON.stringify(Object.entries(ff).filter(([, f]) => !(f && typeof f === "object" && !Object.keys(f).length)));   // a blank with no settings yet counts as not there
+const blankStash = new WeakMap();   // a blank's list settings, kept while it is switched to typing, so switching back brings them back
+const blankNames = t => [...new Set([...t.matchAll(BLANK_RE)].map(m => m[1].trim()))];
+const blankKind = f => f && (f.type === "choice" || f.type === "list") ? "list" : f && f.multiline ? "long" : "text";
+const blankChoices = f => Array.isArray(f.values) ? f.values.map(String) : typeof f.values === "string" ? f.values.split("\n").map(x => x.trim()).filter(Boolean) : [];
+// a comment's text with its blanks shown as chips (in the list)
+// [[next step]] is not a blank to Espanso: the first such, so the box can say so with a name that would work
+const oddBlank = t => [...t.matchAll(/\[\[([^\]\n]+?)\]\]/g)].find(m => !BLANK_ONE.test(m[0])) || null;
+function blankText(t){ return t.split(BLANK_SPLIT).map(x => BLANK_ONE.test(x) ? h("span",{class:"blank"}, x.slice(2, -2).trim().replace(/_/g, " ")) : highlight(x)); }
+// What a comment's text and settings are saved as: with blanks it is an Espanso form, without them plain text
+function blankSettings(text, extra0){
+  const extra = structuredClone(extra0 || {}), names = blanksOn ? blankNames(text) : [];
+  // a form saved with its text and blanks untouched keeps every setting exactly as written, those for names not in the text too
+  const untouched = typeof extra.form === "string" && extra.form === text && fieldsKey(editingFields) === fieldsStart;
+  if (names.length && !untouched){
+    extra.form = text;   // set in place, so the settings stay in the order they were written
+    const ff = {};
+    const old = extra.form_fields && typeof extra.form_fields === "object" ? Object.keys(extra.form_fields).filter(n => names.includes(n)) : [];
+    for (const n of new Set([...old, ...names])){ const f = editingFields[n]; if (f && Object.keys(f).length && !(blankKind(f) === "list" && !blankChoices(f).length)) ff[n] = f; }
+    if (Object.keys(ff).length) extra.form_fields = ff; else delete extra.form_fields;
+  } else if (!names.length && blanksOn){ delete extra.form; delete extra.form_fields; }
+  // Today's Date: Espanso's date variable. Added when {{today}} is put in the text and nothing sets "today" already;
+  // taken out only when this edit took {{today}} out of the text and no other variable uses it.
+  const ours = v => v && v.name === "today" && v.type === "date" && v.params && v.params.format === DATE_FORMAT;
+  const vars = Array.isArray(extra.vars) ? extra.vars : extra.vars == null ? [] : null;
+  if (vars){
+    const shared = Array.isArray(lib.top.global_vars) && lib.top.global_vars.some(v => v && v.name === "today");
+    if (DATE_RE.test(text)){ if (!shared && !vars.some(v => v && v.name === "today")) vars.push({name:"today", type:"date", params:{format:DATE_FORMAT}}); }
+    else if (hadDate && !/\{\{\s*today\b/.test(JSON.stringify(vars.filter(v => !ours(v))))){ const i = vars.findIndex(ours); if (i >= 0) vars.splice(i, 1); }
+    if (vars.length) extra.vars = vars; else delete extra.vars;
+  }
+  return {replace: typeof extra.form === "string" ? "" : text, extra};
+}
+function insertInText(make){
+  const t = $("#fText"), a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a, put = make(t.value.slice(a, b));
+  t.setRangeText(put, a, b, "end"); t.focus(); showBlanks(); validateEdit();
+}
+function addBlank(){
+  blanksOn = true;
+  insertInText(sel => {
+    const used = new Set(blankNames($("#fText").value));
+    let base = sel.trim().replace(/\W+/g, "_").replace(/^_+|_+$/g, "").slice(0, 30), name = base || "blank1", k = 1;
+    while (used.has(name)) name = (base || "blank") + (base ? "_" : "") + ++k;
+    if (sel.trim()) editingFields[name] = {default: sel.trim()};   // the word you selected is the starting text
+    return `[[${name}]]`;
+  });
+}
+function showBlanks(){
+  const box = $("#fBlanks"), text = $("#fText").value, names = $("#fText").disabled || !blanksOn ? [] : blankNames(text);
+  const odd = $("#fText").disabled || !blanksOn ? null : oddBlank(text);
+  box.replaceChildren(); blanksShown = names.join("\u0000") + "\u0001" + (odd ? odd[0] : ""); showBlanks.preview = () => {};
+  if (odd) box.append(h("div",{class:"warn", id:"fBlankOdd"}, `${odd[0]} is not a blank: a blank's name can have only letters, numbers and _. ` + (odd[1].trim().replace(/\W+/g, "_").replace(/^_+|_+$/g, "") ? `Try [[${odd[1].trim().replace(/\W+/g, "_").replace(/^_+|_+$/g, "")}]].` : "")));
+  if (!names.length) return;
+  box.append(h("div",{class:"hint", style:"font-weight:600;font-size:13px"}, "Blanks ", h("span",{class:"hint", style:"font-weight:400;color:var(--muted);font-size:12px"}, "Espanso asks for each one when you use the comment")));
+  for (const n of names){
+    const f = editingFields[n] = editingFields[n] && typeof editingFields[n] === "object" ? editingFields[n] : {}, kind = blankKind(f);
+    const name = h("input",{value:n, spellcheck:"false", autocomplete:"off", "aria-label":"Name of the blank " + n, onchange:e => {
+      const to = e.target.value.trim().replace(/\W+/g, "_").replace(/^_+|_+$/g, "");
+      if (!to || to === n || blankNames(text).includes(to)){ e.target.value = n; return; }
+      $("#fText").value = $("#fText").value.replace(BLANK_RE, (m, x) => x.trim() === n ? `[[${to}]]` : m);
+      editingFields[to] = editingFields[n]; delete editingFields[n]; showBlanks();
+    }});
+    const pick = h("select",{"aria-label":"How you fill in " + n, onchange:e => {
+      const k = e.target.value;
+      if (k === "list"){ blankStash.set(f, Object.assign(blankStash.get(f) || {}, {typed: structuredClone(f)})); const was = blankStash.get(f).list; for (const x of Object.keys(f)) delete f[x]; Object.assign(f, was || {type:"choice", values:[]}); }
+      else { if (kind === "list") blankStash.set(f, Object.assign(blankStash.get(f) || {}, {list: structuredClone(f)})); const was = kind === "list" ? blankStash.get(f).typed : f; const keep = Object.assign({}, was); delete keep.type; delete keep.values; if (kind === "list" && !was) delete keep.default;
+        for (const x of Object.keys(f)) delete f[x]; Object.assign(f, keep); if (k === "long") f.multiline = true; else delete f.multiline; }
+      showBlanks();
+    }}, [["text","Type Anything"],["long","Type Several Lines"],["list","Pick from a List"]].map(([v, t]) => h("option",{value:v, selected:v === kind}, t)));
+    const set = kind === "list"
+      ? h("textarea",{class:"set", placeholder:"One choice on each line", "aria-label":"Choices for " + n, oninput:e => { f.values = e.target.value.split("\n").map(x => x.trim()).filter(Boolean); showBlanks.preview(); warn.hidden = !!f.values.length; }}, blankChoices(f).join("\n"))
+      : h("input",{class:"set", placeholder:"Starts empty", value:f.default != null ? String(f.default) : "", "aria-label":"Starting text for " + n, oninput:e => { if (e.target.value) f.default = e.target.value; else delete f.default; showBlanks.preview(); }});
+    const warn = h("div",{class:"warn", hidden:!(kind === "list" && !blankChoices(f).length)}, "Add at least one choice, or this blank stays one you type in.");
+    box.append(h("div",{class:"blank-row"}, name, pick, set,
+      h("button",{type:"button", class:"btn ghost small", "aria-label":"Remove the blank " + n, title:"Take this blank out of the text", onclick:() => {
+        $("#fText").value = $("#fText").value.replace(BLANK_RE, (m, x) => x.trim() === n ? (f.default != null && kind !== "list" ? String(f.default) : "") : m); delete editingFields[n]; showBlanks(); validateEdit(); }}, "✕"), warn));
+  }
+  const pre = h("div",{class:"form-preview", "aria-label":"Preview of the window Espanso will show"});
+  box.append(pre);
+  showBlanks.preview = () => {
+    pre.replaceChildren(h("b",null,"What Espanso Will Ask"), ...$("#fText").value.split(/(\[\[[^\]\n]+?\]\])/).map(x => {
+      if (!BLANK_ONE.test(x)) return x.replace(DATE_RE, new Date().toLocaleDateString("en-GB", {day:"2-digit", month:"short", year:"numeric"}));
+      const n = x.slice(2, -2).trim(), f = editingFields[n] || {}, kind = blankKind(f), ch = blankChoices(f);
+      return kind === "list" && ch.length ? h("select",{disabled:true, "aria-label":n}, ch.map(v => h("option",{selected:v === String(f.default ?? "")}, v)))
+        : h(kind === "long" ? "textarea" : "input",{disabled:true, placeholder:n.replace(/_/g, " "), value:f.default != null ? String(f.default) : null, rows:kind === "long" ? "2" : null, "aria-label":n}, kind === "long" && f.default != null ? String(f.default) : null);
+    }));
+  };
+  showBlanks.preview();
+}
+showBlanks.preview = () => {};
 
 function slug(s){ return norm(s).replace(/^[a-e]:\s*/,"").replace(/[^a-z0-9]+/g," ").trim().split(" ").map(w=>w[0]).join("").slice(0,4); }
 function suggestTrigger(){
@@ -1842,13 +1995,15 @@ $("#dlgEdit").addEventListener("close", () => {
   const how = $("#dlgEdit").returnValue;
   if (how !== "save"){
     // Esc or Cancel with typing in the boxes: offer it back
-    const vals = editValues(), id = editingId, extra = editingExtra;
-    if (how !== "deleted" && how !== "dup" && !$("#dlgEdit").open && (id ? EDIT_BOXES : ["fText","fTags","fTrigger","fLabel"]).some(b => { const n = EDIT_BOXES.indexOf(b); return vals[n] !== editStart[n] && (b !== "fTrigger" || !$("#fTrigger").dataset.auto); }))
-      toast(id ? "Changes not saved" : "Comment not saved", {label:"Keep Editing", run:()=>keepEditing(id, extra, vals)});
+    const vals = editValues(), id = editingId, extra = editingExtra, fields = editingFields;
+    if (how !== "deleted" && how !== "dup" && !$("#dlgEdit").open && ((id ? EDIT_BOXES : ["fText","fTags","fTrigger","fLabel"]).some(b => { const n = EDIT_BOXES.indexOf(b); return vals[n] !== editStart[n] && (b !== "fTrigger" || !$("#fTrigger").dataset.auto); }) || fieldsKey(fields) !== fieldsStart))
+      toast(id ? "Changes not saved" : "Comment not saved", {label:"Keep Editing", run:()=>{ const on = blanksOn; keepEditing(id, extra, vals); editingFields = fields; blanksOn = on; showBlanks(); }});
     return;
   }
+  const was = editingId && lib.comments.find(c=>c.id===editingId);
+  const made = blankSettings($("#fText").value.replace(/\r\n/g,"\n"), was ? was.extra : editingExtra);
   const data = {
-    replace: $("#fText").value.replace(/\r\n/g,"\n"),
+    replace: made.replace, extra: made.extra,
     programme: $("#fProg").value, criterion: $("#fProg").value ? $("#fCrit").value : "",
     tags: parseTags($("#fTags").value), triggers: boxTriggers(), label: $("#fLabel").value.trim(),
     strand: $("#fProg").value && $("#fCrit").value ? $("#fStrand").value : "", level: $("#fProg").value ? $("#fLevel").value : "",
@@ -1856,10 +2011,9 @@ $("#dlgEdit").addEventListener("close", () => {
   };
   if (!data.strand) delete data.strand; if (!data.level) delete data.level; if (!data.year) delete data.year;
   let added = null;
-  const was = editingId && lib.comments.find(c=>c.id===editingId);
   if (was && [...new Set([...Object.keys(data), "strand", "level", "year"])].every(k => JSON.stringify(was[k] || "") === JSON.stringify(data[k] || ""))) return toast("Nothing changed");
   if (editingId){ checkpoint("edit " + (data.triggers[0]||"comment")); const c = lib.comments.find(c=>c.id===editingId); delete c.strand; delete c.level; delete c.year; Object.assign(c, data); toast("Saved"); }
-  else { checkpoint("add " + (data.triggers[0]||"comment")); lib.comments.unshift(Object.assign({id:uid(), extra:editingExtra}, data)); added = lib.comments[0]; }
+  else { checkpoint("add " + (data.triggers[0]||"comment")); lib.comments.unshift(Object.assign({id:uid()}, data)); added = lib.comments[0]; }
   lib.isSample = false;
   save(); render();
   // say where it went when it isn't on the page being shown
@@ -1876,12 +2030,13 @@ $("#btnDelete").addEventListener("click", () => {
 });
 $("#btnDuplicate").addEventListener("click", () => {
   const c = lib.comments.find(x=>x.id===editingId);
-  const now = Object.fromEntries(EDIT_BOXES.map(i => [i, $("#" + i).value])), before = i => editStart[EDIT_BOXES.indexOf(i)];
+  const now = Object.fromEntries(EDIT_BOXES.map(i => [i, $("#" + i).value])), before = i => editStart[EDIT_BOXES.indexOf(i)], fields = structuredClone(editingFields), on = blanksOn;
   $("#dlgEdit").close("dup");
   const extra = structuredClone(c.extra || {}); delete extra.regex;   // the copy gets a trigger of its own
   // the copy starts from what is in the boxes, so typing just before Duplicate goes into it; the first comment stays as it was
   openEdit(null, {extra, replace:now.fText, programme:now.fProg, criterion:now.fCrit, strand:now.fStrand, level:now.fLevel, year:now.fYear, tags:parseTags(now.fTags), label:now.fLabel !== before("fLabel") ? now.fLabel : ""});
   if (now.fTrigger !== before("fTrigger")){ $("#fTrigger").value = now.fTrigger; $("#fTrigger").dataset.auto = ""; validateEdit(); }
+  editingFields = fields; blanksOn = on; showBlanks();   // blank settings changed just before Duplicate go into the copy too
 });
 
 /* ================================================================== *
@@ -2528,6 +2683,11 @@ $("#btnAdd").addEventListener("click", () => openEdit(null));
 $("#btnWarnExport").addEventListener("click", startExport);
 $("#status").addEventListener("click", openChanges);
 $("#btnFind").addEventListener("click", openFind);
+$("#btnBlank").addEventListener("click", addBlank);
+$("#btnDate").addEventListener("click", () => insertInText(() => "{{today}}"));
+// the Blanks list follows the text: only redrawn when the set of blanks changes, so typing in it keeps its place
+let blanksShown = "";
+$("#fText").addEventListener("input", () => { const t = $("#fText").value, odd = blanksOn ? oddBlank(t) : null, now = blankNames(t).join("\u0000") + "\u0001" + (odd ? odd[0] : ""); if (now !== blanksShown) showBlanks(); else showBlanks.preview(); });
 for (const id of ["#fFind", "#fWith", "#fCase"]) $(id).addEventListener("input", showFind);
 // Return in a box never changes anything: only the button does
 $("#formFind").addEventListener("submit", e => e.preventDefault());

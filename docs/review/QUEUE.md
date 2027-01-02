@@ -22,6 +22,7 @@ The builder writes the briefs and adds rows here. Reviewers take the next Open b
 | 14 | [Fix Check of the 24 December Releases](brief-14-fix-check-24-dec.md) | Checked (PR #78) | needs a browser | High | Neon High · Opus Medium | Claude. No Must fix. 5 Should fix, all built; 3 Ideas, one built and two partly. See the end of the report. |
 | 15 | [Fix Check of Select, the Tag List and the 28 December Fixes](brief-15-fix-check-select-28-dec.md) | Checked (PR #87) | needs a browser | High | Neon High · Opus Medium | Claude, not independent. No Must fix. 4 Should fix and 2 Ideas, all confirmed and built. See the end of the report. |
 | 16 | [Release Check of the 29 December Fixes](report-16-release-check-29-dec.md) (no brief) | Checked (PR #90) | any | High | Neon High · Opus Medium | Claude, not independent. PRs #82 to #88. No findings; its checks repeat. The builder's check added 1 Should fix (Restore doesn't say when your bank couldn't be kept), fixed in PR #89. See the end of the report. |
+| 17 | [Check of the Four 29 December Features](brief-17-four-features-29-dec.md) | Open (run once all four are merged) | needs a browser | High | Neon High · Opus Medium | Task 5 needs Espanso on a Mac. |
 
 Unbriefed: **Focused Bug Hunt** (`report-04-bug-hunt.md`, PR #9, Gemini) is Checked: 1 Must fix (deleting a programme moves its comments), 2 Should fix. See `check-04-06.md`.
 
